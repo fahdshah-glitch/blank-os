@@ -6,6 +6,18 @@ Blank OS replaces the desktop full of icons, menus and settings screens with a s
 
 Say **"Hey Jarvis"** and talk. That's the whole interface.
 
+## See it in action
+
+<p align="center"><img src="media/demo-chat.gif" width="480" alt="Talking to Jarvis on Blank OS"></p>
+
+| Jarvis checking drivers and building an app with the local AI | Full system check |
+|---|---|
+| ![Chat](media/screenshot-chat.jpg) | ![System check](media/screenshot-system-check-1.jpg) |
+
+More demos: [AI monitor (live GPU and AI speed)](media/demo-ai-monitor.gif) · [Earlier build on the Dell](media/demo-old-dell.gif) · [System check, part 2](media/screenshot-system-check-2.jpg)
+
+*These are phone recordings of the laptop screen, so expect some glare and wobble.*
+
 > ## ⚠️ Built for specific hardware
 > Blank OS was created **specifically for two laptops**: a **Dell Inspiron 17 5737** and an **HP OMEN 16 (16-ap1xxx: Ryzen 9 8940HX, RTX 5070 Laptop)**. The kernel config, drivers, firmware, GPU setup, Wi-Fi fixes and performance tuning are all written for those exact machines (see [`HARDWARE.md`](HARDWARE.md)).
 >
