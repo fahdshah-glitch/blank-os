@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clock</title>
+<style>
+:root{--bg:#0b1120;--ink:#eef2f8;--ink2:#9aa6bd;--ink3:#67728a;--edge:rgba(255,255,255,.1);--card:rgba(255,255,255,.045);--accent:#8fd0ff;--acc2:#b69cff;--bad:#ff7b8a;--good:#7ee7b0}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:radial-gradient(120% 90% at 50% -10%,#1a2445 0%,var(--bg) 60%);color:var(--ink);font:15px Inter,system-ui,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column}
+nav{display:flex;gap:.3rem;padding:.9rem 1rem .4rem;justify-content:center}
+nav button{display:flex;flex-direction:column;align-items:center;gap:.25rem;min-width:5.6rem;padding:.55rem .6rem;border:0;border-radius:.9rem;background:transparent;color:var(--ink2);font:inherit;font-size:.8rem;cursor:pointer;transition:.2s}
+nav button svg{width:1.35rem;height:1.35rem} nav button:hover{background:rgba(255,255,255,.05);color:var(--ink)}
+nav button.on{background:rgba(143,208,255,.13);color:var(--ink)} nav button.on svg{color:var(--accent)}
+main{flex:1;overflow:auto;padding:.6rem 1.4rem 1.4rem}
+.view{display:none;animation:in .3s ease} .view.on{display:block} @keyframes in{from{opacity:0;transform:translateY(6px)}}
+.big{font-weight:200;letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-align:center}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:1.1rem}
+button.btn{font:inherit;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--edge);border-radius:999px;padding:.7rem 1.4rem;cursor:pointer;transition:.15s;min-width:7rem}
+button.btn:hover{background:rgba(255,255,255,.13)} button.btn:active{transform:scale(.97)}
+button.btn.go{background:linear-gradient(135deg,#3b82c4,#6a5cd6);border-color:transparent} button.btn.stop{background:rgba(255,123,138,.2);border-color:rgba(255,123,138,.45)}
+.row{display:flex;gap:.7rem;justify-content:center;flex-wrap:wrap}
+.muted{color:var(--ink2)} .tiny{font-size:.78rem;color:var(--ink3)}
+/* alarms */
+.alarm{display:flex;align-items:center;gap:1rem;padding:1rem 1.2rem;margin-bottom:.6rem}
+.alarm .t{font-size:2.3rem;font-weight:250;font-variant-numeric:tabular-nums;line-height:1} .alarm .t small{font-size:.9rem;margin-left:.3rem;color:var(--ink2);font-weight:400}
+.alarm .m{flex:1;min-width:0} .alarm .l{font-size:.92rem;margin-top:.25rem;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alarm.off .t,.alarm.off .l{opacity:.45}
+.sw{width:2.9rem;height:1.65rem;border-radius:1rem;border:0;background:rgba(255,255,255,.15);position:relative;cursor:pointer;flex:none;transition:.2s}
+.sw::after{content:"";position:absolute;top:.2rem;left:.2rem;width:1.25rem;height:1.25rem;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:linear-gradient(135deg,#3b82c4,#6a5cd6)} .sw.on::after{left:1.45rem}
+.x{border:0;background:transparent;color:var(--ink3);font-size:1.2rem;cursor:pointer;padding:.3rem .5rem;border-radius:.5rem} .x:hover{color:var(--bad);background:rgba(255,123,138,.1)}
+.fab{position:fixed;right:1.4rem;bottom:1.4rem;width:3.6rem;height:3.6rem;border-radius:50%;border:0;background:linear-gradient(135deg,#3b82c4,#6a5cd6);color:#fff;font-size:1.9rem;cursor:pointer;box-shadow:0 10px 30px -8px #3b82c4aa}
+.sheet{position:fixed;inset:0;background:rgba(3,6,14,.6);backdrop-filter:blur(6px);display:none;place-items:center;z-index:5} .sheet.on{display:grid}
+.sheet .card{width:min(24rem,92vw);padding:1.4rem;background:#121a2e}
+.sheet h3{margin:0 0 1rem;font-weight:500}
+input[type=time],input[type=text],select,input[type=number]{width:100%;font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--edge);border-radius:.8rem;padding:.7rem .9rem;color-scheme:dark}
+input[type=time]{font-size:2rem;font-weight:300;text-align:center}
+.seg{display:flex;gap:.3rem;margin:.8rem 0;background:rgba(255,255,255,.05);padding:.25rem;border-radius:.9rem}
+.seg button{flex:1;border:0;background:transparent;color:var(--ink2);padding:.5rem .3rem;border-radius:.7rem;font:inherit;font-size:.85rem;cursor:pointer} .seg button.on{background:rgba(143,208,255,.18);color:var(--ink)}
+.empty{text-align:center;color:var(--ink3);padding:3rem 1rem}
+/* world */
+.here{text-align:center;padding:1rem 0 1.4rem} .here .big{font-size:4.6rem;line-height:1} .here .big small{font-size:1.4rem;color:var(--ink2);margin-left:.4rem}
+.city{display:flex;align-items:center;gap:1rem;padding:.9rem 1.1rem;margin-bottom:.55rem}
+.city .ic{font-size:1.5rem} .city .m{flex:1} .city .n{font-size:1.02rem} .city .d{font-size:.8rem;color:var(--ink2);margin-top:.15rem}
+.city .t{font-size:1.9rem;font-weight:250;font-variant-numeric:tabular-nums} .city .t small{font-size:.8rem;color:var(--ink2);margin-left:.25rem}
+/* stopwatch & timer */
+.ringwrap{position:relative;width:min(19rem,70vw);aspect-ratio:1;margin:.6rem auto 1.4rem}
+.ringwrap svg{width:100%;height:100%;transform:rotate(-90deg)} .ringwrap circle{fill:none;stroke-width:6}
+.ringwrap .bg{stroke:rgba(255,255,255,.07)} .ringwrap .fg{stroke:url(#gr);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.ringwrap .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ringwrap .big{font-size:3.4rem} .ringwrap .cs{font-size:1.4rem;color:var(--ink2)}
+.laps{max-width:26rem;margin:1.2rem auto 0} .lap{display:flex;justify-content:space-between;padding:.6rem .9rem;border-bottom:1px solid var(--edge);font-variant-numeric:tabular-nums}
+.lap.best{color:var(--good)} .lap.worst{color:var(--bad)}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;max-width:22rem;margin:0 auto 1rem}
+.presets button{padding:.8rem;border-radius:.9rem;border:1px solid var(--edge);background:var(--card);color:var(--ink);font:inherit;cursor:pointer} .presets button:hover{background:rgba(255,255,255,.1)}
+.hms{display:flex;gap:.5rem;max-width:20rem;margin:0 auto 1rem;align-items:center} .hms input{text-align:center;font-size:1.6rem;font-weight:300} .hms span{color:var(--ink3)}
+#toast{position:fixed;left:50%;bottom:1.4rem;transform:translateX(-50%);background:#1b2540;border:1px solid var(--edge);padding:.6rem 1.1rem;border-radius:999px;opacity:0;transition:.3s;pointer-events:none}
+#toast.on{opacity:1}
+</style></head><body>
+<nav>
+  <button data-v="alarm" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2M5 4 2.5 6.5M19 4l2.5 2.5"/></svg>Alarm</button>
+  <button data-v="world"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 3 2.6 15 0 18M12 3c-2.6 3-2.6 15 0 18"/></svg>World clock</button>
+  <button data-v="sw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="14" r="7"/><path d="M12 14V10M10 2h4M12 2v5"/></svg>Stopwatch</button>
+  <button data-v="timer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9"/></svg>Timer</button>
+</nav>
+<main>
+  <section class="view on" id="alarm"><div id="alarms"></div><button class="fab" id="addAlarm" title="New alarm">+</button></section>
+  <section class="view" id="world">
+    <div class="here"><div class="big" id="hereT">--:--</div><div class="muted" id="hereD"></div></div>
+    <div id="cities"></div>
+    <div class="row" style="margin-top:1rem"><button class="btn" id="addCity">+ Add a city</button></div>
+  </section>
+  <section class="view" id="sw">
+    <div class="ringwrap"><svg viewBox="0 0 120 120"><defs><linearGradient id="gr"><stop offset="0" stop-color="#8fd0ff"/><stop offset="1" stop-color="#b69cff"/></linearGradient></defs>
+      <circle class="bg" cx="60" cy="60" r="54"/><circle class="fg" id="swRing" cx="60" cy="60" r="54" stroke-dasharray="339.3" stroke-dashoffset="339.3"/></svg>
+      <div class="center"><div class="big" id="swT">00:00</div><div class="cs" id="swCs">.00</div></div></div>
+    <div class="row"><button class="btn" id="swLap" disabled>Lap</button><button class="btn go" id="swGo">Start</button></div>
+    <div class="laps" id="laps"></div>
+  </section>
+  <section class="view" id="timer">
+    <div id="tmSet">
+      <div class="presets"><button data-s="60">1 min</button><button data-s="180">3 min</button><button data-s="300">5 min</button>
+        <button data-s="600">10 min</button><button data-s="900">15 min</button><button data-s="1800">30 min</button></div>
+      <div class="hms"><input id="tH" type="number" min="0" max="23" placeholder="h"><span>:</span><input id="tM" type="number" min="0" max="59" placeholder="min"><span>:</span><input id="tS" type="number" min="0" max="59" placeholder="sec"></div>
+      <div style="max-width:20rem;margin:0 auto 1rem"><input id="tLabel" type="text" placeholder="Label (e.g. Tea)"></div>
+      <div class="row"><button class="btn go" id="tmStart">Start</button></div>
+    </div>
+    <div id="tmRun" style="display:none">
+      <div class="ringwrap"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="54"/><circle class="fg" id="tmRing" style="stroke:#8fd0ff" cx="60" cy="60" r="54" stroke-dasharray="339.3" stroke-dashoffset="0"/></svg>
+        <div class="center"><div class="big" id="tmT">0:00</div><div class="tiny" id="tmLab"></div></div></div>
+      <div class="row"><button class="btn stop" id="tmCancel">Cancel</button><button class="btn" id="tmPause">Pause</button></div>
+      <p class="tiny" style="text-align:center;margin-top:1rem">It rings on the Blank screen even if you close this window.</p>
+    </div>
+  </section>
+</main>
+<div class="sheet" id="sheet"><div class="card">
+  <h3>New alarm</h3><input id="aTime" type="time" value="07:00">
+  <div class="seg" id="aRep"><button data-r="" class="on">Once</button><button data-r="daily">Every day</button><button data-r="weekdays">Weekdays</button><button data-r="weekends">Weekends</button></div>
+  <input id="aLabel" type="text" placeholder="Label (optional)">
+  <div class="row" style="margin-top:1.1rem"><button class="btn" id="aCancel">Cancel</button><button class="btn go" id="aSave">Save</button></div>
+</div></div>
+<div class="sheet" id="citySheet"><div class="card"><h3>Add a city</h3><input id="cFind" type="text" placeholder="Search cities"><div id="cList" style="max-height:18rem;overflow:auto;margin-top:.6rem"></div>
+  <div class="row" style="margin-top:1rem"><button class="btn" id="cClose">Done</button></div></div></div>
+<div id="toast"></div>
+<script>
+const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const toast = t => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2600); };
+const api = (b) => fetch("/api/clock", b ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(b)} : undefined).then(r => r.json());
+const ls = (k, v) => { try{ if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); }catch(e){ return null; } };
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => { document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === b.dataset.v)); ls("clock_tab", b.dataset.v); });
+{ const t = new URLSearchParams(location.search).get("tab") || ls("clock_tab"); if (t){ const b = document.querySelector(`nav [data-v="${t}"]`); if (b) b.click(); } }
+const REP = {"": "Once", daily: "Every day", weekdays: "Weekdays", weekends: "Weekends"};
+const ampm = hhmm => { let [h, m] = hhmm.split(":").map(Number); const p = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return `${h}:${String(m).padStart(2, "0")}<small>${p}</small>`; };
+/* ---- alarms ---- */
+async function loadAlarms(){
+  let r = {items: []}; try{ r = await api(); }catch(e){}
+  const al = r.items.filter(x => x.kind === "alarm"), box = $("#alarms");
+  if (!al.length){ box.innerHTML = `<div class="empty"><div style="font-size:2.6rem">⏰</div>No alarms yet.<br><span class="tiny">Tap + to add one — or just say “wake me up at 7”.</span></div>`; return; }
+  box.innerHTML = al.map(a => { const when = new Date(a.when), tm = when.toDateString() === new Date().toDateString() ? "Today" : when.toLocaleDateString([], {weekday: "short"});
+    return `<div class="alarm card ${a.on ? "" : "off"}"><div class="m"><div class="t">${ampm(a.time)}</div><div class="l">${esc(a.label)} · ${a.repeat ? REP[a.repeat] : a.on ? tm : "Off"}</div></div>
+      <button class="sw ${a.on ? "on" : ""}" data-id="${a.id}" title="On / off"></button><button class="x" data-del="${a.id}" title="Delete">✕</button></div>`; }).join("");
+}
+$("#alarms").onclick = async e => { const s = e.target.closest(".sw"), d = e.target.closest("[data-del]");
+  if (s){ await api({act: "toggle", id: s.dataset.id}); loadAlarms(); } if (d){ await api({act: "delete", id: d.dataset.del}); toast("Alarm deleted"); loadAlarms(); } };
+let rep = ""; $("#aRep").onclick = e => { const b = e.target.closest("button"); if (!b) return; rep = b.dataset.r; $("#aRep").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
+$("#addAlarm").onclick = () => { $("#sheet").classList.add("on"); $("#aTime").focus(); };
+$("#aCancel").onclick = () => $("#sheet").classList.remove("on");
+$("#aSave").onclick = async () => { const r = await api({act: "add_alarm", time: $("#aTime").value, repeat: rep, label: $("#aLabel").value});
+  $("#sheet").classList.remove("on"); $("#aLabel").value = ""; toast(r.text || "Saved"); loadAlarms(); };
+loadAlarms(); setInterval(loadAlarms, 30000);
+/* ---- world clock ---- */
+const ZONES = [["Toronto","America/Toronto"],["Vancouver","America/Vancouver"],["Montreal","America/Toronto"],["Calgary","America/Edmonton"],["Halifax","America/Halifax"],
+ ["New York","America/New_York"],["Los Angeles","America/Los_Angeles"],["Chicago","America/Chicago"],["Mexico City","America/Mexico_City"],["São Paulo","America/Sao_Paulo"],
+ ["London","Europe/London"],["Paris","Europe/Paris"],["Berlin","Europe/Berlin"],["Istanbul","Europe/Istanbul"],["Moscow","Europe/Moscow"],["Cairo","Africa/Cairo"],["Lagos","Africa/Lagos"],["Nairobi","Africa/Nairobi"],
+ ["Dubai","Asia/Dubai"],["Riyadh","Asia/Riyadh"],["Makkah","Asia/Riyadh"],["Doha","Asia/Qatar"],["Tehran","Asia/Tehran"],["Karachi","Asia/Karachi"],["Lahore","Asia/Karachi"],["Islamabad","Asia/Karachi"],
+ ["Delhi","Asia/Kolkata"],["Mumbai","Asia/Kolkata"],["Dhaka","Asia/Dhaka"],["Kabul","Asia/Kabul"],["Bangkok","Asia/Bangkok"],["Singapore","Asia/Singapore"],["Kuala Lumpur","Asia/Kuala_Lumpur"],
+ ["Hong Kong","Asia/Hong_Kong"],["Beijing","Asia/Shanghai"],["Tokyo","Asia/Tokyo"],["Seoul","Asia/Seoul"],["Manila","Asia/Manila"],["Sydney","Australia/Sydney"],["Auckland","Pacific/Auckland"]];
+let cities = ls("clock_cities") || [["Karachi","Asia/Karachi"],["London","Europe/London"],["Dubai","Asia/Dubai"]];
+const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const offsetMin = (zone, d) => { const p = new Intl.DateTimeFormat("en-US", {timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric"}).formatToParts(d);
+  const g = t => +p.find(x => x.type === t).value; return (Date.UTC(g("year"), g("month") - 1, g("day"), g("hour"), g("minute")) - Math.floor(d / 60000) * 60000) / 60000; };
+function drawWorld(){
+  const d = new Date(), h = d.getHours(), mm = String(d.getMinutes()).padStart(2, "0");
+  $("#hereT").innerHTML = `${h % 12 || 12}:${mm}<small>${h >= 12 ? "PM" : "AM"}</small>`;
+  $("#hereD").textContent = d.toLocaleDateString([], {weekday: "long", month: "long", day: "numeric"}) + " · " + tz.split("/").pop().replace("_", " ");
+  const here = offsetMin(tz, d);
+  $("#cities").innerHTML = cities.map(([n, z], i) => { const off = offsetMin(z, d), diff = (off - here) / 60;
+    const t = new Date(d.getTime() + (off - here) * 60000), hh = t.getHours(), day = t.getDate() - d.getDate();
+    const rel = (diff === 0 ? "Same time" : (diff > 0 ? "+" : "") + (Number.isInteger(diff) ? diff : diff.toFixed(1)) + " h") + (day > 0 || day < -20 ? ", tomorrow" : day < 0 || day > 20 ? ", yesterday" : ", today");
+    return `<div class="city card"><span class="ic">${hh >= 6 && hh < 18 ? "☀️" : "🌙"}</span><div class="m"><div class="n">${esc(n)}</div><div class="d">${rel}</div></div>
+      <div class="t">${hh % 12 || 12}:${String(t.getMinutes()).padStart(2, "0")}<small>${hh >= 12 ? "PM" : "AM"}</small></div><button class="x" data-i="${i}" title="Remove">✕</button></div>`; }).join("");
+}
+$("#cities").onclick = e => { const x = e.target.closest("[data-i]"); if (!x) return; cities.splice(+x.dataset.i, 1); ls("clock_cities", cities); drawWorld(); };
+function drawCList(){ const q = $("#cFind").value.toLowerCase();
+  $("#cList").innerHTML = ZONES.filter(([n]) => n.toLowerCase().includes(q)).map(([n, z]) => `<div class="lap" style="cursor:pointer" data-n="${esc(n)}" data-z="${z}"><span>${esc(n)}</span><span class="tiny">${z.split("/")[0]}</span></div>`).join(""); }
+$("#addCity").onclick = () => { $("#citySheet").classList.add("on"); $("#cFind").value = ""; drawCList(); $("#cFind").focus(); };
+$("#cFind").oninput = drawCList; $("#cClose").onclick = () => $("#citySheet").classList.remove("on");
+$("#cList").onclick = e => { const r = e.target.closest("[data-z]"); if (!r) return; if (!cities.some(c => c[0] === r.dataset.n)) cities.push([r.dataset.n, r.dataset.z]);
+  ls("clock_cities", cities); drawWorld(); toast(r.dataset.n + " added"); };
+drawWorld(); setInterval(drawWorld, 1000 * 15);
+/* ---- stopwatch ---- */
+let sw = ls("clock_sw") || {run: false, t0: 0, acc: 0, laps: []};
+const swNow = () => sw.acc + (sw.run ? Date.now() - sw.t0 : 0);
+const fmt = ms => { const m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60; return (m >= 60 ? Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0") : String(m).padStart(2, "0")) + ":" + String(s).padStart(2, "0"); };
+function drawSw(){ const ms = swNow(); $("#swT").textContent = fmt(ms); $("#swCs").textContent = "." + String(Math.floor(ms / 10) % 100).padStart(2, "0");
+  $("#swRing").style.strokeDashoffset = 339.3 * (1 - (ms % 60000) / 60000);
+  $("#swGo").textContent = sw.run ? "Stop" : ms ? "Resume" : "Start"; $("#swGo").className = "btn " + (sw.run ? "stop" : "go");
+  $("#swLap").textContent = sw.run || !ms ? "Lap" : "Reset"; $("#swLap").disabled = !ms; }
+function drawLaps(){ const L = sw.laps; if (!L.length){ $("#laps").innerHTML = ""; return; } const lens = L.map((t, i) => t - (L[i - 1] || 0));
+  const mn = Math.min(...lens), mx = Math.max(...lens);
+  $("#laps").innerHTML = lens.map((l, i) => `<div class="lap ${L.length > 2 && l === mn ? "best" : L.length > 2 && l === mx ? "worst" : ""}"><span>Lap ${i + 1}</span><span>${fmt(l)}.${String(Math.floor(l / 10) % 100).padStart(2, "0")}</span></div>`).reverse().join(""); }
+$("#swGo").onclick = () => { if (sw.run){ sw.acc = swNow(); sw.run = false; } else { sw.t0 = Date.now(); sw.run = true; } ls("clock_sw", sw); drawSw(); };
+$("#swLap").onclick = () => { if (sw.run){ sw.laps.push(swNow()); } else { sw = {run: false, t0: 0, acc: 0, laps: []}; } ls("clock_sw", sw); drawSw(); drawLaps(); };
+drawLaps(); (function loop(){ drawSw(); requestAnimationFrame(loop); })();
+/* ---- timer (rings through Blank, even if this window is closed) ---- */
+let tm = ls("clock_tm") || null;   // {id, end, total, label, paused, left}
+function showTm(){ $("#tmSet").style.display = tm ? "none" : ""; $("#tmRun").style.display = tm ? "" : "none"; }
+function drawTm(){ if (!tm) return; const left = Math.max(0, tm.paused ? tm.left : tm.end - Date.now());
+  const s = Math.ceil(left / 1000); $("#tmT").textContent = (s >= 3600 ? Math.floor(s / 3600) + ":" + String(Math.floor(s / 60) % 60).padStart(2, "0") : Math.floor(s / 60)) + ":" + String(s % 60).padStart(2, "0");
+  $("#tmLab").textContent = tm.label || ""; $("#tmRing").style.strokeDashoffset = 339.3 * (1 - left / tm.total);
+  $("#tmPause").textContent = tm.paused ? "Resume" : "Pause";
+  if (!left && !tm.paused){ $("#tmT").textContent = "Done"; setTimeout(() => { tm = null; ls("clock_tm", null); showTm(); }, 4000); tm.paused = true; tm.left = 0; } }
+async function startTm(secs){ if (!secs) return toast("Pick a time first");
+  const label = $("#tLabel").value.trim() || "Timer", r = await api({act: "add_timer", seconds: secs, label});
+  tm = {id: r.id, end: Date.now() + secs * 1000, total: secs * 1000, label, paused: false}; ls("clock_tm", tm); showTm(); drawTm(); }
+document.querySelectorAll(".presets button").forEach(b => b.onclick = () => startTm(+b.dataset.s));
+$("#tmStart").onclick = () => startTm((+$("#tH").value || 0) * 3600 + (+$("#tM").value || 0) * 60 + (+$("#tS").value || 0));
+$("#tmCancel").onclick = async () => { if (tm && tm.id) await api({act: "delete", id: tm.id}); tm = null; ls("clock_tm", null); showTm(); };
+$("#tmPause").onclick = async () => { if (!tm) return;
+  if (tm.paused){ tm.end = Date.now() + tm.left; tm.paused = false; const r = await api({act: "add_timer", seconds: Math.ceil(tm.left / 1000), label: tm.label}); tm.id = r.id; }
+  else { tm.left = tm.end - Date.now(); tm.paused = true; if (tm.id) await api({act: "delete", id: tm.id}); tm.id = null; }
+  ls("clock_tm", tm); drawTm(); };
+showTm(); setInterval(drawTm, 250);
+addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".sheet").forEach(s => s.classList.remove("on")); });
+</script></body></html>

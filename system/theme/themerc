@@ -1,0 +1,61 @@
+# Blank OS window theme for labwc — dark glass to match the Blank interface
+border.width: 1
+padding.width: 12
+padding.height: 6
+titlebar.height: 36
+window.label.text.justify: center
+window.button.width: 30
+window.button.spacing: 4
+
+window.active.border.color: #35476e
+window.inactive.border.color: #1b2335
+window.active.title.bg.color: #131b2c
+window.inactive.title.bg.color: #0e1422
+window.active.label.text.color: #eef2f8
+window.inactive.label.text.color: #7c879c
+window.active.button.unpressed.image.color: #c8d2e6
+window.inactive.button.unpressed.image.color: #556074
+window.active.button.hover.image.color: #ffffff
+window.button.hover.bg.color: #ffffff1f
+window.button.hover.bg.corner-radius: 8
+window.active.button.close.hover.image.color: #ffffff
+
+window.active.shadow.size: 56
+window.inactive.shadow.size: 28
+window.active.shadow.color: #00000099
+window.inactive.shadow.color: #00000066
+
+menu.border.width: 1
+menu.border.color: #2c3956
+menu.items.bg.color: #131b2c
+menu.items.text.color: #eef2f8
+menu.items.active.bg.color: #2a3c60
+menu.items.active.text.color: #ffffff
+menu.items.padding.x: 12
+menu.items.padding.y: 6
+menu.separator.color: #2c3956
+menu.title.bg.color: #0e1422
+menu.title.text.color: #8fd0ff
+
+osd.bg.color: #131b2c
+osd.border.color: #2c3956
+osd.border.width: 1
+osd.label.text.color: #eef2f8
+osd.window-switcher.width: 640
+osd.window-switcher.padding: 8
+osd.window-switcher.item.padding.x: 12
+osd.window-switcher.item.padding.y: 8
+osd.window-switcher.item.active.border.width: 2
+osd.window-switcher.preview.border.color: #8fd0ff
+
+menu.items.padding.x: 14
+menu.items.padding.y: 8
+menu.items.active.bg.color: #26385e
+menu.items.active.text.color: #ffffff
+menu.items.text.color: #dbe4f5
+menu.separator.color: #2a3652
+osd.bg.color: #101828
+osd.border.color: #35476e
+osd.border.width: 1
+osd.label.text.color: #eef2f8
+osd.window-switcher.item.active.border.color: #8fd0ff

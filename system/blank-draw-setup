@@ -1,0 +1,110 @@
+#!/bin/sh
+# Blank OS: set up the offline picture maker (stable-diffusion.cpp, Vulkan — runs on the NVIDIA card) + a picture model.
+# 1) try the project's ready-made Linux Vulkan build; 2) if that won't start on Debian, build it from source here.
+# Last line of output is SD_OK or FAIL_<reason>. Log: /var/log/blank-draw.log
+SD=/opt/blank-os/sd
+LOG=/var/log/blank-draw.log
+exec >>"$LOG" 2>&1
+echo "=== $(date) blank-draw-setup"
+mkdir -p "$SD/bin" && cd "$SD" || { echo FAIL_DIR; exit 1; }
+export DEBIAN_FRONTEND=noninteractive
+# Build gently so the laptop stays usable: about 1 job per 2 GB of free memory (max 8), lowest priority
+FREE_GB=$(awk '/MemAvailable/ {print int($2/1048576)}' /proc/meminfo)
+JOBS=$(( FREE_GB / 2 )); [ "$JOBS" -lt 2 ] && JOBS=2; [ "$JOBS" -gt 8 ] && JOBS=8
+renice -n 19 -p $$ >/dev/null 2>&1; ionice -c3 -p $$ >/dev/null 2>&1
+
+works() {  # a picture-maker that really runs here: it starts, and every library it loads (even later) fits this system
+  [ -x "$SD/sd" ] && "$SD/sd" --help >/dev/null 2>&1 || return 1
+  for f in "$SD"/bin/*; do
+    [ -f "$f" ] || continue
+    case "$f" in *.so*|*/sd|*/sd-cli) ;; *) continue ;; esac
+    if LD_LIBRARY_PATH="$SD/bin" ldd -r "$f" 2>&1 | grep -qE "not found|version .GLIBC"; then
+      echo "$(basename "$f") needs something this system doesn't have:"; LD_LIBRARY_PATH="$SD/bin" ldd -r "$f" 2>&1 | grep -E "not found|GLIBC" | head -n 3
+      return 1
+    fi
+  done
+  return 0
+}
+
+wrap() {   # $1 = the real program inside $SD/bin
+  printf '#!/bin/sh\nD=$(dirname "$(readlink -f "$0")")\nLD_LIBRARY_PATH="$D/bin:$LD_LIBRARY_PATH" exec "$D/bin/%s" "$@"\n' "$1" > "$SD/sd"
+  chmod +x "$SD/sd" "$SD/bin/$1"
+}
+
+pick_exe() {  # newer versions call it sd-cli, older ones sd
+  for n in sd-cli sd; do f=$(find "$1" -type f -name "$n" | head -1); [ -n "$f" ] && { echo "$f"; return; }; done
+}
+
+apt-get -o DPkg::Lock::Timeout=600 install -y -qq curl unzip ca-certificates libvulkan1 mesa-vulkan-drivers >/dev/null 2>&1 || true
+
+if ! works; then
+  echo "--- trying the ready-made Vulkan build"
+  URL=$(curl -fsSL https://api.github.com/repos/leejet/stable-diffusion.cpp/releases/latest 2>/dev/null | python3 -c '
+import json, sys
+try:
+    a = json.load(sys.stdin).get("assets", [])
+except Exception:
+    a = []
+c = [x["browser_download_url"] for x in a if "linux" in x["name"].lower() and "x86_64" in x["name"] and "vulkan" in x["name"].lower() and x["name"].endswith(".zip")]
+print(c[0] if c else "")')
+  if [ -n "$URL" ]; then
+    echo "$URL"
+    rm -rf /tmp/sdz && mkdir -p /tmp/sdz && curl -fL -o /tmp/sdz/sd.zip "$URL" && unzip -q -o /tmp/sdz/sd.zip -d /tmp/sdz/x
+    E=$(pick_exe /tmp/sdz/x)
+    if [ -n "$E" ]; then
+      rm -rf "$SD/bin" && mkdir -p "$SD/bin" && cp -a "$(dirname "$E")"/. "$SD/bin/" && wrap "$(basename "$E")"
+      find /tmp/sdz/x -name '*.so*' -exec cp -a {} "$SD/bin/" \; 2>/dev/null
+    fi
+    if works; then echo "ready-made build works"; else echo "ready-made build doesn't fit Debian 13 (built for a newer Ubuntu) — building from source instead"; rm -rf "$SD/bin" "$SD/sd"; fi
+  else
+    echo "couldn't find the ready-made build's download"
+  fi
+fi
+
+if ! works; then
+  echo "--- building it from source for this system (about 10 minutes)"
+  for P in git cmake build-essential libvulkan-dev glslc spirv-headers; do      # one at a time: a missing one can't stop the rest
+    apt-get -o DPkg::Lock::Timeout=600 install -y -qq "$P" >/dev/null 2>&1 || echo "couldn't install $P"
+  done
+  rm -rf /var/tmp/sdcpp && git clone --depth 1 --recursive https://github.com/leejet/stable-diffusion.cpp /var/tmp/sdcpp || { echo FAIL_TOOL; exit 1; }
+  cd /var/tmp/sdcpp
+  # SPIRV-Headers: Debian's copy, or build the official one (headers only, seconds) if its CMake file isn't found
+  PFX=""
+  if ! ls /usr/share/cmake/SPIRV-Headers*/*onfig.cmake /usr/lib/*/cmake/SPIRV-Headers*/*onfig.cmake /usr/share/*/cmake/SPIRV-Headers*/*onfig.cmake >/dev/null 2>&1; then
+    echo "--- SPIRV-Headers from source"
+    rm -rf /var/tmp/spvh && git clone --depth 1 https://github.com/KhronosGroup/SPIRV-Headers /var/tmp/spvh \
+      && cmake -S /var/tmp/spvh -B /var/tmp/spvh/b -DCMAKE_INSTALL_PREFIX=/var/tmp/spvh/inst >/dev/null \
+      && cmake --install /var/tmp/spvh/b >/dev/null && PFX=/var/tmp/spvh/inst
+  fi
+  E=""
+  if command -v glslc >/dev/null 2>&1; then
+    echo "--- graphics-card (Vulkan) build"
+    cmake -B build -DSD_VULKAN=ON -DCMAKE_BUILD_TYPE=Release ${PFX:+-DCMAKE_PREFIX_PATH=$PFX} 2>&1 | tail -n 15 \
+      && cmake --build build --config Release -j"$JOBS" 2>&1 | tail -n 15
+    E=$(pick_exe /var/tmp/sdcpp/build)
+  fi
+  if [ -z "$E" ]; then
+    echo "--- graphics-card build didn't work; building the processor-only version (slower pictures, but it works)"
+    rm -rf build && cmake -B build -DCMAKE_BUILD_TYPE=Release 2>&1 | tail -n 10 \
+      && cmake --build build --config Release -j"$JOBS" 2>&1 | tail -n 15
+    E=$(pick_exe /var/tmp/sdcpp/build)
+  fi
+  if [ -n "$E" ]; then
+    rm -rf "$SD/bin" && mkdir -p "$SD/bin" && cp -a "$E" "$SD/bin/"
+    find /var/tmp/sdcpp/build -name '*.so*' -exec cp -a {} "$SD/bin/" \; 2>/dev/null
+    wrap "$(basename "$E")"
+  fi
+  cd "$SD"
+  rm -rf /var/tmp/sdcpp /var/tmp/spvh
+fi
+works || { echo "The picture maker wouldn't build or start."; echo FAIL_TOOL; exit 1; }
+
+if ! ls "$SD"/*.safetensors "$SD"/*.gguf >/dev/null 2>&1; then
+  echo "--- picture model (Stable Diffusion 1.5, about 2 GB)"
+  curl -fL -o "$SD/model.part" https://huggingface.co/Comfy-Org/stable-diffusion-v1-5-archive/resolve/main/v1-5-pruned-emaonly-fp16.safetensors \
+    || curl -fL -o "$SD/model.part" https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5/resolve/main/v1-5-pruned-emaonly.safetensors \
+    || { echo "Couldn't download the picture model."; echo FAIL_MODEL; exit 1; }
+  mv "$SD/model.part" "$SD/model.safetensors"
+fi
+chmod -R a+rX "$SD"
+echo SD_OK

@@ -1,0 +1,12 @@
+[Unit]
+Description=Blank OS root helper (repair mode and saving; local only, owner-approved commands)
+After=local-fs.target
+Before=blank-brain.service
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/sbin/blank-helper
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

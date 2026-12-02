@@ -1,0 +1,65 @@
+#!/bin/sh
+# Blank OS hook: boot straight into the Blank interface. No desktop, no login screen.
+set -e
+
+# Kiosk user that runs only the Blank interface
+id blank >/dev/null 2>&1 || useradd -m -G video,audio,input,render,netdev -s /bin/bash blank
+mkdir -p /opt/blank-os/state
+chown -R blank:blank /opt/blank-os
+chown -R blank:blank /home/blank 2>/dev/null || true
+
+# Enable Blank services, disable things a normal desktop would run
+systemctl enable blank-ai.service blank-brain.service blank-session.service blank-helper.service blank-update.service
+systemctl enable NetworkManager bluetooth zramswap tlp apparmor nftables
+systemctl set-default graphical.target
+systemctl disable getty@tty1.service || true
+systemctl mask systemd-networkd-wait-online.service || true
+
+# Let Blank (a background service, not a desktop session) manage Wi-Fi and Bluetooth
+mkdir -p /etc/polkit-1/rules.d
+cat > /etc/polkit-1/rules.d/50-blank.rules <<'EOF'
+polkit.addRule(function(action, subject) {
+  if (subject.user == "blank" &&
+      (action.id.indexOf("org.freedesktop.NetworkManager.") == 0 ||
+       action.id.indexOf("org.bluez.") == 0)) {
+    return polkit.Result.YES;
+  }
+});
+EOF
+
+# Wi-Fi stability for the Intel AC 7260 (random disconnects otherwise)
+cat > /etc/modprobe.d/blank-iwlwifi.conf <<'EOF'
+options iwlwifi power_save=0 bt_coex_active=0 11n_disable=8
+options iwlmvm power_scheme=1
+EOF
+mkdir -p /etc/NetworkManager/conf.d /etc/tlp.d
+cat > /etc/NetworkManager/conf.d/blank-wifi.conf <<'EOF'
+[connection]
+wifi.powersave=2
+ipv6.ip6-privacy=0
+
+[device]
+wifi.scan-rand-mac-address=no
+EOF
+printf 'WIFI_PWR_ON_AC=off\nWIFI_PWR_ON_BAT=off\nUSB_AUTOSUSPEND=0\n' > /etc/tlp.d/60-blank-wifi.conf
+
+# Compressed RAM swap: more room for the AI model on 16 GB
+printf 'ALGO=zstd\nPERCENT=50\n' > /etc/default/zramswap
+
+# Firewall: allow nothing in, everything out (blocks remote attacks)
+cat > /etc/nftables.conf <<'EOF'
+#!/usr/sbin/nft -f
+flush ruleset
+table inet filter {
+  chain input {
+    type filter hook input priority 0; policy drop;
+    iif lo accept
+    ct state established,related accept
+  }
+  chain forward { type filter hook forward priority 0; policy drop; }
+  chain output  { type filter hook output priority 0; policy accept; }
+}
+EOF
+
+# Quiet, fast boot
+sed -i 's/^#\?HandleLidSwitch=.*/HandleLidSwitch=suspend/' /etc/systemd/logind.conf || true

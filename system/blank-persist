@@ -1,0 +1,50 @@
+#!/bin/sh
+# Blank OS: turn on saving for the test USB stick.
+# Adds a "persistence" partition in the unused space of the USB stick Blank booted from, so
+# settings, Wi-Fi passwords, kept apps and fixes survive a restart.
+# Safety: it only ever touches the USB stick Blank is running from. Never an internal disk.
+set -u
+
+if [ -e /dev/disk/by-label/persistence ]; then
+  if grep -q persistence /proc/cmdline && [ -d /run/live/persistence ] && \
+     [ -n "$(ls -A /run/live/persistence 2>/dev/null)" ]; then
+    echo "ACTIVE"
+  else
+    echo "READY"
+  fi
+  exit 0
+fi
+
+SRC=$(findmnt -n -o SOURCE /run/live/medium 2>/dev/null)
+[ -n "$SRC" ] || { echo "ERROR: Blank is not running from a USB stick"; exit 1; }
+DISK=$(lsblk -no PKNAME "$SRC" 2>/dev/null | head -1)
+[ -n "$DISK" ] || DISK=$(basename "$SRC")
+DEV="/dev/$DISK"
+[ -b "$DEV" ] || { echo "ERROR: cannot find the USB stick ($DEV)"; exit 1; }
+
+TRAN=$(lsblk -dno TRAN "$DEV" 2>/dev/null | tr -d ' ')
+RM=$(cat "/sys/block/$DISK/removable" 2>/dev/null || echo 0)
+if [ "$TRAN" != "usb" ] && [ "$RM" != "1" ]; then
+  echo "ERROR: $DEV is not a USB stick, so I will not change it"; exit 1
+fi
+
+BEFORE=$(lsblk -rno NAME "$DEV" | sort)
+echo ',,L' | sfdisk --append --force --no-reread "$DEV" >/dev/null 2>&1 || {
+  echo "ERROR: could not add a partition to the USB stick"; exit 1; }
+partx -u "$DEV" >/dev/null 2>&1 || partx -a "$DEV" >/dev/null 2>&1 || partprobe "$DEV" >/dev/null 2>&1
+udevadm settle 2>/dev/null; sleep 2
+AFTER=$(lsblk -rno NAME "$DEV" | sort)
+PART=$(printf '%s\n%s\n' "$BEFORE" "$AFTER" | sort | uniq -u | tail -1)
+[ -n "$PART" ] && [ -b "/dev/$PART" ] || { echo "ERROR: the new partition did not appear (restart and try again)"; exit 1; }
+[ "/dev/$PART" != "$SRC" ] && [ "$PART" != "$DISK" ] || { echo "ERROR: unexpected partition"; exit 1; }
+
+SIZE=$(lsblk -bno SIZE "/dev/$PART" | head -1)
+[ "${SIZE:-0}" -gt 2000000000 ] || { echo "ERROR: not enough free space on the USB stick"; exit 1; }
+
+mkfs.ext4 -q -F -L persistence "/dev/$PART" || { echo "ERROR: could not format the new partition"; exit 1; }
+M=$(mktemp -d)
+mount "/dev/$PART" "$M" || { echo "ERROR: could not open the new partition"; exit 1; }
+echo "/ union" > "$M/persistence.conf"
+sync
+umount "$M"; rmdir "$M"
+echo "CREATED"

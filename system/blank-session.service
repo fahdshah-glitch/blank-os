@@ -1,0 +1,25 @@
+[Unit]
+Description=Blank OS screen (full-screen Blank interface, no desktop)
+After=blank-brain.service systemd-user-sessions.service
+Wants=blank-brain.service
+Conflicts=getty@tty1.service
+
+[Service]
+User=blank
+PAMName=login
+TTYPath=/dev/tty1
+StandardInput=tty
+# Keep log messages off the screen (they showed up as text at shutdown).
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+Environment=XDG_SESSION_TYPE=wayland
+Environment=WPE_BCI_CACHE_SIZE=0
+# cage = minimal Wayland kiosk; cog = lightweight WebKit view. -d hides the pointer when idle.
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 60); do curl -sf http://127.0.0.1:8080/health && exit 0; sleep 0.5; done; exit 0'
+ExecStart=/opt/blank-os/bin/blank-compositor
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=graphical.target

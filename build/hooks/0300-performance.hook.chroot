@@ -1,0 +1,74 @@
+#!/bin/sh
+# Blank OS hook: squeeze maximum performance from the Inspiron 17 5737
+set -e
+
+# 1) CPU: full turbo (up to 3.0 GHz) when plugged in; power-saving only on battery
+cat > /etc/tlp.d/50-blank.conf <<'EOF'
+CPU_SCALING_GOVERNOR_ON_AC=performance
+CPU_ENERGY_PERF_POLICY_ON_AC=performance
+CPU_BOOST_ON_AC=1
+CPU_MIN_PERF_ON_AC=40
+CPU_MAX_PERF_ON_AC=100
+PLATFORM_PROFILE_ON_AC=performance
+RADEON_DPM_PERF_LEVEL_ON_AC=high
+AMDGPU_ABM_LEVEL_ON_AC=0
+PCIE_ASPM_ON_AC=performance
+RUNTIME_PM_ON_AC=on
+SATA_LINKPWR_ON_AC=max_performance
+EOF
+
+# 2) Memory: keep the AI model in RAM, compress before swapping, big pages for model weights
+cat > /etc/sysctl.d/90-blank.conf <<'EOF'
+vm.swappiness=10
+vm.vfs_cache_pressure=50
+vm.dirty_bytes=67108864
+vm.dirty_background_bytes=16777216
+kernel.sched_autogroup_enabled=0
+EOF
+echo 'w /sys/kernel/mm/transparent_hugepage/enabled - - - - always' > /etc/tmpfiles.d/blank-thp.conf
+
+# 3) Dell anti-throttle: Dell laptops with a dead battery or an unrecognised charger
+#    force the CPU down to ~0.8 GHz ("BD PROCHOT"). This service checks and clears it.
+cat > /usr/local/sbin/blank-unthrottle <<'EOF'
+#!/bin/sh
+# Dell Inspiron 5737 only; a no-op on every other laptop.
+case "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" in *5737*) ;; *) exit 0 ;; esac
+modprobe msr 2>/dev/null || exit 0
+command -v rdmsr >/dev/null || exit 0
+v=$(rdmsr -c 0x1FC 2>/dev/null) || exit 0
+v=$((v))
+if [ $((v & 1)) -eq 1 ]; then
+  wrmsr -a 0x1FC $((v & ~1)) && logger "Blank OS: cleared Dell BD PROCHOT throttle"
+fi
+EOF
+chmod +x /usr/local/sbin/blank-unthrottle
+cat > /etc/systemd/system/blank-unthrottle.service <<'EOF'
+[Unit]
+Description=Blank OS: stop Dell battery/charger CPU throttling
+After=multi-user.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/blank-unthrottle
+[Install]
+WantedBy=multi-user.target
+EOF
+cat > /etc/systemd/system/blank-unthrottle.timer <<'EOF'
+[Unit]
+Description=Re-check Dell throttling every 10 seconds (Dell re-enables it on charger events)
+[Timer]
+OnBootSec=5
+OnUnitActiveSec=10
+AccuracySec=1
+[Install]
+WantedBy=timers.target
+EOF
+systemctl enable blank-unthrottle.timer
+
+# 4) Give the AI and the screen priority over everything else
+mkdir -p /etc/systemd/system/blank-ai.service.d
+printf '[Service]\nCPUWeight=1000\nIOWeight=1000\nLimitMEMLOCK=infinity\n' > /etc/systemd/system/blank-ai.service.d/priority.conf
+
+# 5) Trim services a normal Linux install runs that Blank OS never needs
+for s in cups cups-browsed avahi-daemon ModemManager bluetooth-mesh apt-daily.timer apt-daily-upgrade.timer man-db.timer e2scrub_all.timer; do
+  systemctl disable "$s" 2>/dev/null || true
+done

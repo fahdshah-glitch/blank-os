@@ -1,0 +1,32 @@
+#!/bin/sh
+# Blank OS hook: game mode — Steam, Heroic (Epic/GOG), controllers
+set +e
+
+# Steam needs 32-bit libraries
+dpkg --add-architecture i386
+apt-get update
+echo steam steam/question select "I AGREE" | debconf-set-selections
+echo steam steam/license note '' | debconf-set-selections
+DEBIAN_FRONTEND=noninteractive apt-get install -y steam-installer \
+  mesa-vulkan-drivers:i386 libgl1-mesa-dri:i386
+
+# Heroic launcher for Epic Games and GOG (Flatpak)
+flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install -y --noninteractive flathub com.heroicgameslauncher.hgl || true
+
+# Xbox controllers over Bluetooth (proper rumble and button layout)
+cd /tmp
+git clone --depth 1 https://github.com/atar-axis/xpadneo
+KVER=$(ls /lib/modules | sort -V | tail -1)
+(cd xpadneo && ./install.sh --kernel "$KVER" || ./install.sh) || true
+# Original Xbox One controllers via the Microsoft Xbox Wireless Adapter
+git clone --depth 1 https://github.com/dlundqvist/xone
+(cd xone && ./install.sh --release || true)
+rm -rf /tmp/xpadneo /tmp/xone
+
+# Bluetooth: fast reconnect for controllers and headphones
+sed -i 's/^#\?FastConnectable.*/FastConnectable = true/' /etc/bluetooth/main.conf || true
+sed -i 's/^#\?AutoEnable.*/AutoEnable=true/' /etc/bluetooth/main.conf || true
+
+# Blank user may run games and use controllers
+usermod -aG input,video,render,plugdev blank 2>/dev/null || true

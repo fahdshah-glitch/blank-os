@@ -1,0 +1,3 @@
+#!/bin/sh
+# Keep the Blank interface on screen full-size, and bring it back if it ever closes.
+( while :; do /opt/blank-os/bin/blank-screen; sleep 1; done ) &

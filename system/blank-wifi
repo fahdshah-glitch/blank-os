@@ -1,0 +1,78 @@
+#!/bin/sh
+# Blank OS: Realtek RTL8852BE / RTL8852BE-VT (Linux calls the VT "8852BT") Wi-Fi 6 — the rtw89 driver, its firmware,
+# and settings that keep it steady. This is the HP OMEN 16's Wi-Fi card (PCI 10ec:b520).
+#
+#   blank-wifi status    one line: NO_RTW | OK <driver> | RUNNING | NO_DRIVER | NEED_REBOOT | FAIL_<why>
+#   blank-wifi tune      steadier settings (offline, safe; takes effect at the next start-up)
+#   blank-wifi install   firmware + driver; if this Linux kernel is too old for the card, Debian's newer "backports" kernel
+#
+# Needs the internet for "install" — on a laptop whose Wi-Fi isn't working yet, plug in a network cable.
+# Nothing here touches Windows or the disk layout.
+LOG=/var/log/blank-wifi.log
+
+dev_addr() {
+  for id in 10ec:b520 10ec:b852 10ec:b85b; do
+    a=$(lspci -D -n -d "$id" 2>/dev/null | awk '{print $1; exit}')
+    [ -n "$a" ] && { echo "$a"; return; }
+  done
+}
+ADDR=$(dev_addr)
+
+status() {
+  [ -z "$ADDR" ] && { echo NO_RTW; return; }
+  drv=$(basename "$(readlink "/sys/bus/pci/devices/$ADDR/driver" 2>/dev/null)" 2>/dev/null)
+  if [ -n "$drv" ] && [ -n "$(ls "/sys/bus/pci/devices/$ADDR/net/" 2>/dev/null)" ]; then echo "OK $drv"; return; fi
+  if [ -f /run/blank-wifi.pid ] && kill -0 "$(cat /run/blank-wifi.pid 2>/dev/null)" 2>/dev/null; then echo RUNNING; return; fi
+  last=$(tail -n 1 "$LOG" 2>/dev/null)
+  case "$last" in NEED_*|FAIL_*) echo "$last"; return ;; esac
+  echo NO_DRIVER
+}
+
+tune() {
+  [ -z "$ADDR" ] && return 0
+  mkdir -p /etc/modprobe.d
+  cat > /etc/modprobe.d/blank-rtw89.conf <<'CONF'
+# Blank OS: steadier Realtek Wi-Fi (rtw89). The deep PCIe power-saving states and the card's own power-save mode are the
+# usual cause of drop-outs and slow reconnects on these cards. (Unknown options are ignored by older kernels.)
+options rtw89_pci disable_aspm_l1=y disable_aspm_l1ss=y disable_clkreq=y
+options rtw89_core disable_ps_mode=y
+CONF
+}
+
+case "${1:-status}" in
+  status) status; exit 0 ;;
+  tune)   tune; exit 0 ;;
+  install) ;;
+  *) echo "usage: blank-wifi status|tune|install"; exit 2 ;;
+esac
+
+exec >>"$LOG" 2>&1
+echo "=== $(date) blank-wifi install"
+echo $$ > /run/blank-wifi.pid
+trap 'rm -f /run/blank-wifi.pid' EXIT
+if [ -z "$ADDR" ]; then echo "No Realtek 8852BE Wi-Fi card here."; echo NO_RTW; exit 0; fi
+lspci -nnk -s "$ADDR"
+tune
+
+export DEBIAN_FRONTEND=noninteractive
+grep -q non-free-firmware /etc/apt/sources.list 2>/dev/null || \
+  sed -i 's/^\(deb .* main\)\( contrib\)\?\( non-free\)\?$/\1 contrib non-free non-free-firmware/' /etc/apt/sources.list
+echo "--- firmware"
+apt-get -o DPkg::Lock::Timeout=600 update -qq
+apt-get -o DPkg::Lock::Timeout=600 install -y -qq firmware-realtek || { echo "Couldn't download the Wi-Fi firmware."; echo FAIL_FIRMWARE; exit 1; }
+for m in rtw89_8852bte rtw89_8852be; do modprobe "$m" 2>/dev/null; done
+sleep 5
+st=$(status)
+case "$st" in OK*) echo "Wi-Fi driver working: $st"; echo "DONE_OK"; exit 0 ;; esac
+
+# This Linux kernel doesn't know the card yet (common for the newer 8852BE-VT): use Debian's newer kernel from backports.
+echo "--- newer kernel from Debian backports"
+. /etc/os-release 2>/dev/null
+CN=${VERSION_CODENAME:-trixie}
+echo "deb http://deb.debian.org/debian ${CN}-backports main contrib non-free non-free-firmware" > /etc/apt/sources.list.d/blank-backports.list
+apt-get -o DPkg::Lock::Timeout=600 update -qq
+apt-get -o DPkg::Lock::Timeout=900 install -y -t "${CN}-backports" linux-image-amd64 linux-headers-amd64 firmware-realtek \
+  || { echo "Couldn't install the newer kernel."; echo FAIL_BACKPORTS; exit 1; }
+echo "A newer Linux kernel that knows this Wi-Fi card is installed. Restart to use it."
+echo NEED_REBOOT
+exit 0

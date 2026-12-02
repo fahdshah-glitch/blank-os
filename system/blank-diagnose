@@ -1,0 +1,467 @@
+#!/usr/bin/env python3
+"""Blank OS computer check. Tells you what a computer has and whether it is healthy — without installing anything and without writing to its drives.
+
+  sudo python3 blank-diagnose            quick check (about 15 seconds)
+  sudo python3 blank-diagnose --capture  saves every hardware/driver fact into one .tar.gz, to design Blank around the machine
+  sudo python3 blank-diagnose --full     adds a 40 second processor heat test and a memory test (about 3 minutes)
+
+Works from the Blank USB stick or from any Linux live USB (Ubuntu, Mint, Debian): boot the computer from it, open a terminal, run it.
+It also says whether the computer already has an operating system on it, and what Blank could do on it (AI size, 3D, disk lock)."""
+import os, re, subprocess, sys, time, shutil, glob, json, tempfile
+
+FULL = "--full" in sys.argv
+OUT = []
+WARN = []
+BAD = []
+
+
+def run(cmd, t=20):
+    try:
+        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=t)
+        return (r.stdout or "").strip()
+    except Exception:
+        return ""
+
+
+def have(x):
+    return shutil.which(x) is not None
+
+
+def say(s=""):
+    OUT.append(s)
+
+
+def head(s):
+    say(""); say("## " + s)
+
+
+def ok(s): say("✅ " + s)
+def warn(s): say("⚠️ " + s); WARN.append(s)
+def bad(s): say("❌ " + s); BAD.append(s)
+def info(s): say("• " + s)
+
+
+def rd(p, d=""):
+    try:
+        return open(p, errors="ignore").read().strip()
+    except Exception:
+        return d
+
+
+# ------------------------------------------------------------------ machine
+def machine():
+    head("This computer")
+    v, n, b = rd("/sys/class/dmi/id/sys_vendor"), rd("/sys/class/dmi/id/product_name"), rd("/sys/class/dmi/id/bios_date")
+    bv, bd = rd("/sys/class/dmi/id/board_vendor"), rd("/sys/class/dmi/id/board_name")
+    info(f"Made by: {v or '?'} {n or ''}".strip() + (f" — motherboard {bv} {bd}" if bd else ""))
+    if b:
+        info(f"Start-up software (BIOS) date: {b}")
+    uefi = os.path.isdir("/sys/firmware/efi")
+    info("Started in: " + ("UEFI mode" if uefi else "legacy BIOS mode (the mode Blank's USB stick uses)"))
+    return uefi
+
+
+# ------------------------------------------------------------------ cpu
+def cpu():
+    head("Processor")
+    t = rd("/proc/cpuinfo")
+    model = (re.search(r"model name\s*:\s*(.+)", t) or [0, "?"])[1].strip()
+    threads = len(re.findall(r"^processor\s*:", t, re.M))
+    cores = len(set(re.findall(r"^core id\s*:\s*(\d+)", t, re.M))) or threads
+    flags = (re.search(r"^flags\s*:\s*(.+)", t, re.M) or [0, ""])[1].split()
+    info(f"{model} — {cores} cores / {threads} threads")
+    mhz = re.findall(r"cpu MHz\s*:\s*([\d.]+)", t)
+    if mhz:
+        info(f"Speed right now: {max(float(x) for x in mhz):.0f} MHz")
+    avx2, aes = "avx2" in flags, "aes" in flags
+    (ok if avx2 else warn)("AVX2 (needed by the AI engine for good speed): " + ("yes" if avx2 else "NO — AI will be slow"))
+    (ok if aes else warn)("AES-NI (makes the AES-256 disk lock fast): " + ("yes" if aes else "no — the disk lock will be slower"))
+    if "vmx" in flags or "svm" in flags:
+        info("Virtualization: supported")
+    return {"avx2": avx2, "aes": aes, "threads": threads}
+
+
+# ------------------------------------------------------------------ memory
+def memory():
+    head("Memory (RAM)")
+    kb = int((re.search(r"MemTotal:\s+(\d+)", rd("/proc/meminfo")) or [0, 0])[1])
+    gb = kb / 1048576
+    info(f"Total: {gb:.1f} GB usable")
+    if have("dmidecode"):
+        d = run("dmidecode -t memory 2>/dev/null")
+        sizes = re.findall(r"^\s*Size:\s*(\d+)\s*(MB|GB)", d, re.M)
+        types = set(re.findall(r"^\s*Type:\s*(DDR\d\w*)", d, re.M))
+        speeds = re.findall(r"^\s*Configured (?:Memory|Clock) Speed:\s*(\d+)", d, re.M) or re.findall(r"^\s*Speed:\s*(\d+)\s*(?:MT/s|MHz)", d, re.M)
+        slots = len(re.findall(r"^\s*Size:", d, re.M))
+        if sizes:
+            info(f"{len(sizes)} of {slots} memory slots filled: " + ", ".join(f"{a}{u}" for a, u in sizes) + (f" — {'/'.join(sorted(types))}" if types else "") + (f" at {speeds[0]} MHz" if speeds else ""))
+            if len(sizes) == 1 and slots >= 2:
+                warn("Only one memory stick: a second matching stick would make everything faster (dual channel).")
+    (ok if gb >= 15 else warn)(f"{'Enough' if gb >= 15 else 'Little'} memory for Blank ({gb:.0f} GB; 16 GB is comfortable)")
+    return gb
+
+
+def memtest():
+    if not FULL:
+        return
+    if not have("memtester"):
+        info("Memory test skipped (memtester isn't installed here).")
+        return
+    mb = 512
+    say("")
+    say(f"Memory test ({mb} MB, one pass)…")
+    out = run(f"memtester {mb}M 1", 900)
+    if re.search(r"FAILURE|failed", out, re.I):
+        bad("Memory test found ERRORS — a memory stick may be faulty.")
+    elif "Done" in out or "ok" in out.lower():
+        ok(f"Memory test passed ({mb} MB checked). For a deep test, run Memtest86+ overnight.")
+    else:
+        info("Memory test didn't finish.")
+
+
+# ------------------------------------------------------------------ graphics
+VRAM = {"3090": 24, "3080 ti": 12, "3080": 10, "3070 ti": 8, "3070": 8, "3060 ti": 8, "3060": 12, "3050": 8, "2080 ti": 11, "2080": 8, "2070": 8, "2060": 6,
+        "1660": 6, "1650": 4, "1080 ti": 11, "1080": 8, "1070": 8, "1060": 6, "1050": 4, "4090": 24, "4080": 16, "4070": 12, "4060": 8,
+        "rx 6800": 16, "rx 6700": 12, "rx 6600": 8, "rx 580": 8, "rx 570": 4, "rx 480": 8}
+
+
+def graphics():
+    head("Graphics")
+    g = run("lspci -nnk 2>/dev/null")
+    cards, cur = [], None
+    for line in g.splitlines():
+        if re.search(r"VGA compatible|3D controller|Display controller", line):
+            cur = {"name": re.sub(r"^\S+\s+[^:]+:\s*", "", line), "driver": ""}
+            cards.append(cur)
+        elif cur is not None and "Kernel driver in use" in line:
+            cur["driver"] = line.split(":", 1)[1].strip(); cur = None
+        elif cur is not None and not line.startswith("\t"):
+            cur = None
+    best_vram = 0
+    nv = False
+    if not cards:
+        warn("No graphics card was found (is lspci installed? try: apt install pciutils).")
+    for c in cards:
+        info(c["name"] + (f"  — driver in use: {c['driver']}" if c["driver"] else ""))
+        low = c["name"].lower()
+        vram = next((v for k, v in sorted(VRAM.items(), key=lambda kv: -len(kv[0])) if k in low), 0)
+        if "nvidia" in low or "10de" in low:
+            nv = True
+            if have("nvidia-smi"):
+                m = re.search(r"(\d+)\s*MiB", run("nvidia-smi --query-gpu=memory.total --format=csv,noheader"))
+                vram = round(int(m.group(1)) / 1024) if m else vram
+            if c["driver"] == "nouveau":
+                warn("NVIDIA card is running on the basic open driver (nouveau): the screen works, but 3D games and AI will be slow until NVIDIA's own driver is installed.")
+            elif c["driver"] == "nvidia":
+                ok("NVIDIA's own driver is active.")
+        for f in glob.glob("/sys/class/drm/card*/device/mem_info_vram_total"):
+            try:
+                vram = max(vram, round(int(rd(f)) / 1073741824))
+            except Exception:
+                pass
+        if vram:
+            info(f"Graphics memory: about {vram} GB")
+        best_vram = max(best_vram, vram)
+    conn = [os.path.basename(p).split("-", 1)[1] for p in glob.glob("/sys/class/drm/card*-*") if rd(p + "/status") == "connected"]
+    if conn:
+        info("Screens connected: " + ", ".join(conn))
+    return {"vram": best_vram, "nvidia": nv, "cards": len(cards)}
+
+
+# ------------------------------------------------------------------ storage
+def live_dev():
+    m = rd("/proc/mounts")
+    for pat in (r"^(/dev/\S+)\s+/run/live/medium", r"^(/dev/\S+)\s+/cdrom", r"^(/dev/\S+)\s+/lib/live/mount/medium"):
+        x = re.search(pat, m, re.M)
+        if x:
+            return re.sub(r"p?\d+$", "", x.group(1))
+    return ""
+
+
+def os_on_partition(dev):
+    """Looks inside a partition (read-only) for Windows or Linux. Never writes."""
+    d = tempfile.mkdtemp(prefix="bd")
+    found = ""
+    try:
+        for opts in ("-o ro,noload", "-o ro", "-t ntfs3 -o ro", "-t ntfs-3g -o ro"):
+            if subprocess.run(f"mount {opts} {dev} {d}", shell=True, capture_output=True, timeout=25).returncode == 0:
+                if os.path.isdir(d + "/Windows/System32") or os.path.exists(d + "/bootmgr"):
+                    found = "Windows"
+                elif os.path.exists(d + "/etc/os-release"):
+                    n = re.search(r'PRETTY_NAME="?([^"\n]+)', rd(d + "/etc/os-release"))
+                    found = (n.group(1) if n else "Linux")
+                elif os.path.isdir(d + "/Library") and os.path.isdir(d + "/System"):
+                    found = "macOS"
+                subprocess.run(f"umount {d}", shell=True, capture_output=True, timeout=20)
+                break
+    except Exception:
+        pass
+    finally:
+        try:
+            os.rmdir(d)
+        except Exception:
+            pass
+    return found
+
+
+def storage():
+    head("Drives")
+    live = live_dev()
+    lb = run("lsblk -dnbo NAME,SIZE,ROTA,TRAN,MODEL,TYPE 2>/dev/null")
+    found_os, drives = [], 0
+    for line in lb.splitlines():
+        p = line.split(None, 5)
+        if len(p) < 6 or p[5].strip() not in ("disk",):
+            if len(p) >= 2 and p[0].startswith(("loop", "sr", "zram", "ram")):
+                continue
+            if len(p) < 6:
+                continue
+        name, size, rota, tran = p[0], int(p[1]), p[2], p[3]
+        model = p[4] if len(p) > 4 else ""
+        if name.startswith(("loop", "sr", "zram", "ram")):
+            continue
+        dev = "/dev/" + name
+        is_live = live and dev == live
+        kind = "SSD" if rota == "0" else "hard disk"
+        if name.startswith("nvme"):
+            kind = "NVMe SSD"
+        say("")
+        info(f"**{dev}** — {size / 1e9:.0f} GB {kind} ({tran or 'internal'}) {model.strip()}" + ("  ← this is the USB stick you booted from" if is_live else ""))
+        if is_live:
+            continue
+        drives += 1
+        # health
+        if have("smartctl"):
+            h = run(f"smartctl -H {dev} 2>/dev/null")
+            if re.search(r"PASSED|OK$", h, re.M):
+                ok("Health check (SMART): passed")
+            elif re.search(r"FAILED", h):
+                bad("Health check (SMART): FAILED — the drive is failing; don't trust it with anything important.")
+            else:
+                info("Health check: this drive doesn't report SMART data.")
+            a = run(f"smartctl -A {dev} 2>/dev/null")
+            for nm, lab in (("Reallocated_Sector_Ct", "bad sectors moved"), ("Current_Pending_Sector", "sectors waiting to be fixed"), ("Offline_Uncorrectable", "unreadable sectors")):
+                m = re.search(nm + r".*?(\d+)\s*$", a, re.M)
+                if m and int(m.group(1)) > 0:
+                    warn(f"{dev}: {m.group(1)} {lab} — a sign of wear.")
+            m = re.search(r"Power_On_Hours.*?(\d+)\s*$", a, re.M) or re.search(r"Power On Hours:\s*([\d,]+)", a)
+            if m:
+                info(f"Powered on for about {int(m.group(1).replace(',', '')) // 24} days in total")
+            t = re.search(r"Temperature.*?(\d+)\s*(?:\(|$|C)", a)
+        else:
+            info("Health check skipped (smartmontools isn't installed here).")
+        # what's on it
+        parts = run(f"lsblk -nrpo NAME,FSTYPE,SIZE,LABEL {dev} 2>/dev/null").splitlines()[1:]
+        if not parts:
+            sig = run(f"dd if={dev} bs=512 count=1 2>/dev/null | xxd -p | tail -c 5")
+            say("   Empty — no partitions.")
+            continue
+        for ln in parts:
+            f = ln.split(None, 3)
+            pdev, fs = f[0], (f[1] if len(f) > 1 else "")
+            label = f[3] if len(f) > 3 else ""
+            if not fs:
+                say(f"   {pdev}: no file system"); continue
+            if fs == "crypto_LUKS":
+                say(f"   {pdev}: locked (encrypted) — can't look inside"); found_os.append("an encrypted partition (can't tell)"); continue
+            if fs in ("swap", "vfat") and not label:
+                say(f"   {pdev}: {fs}"); continue
+            osn = os_on_partition(pdev)
+            say(f"   {pdev}: {fs}{' “' + label + '”' if label else ''}" + (f" — **{osn}**" if osn else ""))
+            if osn:
+                found_os.append(f"{osn} on {pdev}")
+    head("Operating system on this computer")
+    if drives == 0:
+        warn("No internal drive was found. If you expected one, check its cable and the BIOS.")
+    elif found_os:
+        warn("Something is already installed: " + "; ".join(found_os) + ".  Installing Blank over it would erase it.")
+    else:
+        ok("No operating system found on the internal drives (no Windows, Linux or macOS).")
+    return drives
+
+
+# ------------------------------------------------------------------ heat
+def temps():
+    head("Temperatures")
+    t = []
+    for z in glob.glob("/sys/class/thermal/thermal_zone*/temp"):
+        try:
+            t.append(int(rd(z)) / 1000)
+        except Exception:
+            pass
+    if have("sensors"):
+        s = run("sensors 2>/dev/null")
+        m = re.findall(r"(?:Package id 0|Tctl|CPU|Core 0)[^+]*\+(\d+\.\d)", s)
+        t += [float(x) for x in m]
+        fans = re.findall(r"(fan\d+):\s+(\d+) RPM", s)
+        if fans:
+            info("Fans: " + ", ".join(f"{a} {b} RPM" for a, b in fans))
+    if t:
+        info(f"Idle: about {max(t):.0f}°C")
+        (bad if max(t) > 85 else warn if max(t) > 70 else ok)(f"Idle temperature {'is high — check the fans and dust' if max(t) > 70 else 'is fine'}")
+    else:
+        info("No temperature sensors could be read.")
+    if FULL:
+        if not have("stress-ng"):
+            info("Heat test skipped (stress-ng isn't installed here).")
+            return
+        say("")
+        say("Heat test: all processor cores at full load for 40 seconds…")
+        sp = subprocess.Popen("stress-ng --cpu 0 --timeout 40s", shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        peak = 0
+        for _ in range(20):
+            time.sleep(2)
+            for z in glob.glob("/sys/class/thermal/thermal_zone*/temp"):
+                try:
+                    peak = max(peak, int(rd(z)) / 1000)
+                except Exception:
+                    pass
+        sp.wait()
+        if peak:
+            (bad if peak > 95 else warn if peak > 85 else ok)(f"Peak under full load: {peak:.0f}°C" + (" — too hot; clean the cooler / replace thermal paste." if peak > 85 else " — healthy."))
+        if sp.returncode not in (0, None):
+            bad("The processor test reported a problem — it may be unstable.")
+
+
+# ------------------------------------------------------------------ the rest
+def network():
+    head("Network, USB and sound")
+    ln = run("ip -br link 2>/dev/null")
+    eth = [l.split()[0] for l in ln.splitlines() if re.match(r"(en|eth)", l)]
+    wl = [l.split()[0] for l in ln.splitlines() if re.match(r"(wl)", l)]
+    (ok if eth else info)("Wired network: " + (", ".join(eth) if eth else "none found"))
+    (ok if wl else info)("Wi-Fi: " + (", ".join(wl) if wl else "none found (a USB Wi-Fi stick or the network cable will do)"))
+    online = bool(run("curl -sf -m 6 -o /dev/null -w '%{http_code}' https://deb.debian.org/ 2>/dev/null"))
+    (ok if online else info)("Internet: " + ("working" if online else "not connected right now"))
+    u = run("lsusb 2>/dev/null | grep -vi 'root hub'")
+    info(f"USB devices seen: {len(u.splitlines()) if u else 0}")
+    a = run("aplay -l 2>/dev/null | grep -c '^card'")
+    info(f"Sound outputs: {a or 0}")
+
+
+def verdict(uefi, c, gb, gpu, drives):
+    head("What Blank can do on this computer")
+    v = gpu["vram"]
+    if gpu["nvidia"] and v >= 12:
+        ai = "a 14B model fits on the graphics card (smart, fast)"
+    elif gpu["nvidia"] and v >= 8:
+        ai = "a 7 to 8B model fits on the graphics card entirely (smart and fast); stay at 8B or smaller"
+    elif gpu["nvidia"] and v >= 6:
+        ai = "a 7B model fits in 6 GB (tight but good)"
+    elif gb >= 15:
+        ai = "3 to 4B models from RAM (the same as the laptop)"
+    else:
+        ai = "1.5B to 3B models only (little RAM)"
+    info("AI: " + ai)
+    if gpu["nvidia"] and gpu["vram"]:
+        info("3D games / 3D video: strong — but NVIDIA's own driver must be installed (Blank's image doesn't include it yet)")
+    elif gpu["cards"]:
+        info("3D games / 3D video: light 3D only")
+    info("Disk lock (AES-256): " + ("fast (the processor has AES-NI)" if c["aes"] else "will work but slower"))
+    if uefi:
+        warn("This computer started in UEFI mode. Blank's current USB stick starts in legacy BIOS mode: if it won't boot from the stick, turn on 'Legacy / CSM' in the BIOS (F2 or Del at power-on).")
+    say("")
+    say(f"**Summary:** {len(BAD)} problem(s), {len(WARN)} warning(s).")
+    if BAD:
+        say("Problems: " + "; ".join(BAD))
+    elif not WARN:
+        say("Everything looks healthy.")
+
+
+# ------------------------------------------------------------------ capture
+CAPTURE = "--capture" in sys.argv
+_HINTS = [("nvidia", "nvidia-driver (Debian non-free) - NVIDIA card"), ("realtek", "firmware-realtek"), ("rtl", "firmware-realtek"),
+          ("iwlwifi", "firmware-iwlwifi"), ("intel", "firmware-misc-nonfree / intel-microcode"), ("atheros", "firmware-atheros"),
+          ("broadcom", "firmware-brcm80211 / broadcom-sta-dkms"), ("amdgpu", "firmware-amd-graphics"), ("radeon", "firmware-amd-graphics")]
+
+
+def capture(outdir):
+    """Writes every hardware/driver fact into one folder so Blank can be designed around this machine."""
+    os.makedirs(outdir, exist_ok=True)
+    cmds = {
+        "lspci-nnk.txt": "lspci -nnk", "lspci-vvnn.txt": "lspci -vvnn", "lsusb.txt": "lsusb", "lsusb-tree.txt": "lsusb -t", "lsusb-v.txt": "lsusb -v 2>/dev/null",
+        "lsmod.txt": "lsmod", "uname.txt": "uname -a; cat /proc/cmdline", "cpuinfo.txt": "cat /proc/cpuinfo", "meminfo.txt": "cat /proc/meminfo",
+        "dmidecode.txt": "dmidecode", "lsblk.txt": "lsblk -O", "blkid.txt": "blkid", "fdisk.txt": "fdisk -l",
+        "dmesg.txt": "dmesg", "dmesg-firmware.txt": "dmesg | grep -iE 'firmware|failed|error|taint'",
+        "journal-boot.txt": "journalctl -b --no-pager", "sensors.txt": "sensors", "aplay.txt": "aplay -l; arecord -l", "ip-link.txt": "ip -d link; ip addr",
+        "rfkill.txt": "rfkill list", "iw.txt": "iw dev; iw phy", "input-devices.txt": "cat /proc/bus/input/devices", "xrandr.txt": "xrandr --verbose 2>/dev/null",
+        "drm.txt": "ls -l /sys/class/drm; for f in /sys/class/drm/*/modes; do echo $f; head -3 $f; done", "lscpu.txt": "lscpu",
+        "nvidia-smi.txt": "nvidia-smi -q", "glxinfo.txt": "glxinfo -B", "vulkaninfo.txt": "vulkaninfo --summary", "efi.txt": "efibootmgr -v; ls /sys/firmware/efi 2>&1 | head",
+        "modules-info.txt": "for m in $(lsmod | awk 'NR>1{print $1}'); do modinfo $m | grep -E '^(filename|description|firmware|version)'; echo; done",
+        "smart.txt": "for d in /dev/sd? /dev/nvme?n1; do [ -e $d ] && echo == $d && smartctl -a $d; done",
+        "power.txt": "cat /sys/class/power_supply/*/uevent 2>/dev/null",
+    }
+    for fn, cmd in cmds.items():
+        open(os.path.join(outdir, fn), "w").write(run(cmd, 60) + "\n")
+    devs = []; cur = None
+    for ln in run("lspci -nnk").splitlines():
+        if ln and not ln[0].isspace():
+            cur = {"dev": ln, "drv": "", "mods": ""}; devs.append(cur)
+        elif cur is not None:
+            m = re.match(r"\s*Kernel driver in use:\s*(\S+)", ln)
+            if m: cur["drv"] = m.group(1)
+            m = re.match(r"\s*Kernel modules:\s*(.+)", ln)
+            if m: cur["mods"] = m.group(1)
+    lines = ["# Hardware and drivers - summary", time.strftime("%Y-%m-%d %H:%M"), "", "## PCI devices and the driver running each"]
+    missing = []
+    for d in devs:
+        flag = ""
+        if not d["drv"]:
+            low = d["dev"].lower()
+            if not any(k in low for k in ("host bridge", "isa bridge", "smbus", "pci bridge", "performance counters", "signal processing")):
+                flag = "   <-- NO DRIVER RUNNING"; missing.append(d)
+        lines.append("- " + d["dev"] + "\n    driver: " + (d["drv"] or "none") + (("   (available: " + d["mods"] + ")") if d["mods"] else "") + flag)
+    fw = run("dmesg | grep -iE 'failed to load firmware|firmware.*(failed|missing)|Direct firmware load'")
+    lines += ["", "## USB devices", run("lsusb") or "(none)", "", "## Firmware the kernel wanted but did not find", fw or "(none reported)", "", "## What probably needs installing on Debian"]
+    need = set()
+    for d in missing:
+        for k, h in _HINTS:
+            if k in d["dev"].lower(): need.add(h)
+    for ln in fw.splitlines():
+        for k, h in _HINTS:
+            if k in ln.lower(): need.add(h)
+    if re.search(r"nvidia", run("lspci"), re.I): need.add("nvidia-driver (Debian non-free) - NVIDIA card present")
+    lines += ["- " + n for n in sorted(need)] or ["(nothing obvious)"]
+    lines += ["", "## Machine", run("dmidecode -s system-manufacturer"), run("dmidecode -s system-product-name"), run("dmidecode -s baseboard-product-name"),
+              "BIOS: " + run("dmidecode -s bios-version") + " " + run("dmidecode -s bios-release-date"),
+              "Boot mode: " + ("UEFI" if os.path.isdir("/sys/firmware/efi") else "Legacy BIOS")]
+    open(os.path.join(outdir, "00-SUMMARY.txt"), "w").write("\n".join(lines) + "\n")
+    return "\n".join(lines)
+
+
+def capture_bundle():
+    name = "hardware-capture-" + time.strftime("%Y%m%d-%H%M")
+    base = "/tmp"
+    for dst in (os.environ.get("BLANK_SAVE_DIR", ""), os.path.dirname(os.path.abspath(sys.argv[0])), "/home/blank/Documents", os.path.expanduser("~")):
+        if dst and os.path.isdir(dst) and os.access(dst, os.W_OK):
+            base = dst; break
+    work = tempfile.mkdtemp()
+    summ = capture(os.path.join(work, name))
+    tgz = os.path.join(base, name + ".tar.gz")
+    run("tar -czf '%s' -C '%s' '%s'" % (tgz, work, name), 120)
+    shutil.rmtree(work, ignore_errors=True)
+    return summ, tgz
+
+
+def main():
+    if CAPTURE:
+        summ, tgz = capture_bundle()
+        print(summ); print("\nSaved everything to: " + tgz + "\nSend me that one file.")
+        return
+    if os.geteuid() != 0:
+        print("Run with sudo for the full check:  sudo python3 blank-diagnose", file=sys.stderr)
+    say(f"# Computer check — {time.strftime('%Y-%m-%d %H:%M')}" + ("  (full)" if FULL else "  (quick)"))
+    uefi = machine(); c = cpu(); gb = memory(); memtest(); gpu = graphics(); d = storage(); temps(); network(); verdict(uefi, c, gb, gpu, d)
+    text = "\n".join(OUT)
+    print(text)
+    for dst in ("/home/blank/Documents", os.path.expanduser("~")):
+        try:
+            if os.path.isdir(dst):
+                open(os.path.join(dst, "computer-check-" + time.strftime("%Y%m%d-%H%M") + ".txt"), "w").write(text + "\n")
+                break
+        except Exception:
+            pass
+
+
+if __name__ == "__main__":
+    main()

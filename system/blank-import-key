@@ -1,0 +1,49 @@
+#!/bin/sh
+# Blank OS: import a Claude API key from a text file, so it never has to be typed by hand.
+# Looks for a file whose name starts with "blank-key" on the Windows Desktop or Downloads
+# folder of the internal drive (opened read-only), or on any other USB stick.
+MNT=/run/blank-key-mnt
+TMP=/run/blank-key.tmp
+mkdir -p "$MNT"
+rm -f "$TMP"; ( umask 077; : > "$TMP" )
+
+lsblk -rno NAME,FSTYPE | while read -r name fs; do
+  case "$fs" in
+    ntfs)  mount -t ntfs3 -o ro,noatime "/dev/$name" "$MNT" 2>/dev/null || \
+           mount -t ntfs-3g -o ro "/dev/$name" "$MNT" 2>/dev/null || continue ;;
+    vfat|exfat) mount -o ro "/dev/$name" "$MNT" 2>/dev/null || continue ;;
+    *) continue ;;
+  esac
+  for f in "$MNT"/blank-key* "$MNT"/Users/*/Desktop/blank-key* "$MNT"/Users/*/Downloads/blank-key*; do
+    [ -f "$f" ] && head -c 4000 "$f" >> "$TMP"
+  done
+  umount "$MNT"
+done
+
+[ -s "$TMP" ] || { rm -f "$TMP"; exit 0; }
+python3 - <<'PY'
+import json, os, pwd, re
+raw = open("/run/blank-key.tmp", "rb").read().replace(b"\x00", b"").decode("utf-8", "ignore")
+m = re.search(r"sk-ant-[A-Za-z0-9_\-]{20,}", raw)
+if m:
+    path = "/opt/blank-os/state/secrets.json"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    try:
+        data = json.load(open(path))
+    except Exception:
+        data = {}
+    data["anthropic_api_key"] = m.group(0)
+    with open(path, "w") as f:
+        json.dump(data, f)
+    os.chmod(path, 0o600)
+    try:
+        u = pwd.getpwnam("blank")
+        os.chown(path, u.pw_uid, u.pw_gid)
+        os.chown(os.path.dirname(path), u.pw_uid, u.pw_gid)
+    except KeyError:
+        pass
+    print("blank: Claude API key imported")
+else:
+    print("blank: blank-key file found, but no key starting with sk-ant- inside it")
+PY
+rm -f "$TMP"

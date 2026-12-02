@@ -1,0 +1,18 @@
+/* Blank OS: gentle polish for GTK3 apps (Files, dialogs) on top of Adwaita-dark */
+@define-color accent_bg_color #3b82c4;
+@define-color theme_selected_bg_color #2f6aa3;
+@define-color theme_bg_color #121a2b;
+@define-color theme_base_color #0f1626;
+@define-color theme_fg_color #e9eef7;
+window, .background { background-color: #121a2b; }
+.view, iconview, treeview, .sidebar, placessidebar { background-color: #0f1626; }
+placessidebar row { border-radius: 8px; margin: 1px 6px; padding: 2px 6px; }
+placessidebar row:selected { background-color: rgba(143,208,255,.18); color: #ffffff; }
+iconview:selected, .view:selected, treeview:selected { background-color: rgba(59,130,196,.55); border-radius: 8px; }
+headerbar, .titlebar, toolbar { background: #131b2c; border-bottom: 1px solid #22304a; box-shadow: none; }
+button { border-radius: 9px; }
+entry { border-radius: 9px; }
+scrollbar slider { min-width: 6px; min-height: 6px; border-radius: 6px; background-color: rgba(255,255,255,.18); }
+scrollbar { background: transparent; border: none; }
+statusbar { color: #8d98ad; font-size: 10pt; }
+tooltip { border-radius: 8px; }

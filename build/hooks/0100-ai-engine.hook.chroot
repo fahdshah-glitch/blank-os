@@ -1,0 +1,103 @@
+#!/bin/sh
+# Blank OS hook: build the AI engine and voice, tuned for the i7-4500U (Haswell, AVX2)
+# and the Radeon HD 8870M via Vulkan. Runs inside the image while it is built.
+set -e
+
+OPT=/opt/blank-os
+mkdir -p "$OPT/bin" "$OPT/models" "$OPT/voice"
+cd /tmp
+
+# --- Ollama (local AI for everyday tasks) ---
+# Claude (cloud) is the main brain; Ollama handles everyday tasks offline.
+curl -fsSL https://ollama.com/install.sh | sh || true
+command -v ollama >/dev/null || { echo "Blank OS: Ollama failed to install"; exit 1; }
+systemctl disable ollama.service || true   # Blank OS runs it with its own settings (blank-ai.service)
+
+# --- whisper.cpp (listening / speech to text) ---
+# Pinned to a stable release (newest code fails with Debian 13's stricter compiler),
+# built with -fpermissive as a second guard. If it still fails, the build carries on
+# and Blank uses faster-whisper (installed below) for listening instead.
+build_whisper() {
+  rm -rf whisper.cpp
+  git clone --depth 1 --branch "$1" https://github.com/ggml-org/whisper.cpp || return 1
+  cmake -S whisper.cpp -B whisper.cpp/build \
+    -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON \
+    -DCMAKE_C_FLAGS="-fpermissive -Wno-error" -DCMAKE_CXX_FLAGS="-fpermissive -Wno-error" \
+    -DWHISPER_BUILD_TESTS=OFF || return 1
+  cmake --build whisper.cpp/build -j"$(nproc)" --target whisper-server || return 1
+  cp whisper.cpp/build/bin/whisper-server "$OPT/bin/" || return 1
+  find whisper.cpp/build -name "*.so*" -exec cp -P {} "$OPT/bin/" \; 2>/dev/null
+  return 0
+}
+build_whisper v1.7.6 || build_whisper v1.7.5 || build_whisper master || \
+  echo "Blank OS: whisper.cpp skipped, using faster-whisper for listening"
+
+# --- Models ---
+# Local everyday model: Qwen 2.5 3B (~2 GB) — best fit for the i7-4500U.
+# Pulled into the image so Blank works offline from first boot.
+export OLLAMA_MODELS="$OPT/models/ollama"
+mkdir -p "$OLLAMA_MODELS"
+# A server left over from an earlier failed build would answer instead of ours, so stop it first,
+# and always stop ours when this script ends, even on failure.
+pkill -f "ollama serve" 2>/dev/null || true
+sleep 1
+ollama serve >/tmp/ollama.log 2>&1 &
+OLLAMA_PID=$!
+trap 'kill "$OLLAMA_PID" 2>/dev/null || true' EXIT
+for i in $(seq 1 60); do curl -sf http://127.0.0.1:11434/api/version >/dev/null && break; sleep 1; done
+# Model downloads sometimes hit a busy server (error 503), so each pull is retried.
+# Pulls resume where they stopped.
+pull() {
+  for n in 1 2 3 4 5 6 7 8; do
+    ollama pull "$1" && return 0
+    echo "Blank OS: download of $1 failed (try $n of 8), waiting 20s..."
+    sleep 20
+  done
+  return 1
+}
+pull qwen2.5:3b || { echo "Blank OS: could not download the main AI model"; exit 1; }
+FAST_BASE=qwen2.5:1.5b            # small enough (~1 GB) to sit fully in the Radeon's fast 2 GB GDDR5
+pull "$FAST_BASE" || { echo "Blank OS: fast model unavailable, using the main model for both"; FAST_BASE=qwen2.5:3b; }
+pull nomic-embed-text || echo "Blank OS: memory model skipped (lessons and app reuse off until added)"
+# Blank's own local model: Qwen 3B + Blank's personality and rules
+cat > /tmp/Modelfile <<'EOF'
+FROM qwen2.5:3b
+PARAMETER num_ctx 4096
+PARAMETER num_thread 4
+SYSTEM """You are Blank, the assistant built into Blank OS. Be brief, warm and natural.
+Never spend money or confirm any payment; say it needs the owner's approval.
+If a task is complex, uncertain, or needs the internet, reply exactly: ESCALATE"""
+EOF
+ollama create blank-local -f /tmp/Modelfile
+# Fast tier: 1.5B fully on the Radeon GPU, for instant replies (settings, routing, short answers)
+sed -e "s/^FROM .*/FROM $FAST_BASE/" -e 's/num_ctx 4096/num_ctx 2048/' /tmp/Modelfile > /tmp/Modelfile.fast
+echo 'PARAMETER num_gpu 99' >> /tmp/Modelfile.fast
+ollama create blank-fast -f /tmp/Modelfile.fast
+kill "$OLLAMA_PID" || true
+# Ears: Whisper base.en (~150 MB)
+curl -fL --retry 8 --retry-delay 15 --retry-all-errors -C - -o "$OPT/models/ears.bin" \
+  "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin"
+
+# --- Voice: Piper (natural offline voice) + wake word ---
+python3 -m venv "$OPT/venv"
+"$OPT/venv/bin/pip" install --no-cache-dir aiohttp anthropic numpy sounddevice
+"$OPT/venv/bin/pip" install --no-cache-dir piper-tts || echo "Blank OS: piper voice skipped"
+"$OPT/venv/bin/pip" install --no-cache-dir openwakeword || echo "Blank OS: wake word skipped"
+# Casting videos to Chromecast / Google TV
+"$OPT/venv/bin/pip" install --no-cache-dir catt || echo "Blank OS: casting skipped"
+# Backup listening engine (used automatically if whisper.cpp is missing or fails)
+"$OPT/venv/bin/pip" install --no-cache-dir faster-whisper && \
+  "$OPT/venv/bin/python" -c "from faster_whisper import WhisperModel; WhisperModel('base.en', device='cpu', compute_type='int8', download_root='$OPT/models/faster-whisper')" \
+  || echo "Blank OS: faster-whisper skipped"
+curl -fL --retry 8 --retry-delay 15 --retry-all-errors -C - -o "$OPT/voice/voice.onnx" \
+  "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx"
+curl -fL --retry 8 --retry-delay 15 --retry-all-errors -C - -o "$OPT/voice/voice.onnx.json" \
+  "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx.json"
+# A male voice too, so "use a male voice" (or naming the assistant Jarvis, Ali, Max…) works offline
+curl -fL --retry 8 --retry-delay 15 --retry-all-errors -C - -o "$OPT/voice/voice-male.onnx" \
+  "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ryan/medium/en_US-ryan-medium.onnx" || true
+curl -fL --retry 8 --retry-delay 15 --retry-all-errors -C - -o "$OPT/voice/voice-male.onnx.json" \
+  "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ryan/medium/en_US-ryan-medium.onnx.json" || true
+
+# Clean build leftovers to keep the image small
+rm -rf /tmp/llama.cpp /tmp/whisper.cpp /root/.cache

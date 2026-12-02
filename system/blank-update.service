@@ -1,0 +1,13 @@
+[Unit]
+Description=Blank OS quick update (applies blank-update*.zip from the Windows Desktop or a USB stick)
+After=local-fs.target
+Before=blank-ai.service blank-brain.service blank-session.service blank-helper.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/blank-update
+TimeoutStartSec=90
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

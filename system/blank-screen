@@ -1,0 +1,41 @@
+#!/bin/sh
+# Opens the Blank interface full screen.
+# Chromium first: it is the most tested web view on older Intel graphics (Haswell HD 4400).
+# cog (WPE WebKit) is kept as a fallback.
+URL=http://127.0.0.1:8080/
+PROFILE=/home/blank/.config/blank-view
+mkdir -p "$PROFILE"
+
+# Start the launch agent inside this session, so the brain can open games/browser/terminal
+# as real windows (the brain itself is sandboxed and can't reach the display). Survives on its own.
+if [ -x /opt/blank-os/bin/blank-launch-agent ]; then
+  setsid /opt/blank-os/bin/blank-launch-agent >/dev/null 2>&1 &
+fi
+
+# Blank fills the screen (no title bar). --kiosk gives a true fullscreen window;
+# under labwc a game/app launched later still gets focus and draws on top of it.
+# --test-type removes Chromium's "unsupported flag" warning bar.
+if command -v chromium >/dev/null; then
+  exec chromium \
+    --kiosk --app="$URL" \
+    --user-data-dir="$PROFILE" \
+    --ozone-platform=wayland --enable-features=UseOzonePlatform,VaapiVideoDecoder \
+    --test-type \
+    --noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble \
+    --disable-features=Translate,MediaRouter --password-store=basic \
+    --autoplay-policy=no-user-gesture-required \
+    --use-fake-ui-for-media-stream \
+    --overscroll-history-navigation=0 --disable-pinch
+fi
+
+if command -v cog >/dev/null; then
+  # WebKit's bubblewrap sandbox fails on the read-only live system; Blank's page is
+  # local-only and its apps run in sandboxed iframes.
+  export WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1
+  export WEBKIT_FORCE_SANDBOX=0
+  export WEBKIT_DISABLE_COMPOSITING_MODE=1
+  exec cog --platform=wl --scale=1 "$URL"
+fi
+
+echo "Blank OS: no web view installed" >&2
+exit 1

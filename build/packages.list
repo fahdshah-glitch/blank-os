@@ -1,0 +1,113 @@
+# Blank OS package list (Debian 13 "trixie", minimal, no desktop)
+
+# Kernel, firmware for this laptop
+linux-image-amd64
+intel-microcode
+firmware-iwlwifi
+firmware-amd-graphics
+firmware-realtek
+firmware-linux-free
+firmware-atheros
+firmware-misc-nonfree
+firmware-intel-sound
+alsa-ucm-conf
+pipewire-alsa
+
+# Boot (legacy BIOS USB + disk)
+grub-pc-bin
+live-boot
+systemd-sysv
+zram-tools
+
+# Hardware services
+network-manager
+bluez
+pipewire
+pipewire-pulse
+wireplumber
+alsa-utils
+brightnessctl
+acpid
+tlp
+msr-tools
+
+# Graphics: Wayland compositor with real windows (labwc) + kiosk fallback (cage)
+labwc
+foot
+fonts-jetbrains-mono
+cage
+xwayland
+mesa-vulkan-drivers
+libgl1-mesa-dri
+vulkan-tools
+
+# Blank OS interface (full-screen web UI shell; cog or chromium installed by hook 0050)
+python3
+python3-venv
+python3-pip
+
+# Computer check (blank-diagnose)
+smartmontools
+7zip
+lm-sensors
+pciutils
+usbutils
+dmidecode
+memtester
+stress-ng
+xxd
+
+# Disk lock for the installed system (LUKS2, AES-256) and the optional UEFI start-up file
+cryptsetup
+cryptsetup-initramfs
+dosfstools
+grub-efi-amd64-bin
+# UEFI + Secure Boot (newer laptops, e.g. HP OMEN 16): signed start-up loader, start-up menu entries, key enrolment
+grub-efi-amd64-signed
+shim-signed
+shim-helpers-amd64-signed
+efibootmgr
+mokutil
+dosfstools
+grub2-common
+
+# Saving on the test USB (persistence partition)
+fdisk
+e2fsprogs
+
+# AI build tools (llama.cpp, whisper.cpp compiled for Haswell)
+build-essential
+cmake
+git
+libvulkan-dev
+curl
+ca-certificates
+
+# Media
+ffmpeg
+mpv
+i965-va-driver
+libva-drm2
+
+# Games and controllers (games themselves are optional, hook 0050)
+flatpak
+dkms
+linux-headers-amd64
+joystick
+
+# Security
+apparmor
+nftables
+unattended-upgrades
+acl
+wireguard-tools
+
+# plugged-in drives: open Windows (NTFS), exFAT and FAT USB sticks / SD cards offline; the extra file window
+ntfs-3g
+exfatprogs
+pcmanfm
+gvfs
+gvfs-backends
+thunderbird
+evince
+earlyoom

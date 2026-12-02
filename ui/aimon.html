@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Monitor</title>
+<style>
+:root{--ink:#eef2f8;--ink2:#a9b4c9;--ink3:#76839b;--edge:rgba(255,255,255,.12);--accent:#8fd0ff;--good:#5fe0a8;--warn:#ffc46b;--bad:#ff6b7a;--card:rgba(255,255,255,.04)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b1220;color:var(--ink);font:14px Inter,system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:.8rem;padding:.9rem 1.2rem .3rem}
+header h1{font-size:1.05rem;font-weight:600;margin:0;letter-spacing:.01em}
+#where{padding:.25rem .7rem;border-radius:999px;font-size:.8rem;border:1px solid var(--edge)}
+#where.gpu{background:rgba(95,224,168,.14);border-color:rgba(95,224,168,.5);color:var(--good)}
+#where.cpu{background:rgba(255,107,122,.14);border-color:rgba(255,107,122,.5);color:var(--bad)}
+#where.idle{color:var(--ink2)}
+.sp{flex:1} #stamp{color:var(--ink3);font-size:.78rem}
+main{flex:1;overflow:auto;padding:.6rem 1.2rem 1rem;display:flex;flex-direction:column;gap:.8rem}
+.row{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.card{border:1px solid var(--edge);border-radius:.9rem;padding:.7rem .85rem;background:var(--card);min-width:0}
+.card .k{color:var(--ink2);font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}
+.card .v{font-size:1.55rem;font-weight:500;margin-top:.15rem;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .v small{font-size:.8rem;color:var(--ink2);font-weight:400;margin-left:.2rem}
+.card .s{color:var(--ink3);font-size:.78rem;margin-top:.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:.32rem;border-radius:1rem;background:rgba(255,255,255,.08);margin-top:.45rem;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .6s}
+.bar i.warn{background:var(--warn)} .bar i.bad{background:var(--bad)} .bar i.good{background:var(--good)}
+.charts{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.chart{border:1px solid var(--edge);border-radius:.9rem;padding:.6rem .8rem .5rem;background:var(--card)}
+.chart .hd{display:flex;justify-content:space-between;color:var(--ink2);font-size:.78rem;margin-bottom:.3rem}
+.chart .hd b{color:var(--ink);font-weight:500}
+canvas{width:100%;height:90px;display:block}
+h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.07em;color:var(--ink2);font-weight:500;margin:.4rem 0 -.2rem}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th{text-align:left;color:var(--ink2);font-weight:500;font-size:.75rem;padding:.4rem .5rem;border-bottom:1px solid var(--edge)}
+td{padding:.4rem .5rem;border-bottom:1px solid rgba(255,255,255,.05);font-variant-numeric:tabular-nums}
+td.n,th.n{text-align:right}
+.pill{display:inline-block;padding:.05rem .5rem;border-radius:999px;font-size:.72rem;border:1px solid var(--edge)}
+.pill.gpu{color:var(--good);border-color:rgba(95,224,168,.45)} .pill.cpu{color:var(--bad);border-color:rgba(255,107,122,.45)}
+#tip{border-radius:.9rem;padding:.7rem .9rem;font-size:.88rem;display:none}
+#tip.show{display:block} #tip.bad{background:rgba(255,107,122,.12);border:1px solid rgba(255,107,122,.4)}
+#tip.warn{background:rgba(255,196,107,.1);border:1px solid rgba(255,196,107,.35)}
+footer{display:flex;gap:.5rem;padding:.7rem 1.2rem;border-top:1px solid var(--edge);align-items:center;flex-wrap:wrap}
+button{font:inherit;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--edge);border-radius:.7rem;padding:.5rem .9rem;cursor:pointer}
+button:hover{background:rgba(255,255,255,.14)} #msg{color:var(--ink2);font-size:.85rem}
+.legend{display:flex;gap:.8rem;font-size:.72rem;color:var(--ink2)} .legend i{display:inline-block;width:.6rem;height:.6rem;border-radius:2px;margin-right:.3rem;vertical-align:-1px}
+</style></head><body>
+<header><h1>AI Monitor</h1><span id="where" class="idle">–</span><span class="sp"></span><span id="stamp">connecting…</span></header>
+<main>
+  <div id="tip"></div>
+  <div class="row">
+    <div class="card"><div class="k">Answer speed</div><div class="v" id="tok">–</div><div class="s" id="tok_s">words per second (last answer)</div></div>
+    <div class="card"><div class="k">First word after</div><div class="v" id="first">–</div><div class="s" id="first_s">reading your question</div></div>
+    <div class="card"><div class="k">Average wait</div><div class="v" id="wait">–</div><div class="s" id="wait_s">per answer, last 24 h</div></div>
+    <div class="card"><div class="k">Answers today</div><div class="v" id="ans">–</div><div class="s" id="by">–</div></div>
+  </div>
+  <div class="row">
+    <div class="card"><div class="k">Graphics card</div><div class="v" id="gutil">–</div><div class="s" id="gname">–</div><div class="bar"><i id="gutilb"></i></div></div>
+    <div class="card"><div class="k">Graphics memory</div><div class="v" id="vram">–</div><div class="s" id="vram_s">–</div><div class="bar"><i id="vramb"></i></div></div>
+    <div class="card"><div class="k">GPU temp · power</div><div class="v" id="gtemp">–</div><div class="s" id="gpow">–</div><div class="bar"><i id="gpowb"></i></div></div>
+    <div class="card"><div class="k">GPU clock</div><div class="v" id="gclk">–</div><div class="s" id="gstate">–</div><div class="bar"><i id="gclkb"></i></div></div>
+  </div>
+  <div class="row">
+    <div class="card"><div class="k">Processor</div><div class="v" id="cpu">–</div><div class="s" id="cpu_s">all programs</div><div class="bar"><i id="cpub"></i></div></div>
+    <div class="card"><div class="k">Memory</div><div class="v" id="mem">–</div><div class="s" id="swap">–</div><div class="bar"><i id="memb"></i></div></div>
+    <div class="card"><div class="k">AI engine (Ollama)</div><div class="v" id="oll">–</div><div class="s" id="oll_s">–</div></div>
+    <div class="card"><div class="k">Laptop temp</div><div class="v" id="temp">–</div><div class="s">processor / board</div><div class="bar"><i id="tempb"></i></div></div>
+  </div>
+  <div class="charts">
+    <div class="chart"><div class="hd"><span>Graphics card load &amp; memory · last 3 min</span><span class="legend"><span><i style="background:var(--good)"></i>load</span><span><i style="background:var(--accent)"></i>memory</span></span></div><canvas id="c1"></canvas></div>
+    <div class="chart"><div class="hd"><span>Processor &amp; memory · last 3 min</span><span class="legend"><span><i style="background:var(--warn)"></i>processor</span><span><i style="background:var(--accent)"></i>memory</span></span></div><canvas id="c2"></canvas></div>
+    <div class="chart"><div class="hd"><span>Answer speed · last 40 answers</span><b id="avgtok">–</b></div><canvas id="c3"></canvas></div>
+  </div>
+  <h2>Loaded AI models</h2>
+  <table><thead><tr><th>Model</th><th>Runs on</th><th class="n">Size</th><th class="n">On graphics card</th><th class="n">Context</th></tr></thead><tbody id="models"></tbody></table>
+  <h2>Recent answers</h2>
+  <table><thead><tr><th>When</th><th>Model</th><th>Runs on</th><th class="n">Words</th><th class="n">Words/s</th><th class="n">Read question</th><th class="n">First word</th><th class="n">Total</th></tr></thead><tbody id="gens"></tbody></table>
+  <h2>Brain &amp; learning</h2>
+  <div class="row">
+    <div class="card"><div class="k">Main brain</div><div class="v" id="mainm" style="font-size:1.1rem">–</div><div class="s" id="fastm">–</div></div>
+    <div class="card"><div class="k">Answers first by</div><div class="v" id="first_by" style="font-size:1.1rem">–</div><div class="s" id="repair_by">–</div></div>
+    <div class="card"><div class="k">Library</div><div class="v" id="lib">–</div><div class="s" id="lib_s">–</div></div>
+    <div class="card"><div class="k">Taught itself today</div><div class="v" id="learn">–</div><div class="s" id="learn_s">–</div></div>
+  </div>
+</main>
+<footer>
+  <button id="toGpu">Move AI to graphics card</button><button id="unload">Free AI memory</button>
+  <span id="msg"></span><span class="sp"></span><span id="rate" style="color:var(--ink3);font-size:.78rem">refreshes every 2 s</span>
+</footer>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const gb = b => b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round((b || 0) / 1e6) + " MB";
+const H = {gu: [], gm: [], cu: [], mu: []}; const N = 90;
+function push(k, v){ H[k].push(v == null ? null : v); if (H[k].length > N) H[k].shift(); }
+function bar(id, pct, warnAt = 75, badAt = 90, good = false){
+  const el = $(id); if (!el) return; const p = Math.max(0, Math.min(100, pct || 0)); el.style.width = p + "%";
+  el.className = p >= badAt ? "bad" : p >= warnAt ? "warn" : good ? "good" : "";
+}
+function lines(cv, series, max = 100){
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w * dpr; cv.height = h * dpr; const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+  g.strokeStyle = "rgba(255,255,255,.07)"; g.lineWidth = 1;
+  for (const y of [.25, .5, .75]){ g.beginPath(); g.moveTo(0, h * y); g.lineTo(w, h * y); g.stroke(); }
+  for (const [vals, col] of series){
+    const pts = vals.map((v, i) => v == null ? null : [i * w / (N - 1), h - 4 - (Math.min(v, max) / max) * (h - 8)]);
+    g.strokeStyle = col; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath(); let on = false;
+    for (const p of pts){ if (!p){ on = false; continue; } on ? g.lineTo(...p) : g.moveTo(...p); on = true; }
+    g.stroke();
+  }
+}
+function bars(cv, vals, colFn){
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w * dpr; cv.height = h * dpr; const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+  if (!vals.length){ g.fillStyle = "#76839b"; g.font = "12px system-ui"; g.fillText("No local answers yet — ask Jarvis something.", 8, h / 2); return; }
+  const max = Math.max(10, ...vals.map(v => v.tok_s)) * 1.1, bw = w / 40;
+  vals.forEach((v, i) => { const bh = (v.tok_s / max) * (h - 6); g.fillStyle = colFn(v); g.fillRect(i * bw + 1, h - bh, Math.max(2, bw - 3), bh); });
+}
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const ago = t => { const s = Math.round(Date.now() / 1000 - t); return s < 60 ? s + "s ago" : s < 3600 ? Math.round(s / 60) + " min ago" : Math.round(s / 3600) + " h ago"; };
+let busy = false;
+async function load(){
+  if (busy) return; busy = true;
+  let d;
+  try { d = await (await fetch("/api/aimon", {cache: "no-store"})).json(); }
+  catch(e){ $("#stamp").textContent = "can't reach Jarvis"; busy = false; return; }
+  busy = false;
+  $("#stamp").textContent = "updated " + new Date().toLocaleTimeString();
+  const g = d.gpu, m0 = (d.models || [])[0];
+  // where the AI runs
+  const w = $("#where");
+  if (m0){ const onG = m0.gpu_pct >= 99, part = m0.gpu_pct > 0 && !onG;
+    w.className = onG ? "gpu" : part ? "idle" : "cpu";
+    w.textContent = onG ? "AI on graphics card" : part ? `AI ${m0.gpu_pct}% on graphics card` : "AI on processor (slow)"; }
+  else { w.className = "idle"; w.textContent = d.cpu_only ? "AI set to processor only" : "No AI model loaded right now"; }
+  // advice
+  const tip = $("#tip"); let t = "", cls = "";
+  if (g && (d.cpu_only || (m0 && m0.gpu_pct === 0))){ t = "Your graphics card is working, but the AI is running on the processor — that's why answers are slow and memory is full. Press <b>Move AI to graphics card</b>."; cls = "bad"; }
+  else if (!g && d.gpu_present){ t = "The NVIDIA graphics card isn't switched on — the AI can only use the processor. Say “set up my graphics card”."; cls = "bad"; }
+  else if (d.mem && d.mem.total && d.mem.used / d.mem.total > .9){ t = "Memory is almost full — things may slow down. Close apps you aren't using, or press <b>Free AI memory</b>."; cls = "warn"; }
+  else if (m0 && m0.gpu_pct > 0 && m0.gpu_pct < 99){ t = `Only ${m0.gpu_pct}% of the AI model fits on the graphics card; the rest runs on the processor. A smaller model would be faster.`; cls = "warn"; }
+  tip.className = t ? "show " + cls : ""; tip.innerHTML = t;
+  // speed
+  const L = d.last;
+  $("#tok").innerHTML = L ? `${L.tok_s}<small>w/s</small>` : "–";
+  $("#tok_s").textContent = L ? `${L.model} · ${ago(L.t)}` : "no local answer yet";
+  $("#first").innerHTML = L ? `${L.first_s}<small>s</small>` : "–";
+  $("#first_s").textContent = L ? (L.load_s > 1 ? `incl. ${L.load_s}s loading the model` : `read ${L.prompt} words at ${L.read_s}/s`) : "–";
+  $("#wait").innerHTML = d.avg_wait != null ? `${d.avg_wait}<small>s</small>` : "–";
+  $("#ans").textContent = d.answers ?? 0;
+  const by = d.by || {}; $("#by").textContent = `own AI ${by.local || 0} · built-in ${by.device || 0} · Claude ${by.claude || 0}`;
+  // GPU
+  if (g){
+    $("#gutil").innerHTML = `${g.util ?? "–"}<small>%</small>`; $("#gname").textContent = `${g.name} · driver ${g.driver}`; bar("#gutilb", g.util, 95, 101, true);
+    const vp = g.mem_total ? 100 * g.mem_used / g.mem_total : 0;
+    $("#vram").innerHTML = `${(g.mem_used / 1024).toFixed(1)}<small>/ ${(g.mem_total / 1024).toFixed(1)} GB</small>`; $("#vram_s").textContent = `${Math.round(vp)}% used`; bar("#vramb", vp, 85, 95);
+    $("#gtemp").innerHTML = `${g.temp ?? "–"}<small>°C</small>`;
+    $("#gpow").textContent = g.power != null ? `${g.power.toFixed(0)} W of ${g.power_limit ? g.power_limit.toFixed(0) : "?"} W` : "power not reported";
+    bar("#gpowb", g.power_limit ? 100 * g.power / g.power_limit : 0, 85, 97);
+    $("#gclk").innerHTML = `${g.clock ?? "–"}<small>MHz</small>`; $("#gstate").textContent = `max ${g.clock_max ?? "?"} MHz · ${g.pstate || ""}`;
+    bar("#gclkb", g.clock_max ? 100 * g.clock / g.clock_max : 0, 101, 101, true);
+    push("gu", g.util); push("gm", vp);
+  } else {
+    for (const id of ["#gutil", "#vram", "#gtemp", "#gclk"]) $(id).textContent = "–";
+    $("#gname").textContent = d.gpu_present ? "NVIDIA card not switched on" : "no NVIDIA card found"; push("gu", null); push("gm", null);
+  }
+  // CPU / memory
+  $("#cpu").innerHTML = `${d.cpu}<small>%</small>`; bar("#cpub", d.cpu);
+  const mp = d.mem.total ? 100 * d.mem.used / d.mem.total : 0;
+  $("#mem").innerHTML = `${(d.mem.used / 1e9).toFixed(1)}<small>/ ${(d.mem.total / 1e9).toFixed(1)} GB</small>`; bar("#memb", mp, 80, 92);
+  $("#swap").textContent = d.swap.total ? `swap ${gb(d.swap.used)} / ${gb(d.swap.total)}` : "no swap";
+  $("#temp").innerHTML = `${d.temp || "–"}<small>°C</small>`; bar("#tempb", d.temp, 80, 92);
+  $("#oll").innerHTML = d.ollama ? `${d.ollama.cpu}<small>% cpu</small>` : "–";
+  $("#oll_s").textContent = d.ollama ? `${gb(d.ollama.mem)} of main memory` : "not running";
+  push("cu", d.cpu); push("mu", mp);
+  lines($("#c1"), [[H.gm, css("--accent")], [H.gu, css("--good")]]);
+  lines($("#c2"), [[H.mu, css("--accent")], [H.cu, css("--warn")]]);
+  bars($("#c3"), d.gens || [], v => v.cpu ? css("--bad") : css("--good"));
+  $("#avgtok").textContent = d.avg_tok_s != null ? `avg ${d.avg_tok_s} w/s · first word ${d.avg_first_s}s (last hour)` : "";
+  // models
+  $("#models").innerHTML = (d.models || []).map(m => `<tr><td>${esc(m.name)}</td><td><span class="pill ${m.gpu_pct >= 99 ? "gpu" : m.gpu_pct ? "" : "cpu"}">${m.gpu_pct >= 99 ? "graphics card" : m.gpu_pct ? "split" : "processor"}</span></td><td class="n">${gb(m.size)}</td><td class="n">${m.gpu_pct}%</td><td class="n">${m.ctx ?? "–"}</td></tr>`).join("")
+    || `<tr><td colspan="5" style="color:var(--ink3)">Nothing loaded — models load with your next question and unload after a while.</td></tr>`;
+  $("#gens").innerHTML = (d.gens || []).slice(-8).reverse().map(x => `<tr><td>${ago(x.t)}</td><td>${esc(x.model)}</td><td><span class="pill ${x.cpu ? "cpu" : "gpu"}">${x.cpu ? "processor" : "graphics"}</span></td><td class="n">${x.tokens}</td><td class="n">${x.tok_s}</td><td class="n">${x.read_s}/s</td><td class="n">${x.first_s}s</td><td class="n">${x.total_s}s</td></tr>`).join("")
+    || `<tr><td colspan="8" style="color:var(--ink3)">No answers from the local AI yet.</td></tr>`;
+  $("#mainm").textContent = d.main_model; $("#fastm").textContent = "quick tasks: " + d.fast_model;
+  $("#first_by").textContent = d.brain_first === "claude" ? "Claude" : "own AI"; $("#repair_by").textContent = "repair mode: " + (d.repair_brain === "claude" ? "Claude" : "own AI");
+  $("#lib").textContent = d.library.docs; $("#lib_s").textContent = `${d.library.sections} sections learned`;
+  $("#learn").innerHTML = `${d.learned_today}<small>pages</small>`; $("#learn_s").textContent = d.learning_on ? "learning by itself: on" : "learning by itself: paused";
+}
+async function act(a){
+  $("#msg").textContent = a === "gpu" ? "Restarting the AI engine on the graphics card…" : "Freeing memory…";
+  try { const r = await (await fetch("/api/aimon/act", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({a})})).json();
+        $("#msg").textContent = (r.text || "") + (r.engine && !/found the graphics/.test(r.text) ? "  Engine: " + r.engine.split("\n").pop().slice(0, 160) : ""); }
+  catch(e){ $("#msg").textContent = "Couldn't reach Jarvis."; }
+  load();
+}
+$("#toGpu").onclick = () => act("gpu"); $("#unload").onclick = () => act("unload");
+load(); setInterval(load, 2000);
+</script>
+</body></html>

@@ -1,0 +1,17 @@
+# Never commit keys, secrets or personal state
+secrets.json
+*.key
+blank-key*
+.env
+.env.*
+state/
+*.pem
+# Build output and large files
+*.iso
+*.img
+*.gguf
+*.safetensors
+*.bin
+blank-update*.zip
+__pycache__/
+*.pyc

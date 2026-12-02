@@ -1,0 +1,7 @@
+#!/bin/sh
+# Ctrl+Alt+Delete: Blank OS Task Manager (on top of everything, games too).
+# If it's already open, bring it to the front; otherwise open it.
+wlrctl toplevel focus title:"Task Manager" 2>/dev/null && exit 0
+exec chromium --app=http://127.0.0.1:8080/ui/taskmgr.html --class=BlankTasks \
+  --user-data-dir=/home/blank/.config/blank-apps/tasks --ozone-platform=wayland \
+  --enable-features=UseOzonePlatform,WebUIDarkMode --force-dark-mode --test-type --no-first-run --noerrdialogs --window-size=900,640

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Studio</title>
+<style>
+:root{--ink:#eef2f8;--ink2:#aab5ca;--edge:rgba(255,255,255,.16);--glass:rgba(14,20,34,.78);--accent:#8fd0ff}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1220;color:var(--ink);font:14px Inter,system-ui,sans-serif}
+canvas{display:block}
+.panel{position:fixed;background:var(--glass);border:1px solid var(--edge);border-radius:1rem;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#left{left:.8rem;top:.8rem;bottom:.8rem;width:13.5rem;padding:.8rem;display:flex;flex-direction:column;gap:.5rem;overflow:auto}
+#top{left:15.2rem;right:.8rem;top:.8rem;padding:.45rem;display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
+#props{right:.8rem;top:4.4rem;width:13rem;padding:.8rem;display:none}
+h3{margin:.3rem 0 .1rem;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);font-weight:600}
+button,select,input[type=text]{font:inherit;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--edge);border-radius:.7rem;padding:.48rem .7rem;cursor:pointer}
+button:hover{background:rgba(255,255,255,.15)} button.on{background:color-mix(in srgb,var(--accent) 30%,transparent);border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:.35rem}
+#gen{display:flex;gap:.35rem;flex:1;min-width:16rem} #prompt{flex:1;cursor:text}
+label{display:block;font-size:.8rem;color:var(--ink2);margin:.45rem 0 .2rem} input[type=color]{width:100%;height:2.2rem;border:0;background:none}
+input[type=range]{width:100%}
+#msg{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);padding:.55rem 1rem;border-radius:999px;background:var(--glass);border:1px solid var(--edge);opacity:0;transition:opacity .3s}
+#msg.on{opacity:1} .sep{flex:0 0 1px;height:1.6rem;background:var(--edge)}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<div id="left" class="panel">
+  <h3>Add a shape</h3>
+  <div class="grid">
+    <button data-add="box">▢ Box</button><button data-add="sphere">◯ Ball</button><button data-add="cylinder">▮ Cylinder</button><button data-add="cone">△ Cone</button>
+    <button data-add="torus">◎ Ring</button><button data-add="plane">▭ Floor</button><button data-add="capsule">⬭ Capsule</button><button data-add="ico">⬡ Gem</button>
+  </div>
+  <h3>Files</h3>
+  <button id="imp">📂 Import model (.glb .gltf .obj)</button><input id="file" type="file" accept=".glb,.gltf,.obj" hidden>
+  <button id="exp">💾 Export scene (.glb)</button>
+  <button id="save">Save scene</button><button id="load">Open saved scene</button><button id="clear">New empty scene</button>
+  <h3>Tips</h3>
+  <div style="color:var(--ink2);font-size:.82rem;line-height:1.45">Click a shape to select it. Drag the arrows to move. <b>W</b> move · <b>E</b> rotate · <b>R</b> resize · <b>Del</b> delete · <b>D</b> duplicate. Drag empty space to look around, scroll to zoom.</div>
+</div>
+<div id="top" class="panel">
+  <button data-mode="translate" class="on">✥ Move</button><button data-mode="rotate">⟳ Rotate</button><button data-mode="scale">⤢ Resize</button>
+  <span class="sep"></span>
+  <div id="gen"><input id="prompt" type="text" placeholder="Describe something to build… e.g. “a small house with a red roof and a tree”"><button id="make">✨ Make it</button></div>
+</div>
+<div id="props" class="panel">
+  <h3>Selected</h3>
+  <label>Colour</label><input id="col" type="color" value="#8fd0ff">
+  <label>Shininess</label><input id="metal" type="range" min="0" max="1" step=".05" value=".1">
+  <label>Smoothness</label><input id="rough" type="range" min="0" max="1" step=".05" value=".6">
+  <div class="grid" style="margin-top:.7rem"><button id="dup">Duplicate</button><button id="del">Delete</button></div>
+</div>
+<div id="msg"></div>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {TransformControls} from "three/addons/controls/TransformControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {OBJLoader} from "three/addons/loaders/OBJLoader.js";
+import {GLTFExporter} from "three/addons/exporters/GLTFExporter.js";
+const $ = s => document.querySelector(s), msg = t => { const m = $("#msg"); m.textContent = t; m.classList.add("on"); clearTimeout(msg.t); msg.t = setTimeout(() => m.classList.remove("on"), 2600); };
+// Hardware-aware: this laptop's Intel HD 4400 gets lighter settings (no antialias/shadows, 1x pixels)
+const probe = document.createElement("canvas").getContext("webgl"), dbg = probe && probe.getExtension("WEBGL_debug_renderer_info");
+const gpu = dbg ? String(probe.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : "", weak = /intel|llvmpipe|swiftshader|mesa/i.test(gpu);
+const R = new THREE.WebGLRenderer({antialias: !weak}); R.setPixelRatio(weak ? 1 : Math.min(2, devicePixelRatio)); R.setSize(innerWidth, innerHeight);
+R.shadowMap.enabled = !weak; document.body.prepend(R.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b1220); scene.fog = new THREE.Fog(0x0b1220, 40, 120);
+const cam = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .1, 500); cam.position.set(8, 6, 10);
+scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x1a2233, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(8, 14, 6); sun.castShadow = !weak; sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, {left: -20, right: 20, top: 20, bottom: -20}); scene.add(sun);
+scene.add(new THREE.GridHelper(40, 40, 0x3a4a66, 0x1e2a3e));
+const orbit = new OrbitControls(cam, R.domElement); orbit.enableDamping = true;
+const tc = new TransformControls(cam, R.domElement); scene.add(tc);
+tc.addEventListener("dragging-changed", e => orbit.enabled = !e.value);
+const world = new THREE.Group(); scene.add(world);
+let sel = null;
+const GEO = {box: () => new THREE.BoxGeometry(1, 1, 1), sphere: () => new THREE.SphereGeometry(.6, 32, 20), cylinder: () => new THREE.CylinderGeometry(.5, .5, 1.2, 32),
+  cone: () => new THREE.ConeGeometry(.6, 1.2, 32), torus: () => new THREE.TorusGeometry(.6, .2, 16, 48), plane: () => new THREE.BoxGeometry(6, .1, 6),
+  capsule: () => new THREE.CapsuleGeometry(.4, .8, 8, 16), ico: () => new THREE.IcosahedronGeometry(.6, 0)};
+const COLORS = ["#8fd0ff", "#ffb86b", "#7ee787", "#ff7b9c", "#c4a7ff", "#ffd866"];
+function mk(type, o = {}){
+  const m = new THREE.Mesh(GEO[type](), new THREE.MeshStandardMaterial({color: o.color || COLORS[world.children.length % COLORS.length], roughness: o.rough ?? .6, metalness: o.metal ?? .1}));
+  m.userData.type = type; m.castShadow = m.receiveShadow = !weak;
+  m.position.set(...(o.pos || [0, type === "plane" ? .05 : .6, 0])); if (o.rot) m.rotation.set(...o.rot.map(d => d * Math.PI / 180)); if (o.scale) m.scale.set(...o.scale);
+  world.add(m); return m;
+}
+function select(o){ sel = o; if (o){ tc.attach(o); $("#props").style.display = "block"; const mat = matOf(o);
+  if (mat){ $("#col").value = "#" + mat.color.getHexString(); $("#metal").value = mat.metalness; $("#rough").value = mat.roughness; } } else { tc.detach(); $("#props").style.display = "none"; } }
+const matOf = o => { let m = null; o.traverse(c => { if (!m && c.material) m = Array.isArray(c.material) ? c.material[0] : c.material; }); return m; };
+document.querySelectorAll("[data-add]").forEach(b => b.onclick = () => { const m = mk(b.dataset.add); m.position.x = (Math.random() - .5) * 3; m.position.z = (Math.random() - .5) * 3; select(m); });
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+function setMode(m){ tc.setMode(m); document.querySelectorAll("[data-mode]").forEach(x => x.classList.toggle("on", x.dataset.mode === m)); }
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let down = null;
+R.domElement.addEventListener("pointerdown", e => down = [e.clientX, e.clientY]);
+R.domElement.addEventListener("pointerup", e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5 || tc.dragging) return;
+  mouse.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(mouse, cam);
+  const hit = ray.intersectObjects(world.children, true)[0]; let o = hit && hit.object; while (o && o.parent !== world) o = o.parent; select(o || null); });
+$("#col").oninput = e => sel && sel.traverse(c => c.material && c.material.color && c.material.color.set(e.target.value));
+$("#metal").oninput = e => sel && sel.traverse(c => c.material && (c.material.metalness = +e.target.value));
+$("#rough").oninput = e => sel && sel.traverse(c => c.material && (c.material.roughness = +e.target.value));
+function dup(){ if (!sel) return; const c = sel.clone(true); c.traverse(x => { if (x.material) x.material = x.material.clone(); }); c.position.x += 1.2; world.add(c); select(c); }
+function del(){ if (!sel) return; const s = sel; select(null); world.remove(s); }
+$("#dup").onclick = dup; $("#del").onclick = del;
+addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; const k = e.key.toLowerCase();
+  if (k === "w") setMode("translate"); if (k === "e") setMode("rotate"); if (k === "r") setMode("scale");
+  if (k === "delete" || k === "backspace") del(); if (k === "d") dup(); if (k === "escape") select(null); });
+// files
+$("#imp").onclick = () => $("#file").click();
+$("#file").onchange = async e => { const f = e.target.files[0]; if (!f) return; const url = URL.createObjectURL(f); msg("Loading " + f.name + "…");
+  const done = obj => { const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3()).length() || 1, k = 3 / size;
+    obj.scale.multiplyScalar(k); const b2 = new THREE.Box3().setFromObject(obj); obj.position.y -= b2.min.y; obj.traverse(c => { if (c.isMesh){ c.castShadow = c.receiveShadow = !weak; } });
+    world.add(obj); select(obj); msg("Imported " + f.name); };
+  try{ if (/\.obj$/i.test(f.name)) new OBJLoader().load(url, done); else new GLTFLoader().load(url, g => done(g.scene)); }catch(err){ msg("Couldn't open that file"); } };
+$("#exp").onclick = () => { select(null); new GLTFExporter().parse(world, data => { const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([data], {type: "model/gltf-binary"})); a.download = "blank-scene.glb"; a.click(); msg("Exported blank-scene.glb (in Downloads)"); }, err => msg("Export failed"), {binary: true}); };
+const ser = () => world.children.filter(o => o.userData.type).map(o => ({type: o.userData.type, pos: o.position.toArray(), rot: [o.rotation.x, o.rotation.y, o.rotation.z].map(r => r * 180 / Math.PI),
+  scale: o.scale.toArray(), color: "#" + matOf(o).color.getHexString(), metal: matOf(o).metalness, rough: matOf(o).roughness}));
+$("#save").onclick = () => { try{ localStorage.setItem("studio_scene", JSON.stringify(ser())); msg("Scene saved"); }catch(e){ msg("Couldn't save"); } };
+$("#load").onclick = () => { try{ const d = JSON.parse(localStorage.getItem("studio_scene") || "[]"); if (!d.length) return msg("No saved scene yet");
+  select(null); world.clear(); d.forEach(o => mk(o.type, o)); msg("Opened your saved scene"); }catch(e){ msg("Couldn't open"); } };
+$("#clear").onclick = () => { select(null); world.clear(); msg("Empty scene"); };
+// describe → build (Claude plans the shapes; the laptop's AI when offline)
+async function make(){
+  const p = $("#prompt").value.trim(); if (!p) return; $("#make").disabled = true; msg("Building “" + p + "”…");
+  try{ const r = await (await fetch("/api/studio3d/make", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({prompt: p})})).json();
+    const items = (r.objects || []).filter(o => GEO[o.type]); if (!items.length) throw 0;
+    const g = new THREE.Group(); items.forEach(o => { const m = mk(o.type, o); world.remove(m); g.add(m); }); g.userData.made = p;
+    g.position.x = (Math.random() - .5) * 4; world.add(g);
+    g.children.slice().forEach(m => { m.position.add(g.position); world.add(m); }); world.remove(g);
+    msg("Made it — " + items.length + " parts. Click any part to change it.");
+  }catch(e){ msg("Couldn't build that — try describing it more simply."); }
+  $("#make").disabled = false;
+}
+$("#make").onclick = make; $("#prompt").addEventListener("keydown", e => { if (e.key === "Enter") make(); });
+addEventListener("resize", () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight); });
+mk("plane", {color: "#2a3a55"}); mk("box", {pos: [-1.2, .5, 0]}); mk("sphere", {pos: [1.2, .6, 0]});
+(function loop(){ orbit.update(); R.render(scene, cam); requestAnimationFrame(loop); })();
+if (weak) msg("Running in light mode for this laptop's graphics");
+const ask0 = new URLSearchParams(location.search).get("make"); if (ask0){ $("#prompt").value = ask0; make(); }
+</script></body></html>

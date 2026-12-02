@@ -1,0 +1,34 @@
+#!/bin/sh
+# Copy books/documents from a "blank-library" folder on the Windows drive (or any USB stick)
+# into Blank's reading inbox. Runs as root (the brain calls it through the helper). Read-only
+# mounts, so it never changes the Windows files.
+INBOX=/opt/blank-os/state/library/inbox
+mkdir -p "$INBOX"
+MNT=/run/blank-library-mnt
+mkdir -p "$MNT"
+
+lsblk -rno NAME,FSTYPE | while read -r name fs; do
+  case "$fs" in
+    ntfs)  mount -t ntfs3 -o ro,noatime "/dev/$name" "$MNT" 2>/dev/null || \
+           mount -t ntfs-3g -o ro "/dev/$name" "$MNT" 2>/dev/null || continue ;;
+    vfat|exfat) mount -o ro "/dev/$name" "$MNT" 2>/dev/null || continue ;;
+    *) continue ;;
+  esac
+  for d in "$MNT"/blank-library \
+           "$MNT"/Users/*/Desktop/blank-library \
+           "$MNT"/Users/*/Documents/blank-library \
+           "$MNT"/Users/*/Downloads/blank-library; do
+    [ -d "$d" ] || continue
+    find "$d" -maxdepth 3 -type f \
+      \( -iname '*.txt' -o -iname '*.md' -o -iname '*.markdown' -o -iname '*.text' \
+         -o -iname '*.log' -o -iname '*.csv' -o -iname '*.pdf' -o -iname '*.epub' \) 2>/dev/null \
+    | while read -r f; do
+        base=$(basename "$f")
+        [ -f "$INBOX/$base" ] || cp -f "$f" "$INBOX/$base" 2>/dev/null
+      done
+  done
+  umount "$MNT" 2>/dev/null
+done
+
+chown -R blank:blank /opt/blank-os/state/library 2>/dev/null
+exit 0

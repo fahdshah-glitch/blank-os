@@ -1,0 +1,47 @@
+#!/bin/sh
+# Blank OS hook: optional packages. Each is installed if Debian has it, skipped if not,
+# so one missing extra never stops the whole build.
+apt-get update
+
+try() {
+  for p in "$@"; do
+    if DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$p" >/dev/null 2>&1; then
+      echo "Blank OS: installed $p"; return 0
+    fi
+  done
+  echo "Blank OS: skipped ($*) — not available"; return 1
+}
+
+# Screen viewer: Chromium (main — most reliable on Haswell graphics) and cog (fallback)
+try chromium
+try cog
+
+# Reading the Windows drive for quick updates (kernel ntfs3 is used first)
+try ntfs-3g
+
+# Backup voice (used if the natural Piper voice fails)
+try espeak-ng
+
+# Nice-to-haves
+try fonts-inter
+try glslc
+try intel-media-va-driver-non-free
+try gamescope
+
+# Wireless display: Miracast screen mirroring over Wi-Fi Direct (Intel AC 7260 supports P2P)
+try gnome-network-displays
+try xdg-desktop-portal-wlr
+try xdg-desktop-portal-gtk      # the file chooser: lets websites (claude.ai, Gmail…) upload your files
+try wpasupplicant
+try gstreamer1.0-plugins-good
+try gstreamer1.0-plugins-bad
+try gstreamer1.0-plugins-ugly
+try gstreamer1.0-vaapi
+
+# Games (whichever exist in this Debian release)
+try supertuxkart
+try luanti minetest
+try 0ad
+try xonotic
+try retroarch
+exit 0

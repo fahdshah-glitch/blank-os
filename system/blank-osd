@@ -1,0 +1,47 @@
+#!/bin/sh
+# Blank OS volume/brightness keys:  blank-osd volume up|down|mute  |  blank-osd brightness up|down
+# Changes the level, then shows an on-screen bar (wob) on top of everything - games and apps too.
+# Volume bar uses the accent colour, brightness is warm white, muted is grey.
+SOCK="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/blank-wob.sock"
+CONF=/opt/blank-os/wob-basic.ini
+STYLED=0
+if wob --version 2>/dev/null | grep -Eq ' 0\.(1[5-9]|[2-9][0-9])'; then CONF=/opt/blank-os/wob.ini; STYLED=1; fi
+
+show() {   # $1 = 0-100, $2 = style (volume|brightness|muted)
+  command -v wob >/dev/null 2>&1 || return 0
+  if ! [ -p "$SOCK" ] || ! pgrep -u "$(id -u)" -x wob >/dev/null 2>&1; then
+    rm -f "$SOCK"; mkfifo "$SOCK"
+    ( tail -f "$SOCK" | wob -c "$CONF" >/dev/null 2>&1 ) &
+    sleep 0.15
+  fi
+  if [ "$STYLED" = 1 ]; then
+    printf '%s %s\n' "$1" "$2" > "$SOCK"      # coloured styles need wob 0.15+
+  else
+    printf '%s\n' "$1" > "$SOCK"
+  fi
+}
+
+case "$1" in
+  volume)
+    case "$2" in
+      up)   wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ ;;
+      down) wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
+      mute) wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
+    esac
+    out=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)            # "Volume: 0.45 [MUTED]"
+    v=$(echo "$out" | awk '{printf "%d", $2*100 + 0.5}')
+    [ -z "$v" ] && v=0
+    if echo "$out" | grep -q MUTED; then show "$v" muted; else show "$v" volume; fi
+    printf 'volume=%s\nmuted=%s\n' "$v" "$(echo "$out" | grep -q MUTED && echo 1 || echo 0)" > /run/blank/osd 2>/dev/null ;;
+  brightness)
+    case "$2" in
+      up)   brightnessctl -q set 10%+ ;;
+      down) brightnessctl -q -n 5% set 10%- ;;                       # never fully black
+    esac
+    b=$(brightnessctl -m 2>/dev/null | awk -F, '{gsub("%","",$4); print $4}')
+    [ -z "$b" ] && b=0
+    show "$b" brightness
+    printf 'brightness=%s\n' "$b" > /run/blank/osd 2>/dev/null ;;
+esac
+chmod 644 /run/blank/osd 2>/dev/null
+exit 0

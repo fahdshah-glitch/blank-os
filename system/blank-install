@@ -1,0 +1,498 @@
+#!/bin/bash
+# Blank OS installer: copies the running Blank OS (from the USB stick, with everything set up on it)
+# onto the laptop's internal drive, so the laptop starts Blank by itself without the stick.
+#
+#   blank-install check            -> describes the internal drive that would be used (changes nothing)
+#   blank-install alongside DEV BYTES FREE_START FREE_SECTORS [KEYFILE]
+#                                  -> NEVER erases anything. Puts Blank into the unpartitioned space that starts at
+#                                     FREE_START (exactly as "check" reported it) on a GPT/UEFI drive that already holds
+#                                     Windows. Windows, its EFI partition contents, its recovery partition and its
+#                                     BitLocker encryption are left exactly as they are; the partition table is backed up
+#                                     first and checked afterwards (any difference in an existing entry -> put back + stop).
+#                                     Blank gets its own start-up entry (\EFI\blank\, Secure Boot capable); Windows stays
+#                                     first in the start-up order unless BLANK_BOOTFIRST=blank. Pick Blank from the
+#                                     laptop's boot menu, or say "restart into Windows" inside Blank to go back.
+#   blank-install efi-order ORDER NEW windows|blank   -> prints the start-up order to set (small helper, changes nothing)
+#   blank-install run DEV BYTES [KEYFILE]
+#                                  -> ERASES DEV and installs. BYTES must equal DEV's size (a guard so
+#                                     a different drive can never be erased by mistake).
+#                                     With KEYFILE (a file holding the owner's disk password, no newline) the
+#                                     whole system drive is locked with LUKS2 / AES-256-XTS (512-bit key) and a
+#                                     recovery key is made (shown once, from /run/blank-install.recovery).
+#                                     Layout then: start-up files (small, not secret) + everything else encrypted.
+#
+# Safety rules:
+#   * Only runs from the Blank USB stick (live system). Never touches the USB stick itself.
+#   * Never touches a USB/removable drive, a CD drive, or anything under 32 GB.
+#   * Fetches every tool it needs BEFORE erasing anything; if a tool is missing, nothing is erased.
+# Progress goes to /run/blank-install.status as "PERCENT|message", ending in "100|DONE" or "FAIL|why".
+
+set -u
+STATUS=/run/blank-install.status
+LOCK=/run/blank-install.lock
+TARGET=/mnt/blank-target
+MIN_BYTES=$((32 * 1000 * 1000 * 1000))
+SRC_ROOT=${BLANK_INSTALL_SRC:-/}          # what gets copied (the running system)
+TEST=${BLANK_INSTALL_TEST:-0}              # 1 = test on a virtual disk: skip chroot/boot-loader steps
+MAPNAME=blankroot
+RECOVERY=${BLANK_INSTALL_RECOVERY:-/run/blank-install.recovery}
+CMDLINE="quiet splash loglevel=3 amdgpu.si_support=1 radeon.si_support=0 zswap.enabled=1"
+export DEBIAN_FRONTEND=noninteractive
+
+say()  { echo "$1|$2" >> "$STATUS"; echo "[$1%] $2"; }
+die()  { echo "FAIL|$1" >> "$STATUS"; echo "FAILED: $1" >&2; cleanup; exit 1; }
+
+live_disk() {   # the disk Blank is running from (the USB stick)
+  local src; src=$(findmnt -n -o SOURCE /run/live/medium 2>/dev/null)
+  [ -n "$src" ] || return 1
+  local pk; pk=$(lsblk -no PKNAME "$src" 2>/dev/null | head -1)
+  [ -n "$pk" ] && echo "$pk" || basename "$src"
+}
+
+part() {        # partition N of a disk: sda->sda1, nvme0n1->nvme0n1p1, mmcblk0->mmcblk0p1
+  case "$1" in *[0-9]) echo "${1}p$2" ;; *) echo "${1}$2" ;; esac
+}
+
+candidates() {  # internal, fixed, non-USB disks big enough to hold Blank. Prints lsblk -P lines.
+  local live; live=$(live_disk 2>/dev/null)
+  lsblk -dnbP -o NAME,TYPE,SIZE,RM,TRAN,MODEL,SERIAL 2>/dev/null | while read -r line; do
+    local NAME="" TYPE="" SIZE=0 RM=0 TRAN="" MODEL="" SERIAL=""
+    eval "$line"
+    [ "$TYPE" = "disk" ] || continue
+    [ "$NAME" != "$live" ] || continue
+    [ "$RM" = "0" ] || continue
+    [ "$TRAN" != "usb" ] || continue
+    case "$NAME" in loop*|zram*|sr*|ram*|fd*) continue ;; esac
+    [ "${SIZE:-0}" -ge "$MIN_BYTES" ] || continue
+    echo "$line"
+  done
+}
+
+# ---- dual-boot helpers (GPT / UEFI)
+ESP_TYPE=C12A7328-F81F-11D2-BA4B-00A0C93EC93B
+LINUX_TYPE=0FC63DAF-8483-4772-8E79-3D69D8477DE4
+MIN_FREE=${BLANK_INSTALL_MIN_FREE:-$((40 * 1000 * 1000 * 1000))}
+sector_size() { blockdev --getss "$1" 2>/dev/null || echo 512; }
+pt_label()    { sfdisk --dump "$1" 2>/dev/null | awk -F': *' '/^label:/{print $2; exit}'; }
+part_lines()  { sfdisk --dump "$1" 2>/dev/null | grep -E '^/dev/[^ ]+ *:'; }
+part_field()  { echo "$1" | sed -n "s/.*[ ,:]$2= *\([^,]*\).*/\1/p" | head -1 | tr -d ' "'; }
+free_regions() {   # "START SECTORS" for each unpartitioned area, biggest first
+  sfdisk -F "$1" 2>/dev/null | awk '$1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ {print $1, $3}' | sort -k2,2nr
+}
+esp_start() {      # start sector of the EFI system partition, if the drive has one
+  part_lines "$1" | while read -r l; do
+    t=$(part_field "$l" type)
+    [ "$(echo "$t" | tr a-f A-F)" = "$ESP_TYPE" ] && { part_field "$l" start; break; }
+  done
+}
+node_for_start() { # node_for_start DISK START_SECTOR -> the /dev node of the partition that starts there
+  if [ "$TEST" = "1" ] && [ -n "${BLANK_TEST_MAPPART:-}" ]; then "$BLANK_TEST_MAPPART" "$1" "$2"; return; fi
+  local ss want s; ss=$(sector_size "$1"); want=$(( $2 * ss / 512 ))     # sysfs counts in 512-byte units
+  for s in /sys/class/block/"$(basename "$1")"/*/start; do
+    [ -f "$s" ] || continue
+    [ "$(cat "$s")" = "$want" ] && { echo "/dev/$(basename "$(dirname "$s")")"; return; }
+  done
+}
+secure_boot() {
+  local f; f=$(ls /sys/firmware/efi/efivars/SecureBoot-* 2>/dev/null | head -1)
+  [ -n "$f" ] && [ "$(od -An -t u1 "$f" 2>/dev/null | awk '{print $NF}')" = "1" ]
+}
+efi_order() {      # efi_order OLD_ORDER NEW_ENTRY windows|blank -> the order to set
+  local old; old=$(echo ",$1," | sed "s/,$2,/,/g; s/^,*//; s/,*$//")
+  if [ "$3" = "blank" ]; then echo "$2${old:+,$old}"; else echo "${old:+$old,}$2"; fi
+}
+if [ "${1:-}" = "efi-order" ]; then efi_order "${2:-}" "${3:-}" "${4:-windows}"; exit 0; fi
+
+MOUNTED=()
+cleanup() {
+  [ -n "${MONPID:-}" ] && kill "$MONPID" 2>/dev/null
+  local i
+  for (( i=${#MOUNTED[@]}-1; i>=0; i-- )); do umount -l "${MOUNTED[$i]}" 2>/dev/null; done
+  MOUNTED=()
+  [ -n "${ENC:-}" ] && [ -e "/dev/mapper/$MAPNAME" ] && cryptsetup close "$MAPNAME" 2>/dev/null
+  [ -n "${KEYFILE:-}" ] && [ -f "$KEYFILE" ] && { shred -u "$KEYFILE" 2>/dev/null || rm -f "$KEYFILE"; }
+  rm -f "$LOCK"
+}
+mnt() { mount "$@" && MOUNTED+=("${@: -1}"); }
+
+need_tools() {  # prints missing commands needed (legacy-BIOS install, or UEFI for "alongside")
+  local m=""
+  command -v grub-install >/dev/null || m="$m grub-install"
+  command -v grub-mkconfig >/dev/null || m="$m grub-mkconfig"
+  if [ "${MODE:-erase}" = "alongside" ]; then
+    [ -d /usr/lib/grub/x86_64-efi ] || m="$m grub-efi-amd64-bin"
+    command -v efibootmgr >/dev/null || m="$m efibootmgr"
+    if secure_boot; then
+      ls /usr/lib/shim/shimx64.efi.signed* >/dev/null 2>&1 || m="$m shim-signed"
+      [ -d /usr/lib/grub/x86_64-efi-signed ] || m="$m grub-efi-amd64-signed"
+    fi
+  else
+    [ -d /usr/lib/grub/i386-pc ] || m="$m grub-pc-bin"
+  fi
+  command -v sfdisk >/dev/null || m="$m sfdisk"
+  command -v mkfs.ext4 >/dev/null || m="$m mkfs.ext4"
+  if [ -n "${ENC:-}" ]; then
+    command -v cryptsetup >/dev/null || m="$m cryptsetup"
+    dpkg -s cryptsetup-initramfs >/dev/null 2>&1 || m="$m cryptsetup-initramfs"
+  fi
+  echo "$m"
+}
+
+# ------------------------------------------------------------------------------------------ check
+if [ "${1:-}" = "check" ]; then
+  if [ -e /etc/blank-installed ] || ! findmnt /run/live/medium >/dev/null 2>&1; then
+    if [ "$TEST" != "1" ]; then
+      echo "STATUS=installed"; exit 0
+    fi
+  fi
+  echo "STATUS=ok"
+  echo "LIVE_DISK=$(live_disk 2>/dev/null)"
+  n=0
+  while read -r line; do
+    [ -n "$line" ] || continue
+    n=$((n + 1))
+    NAME="" SIZE=0 MODEL="" SERIAL="" TRAN=""
+    eval "$line"
+    win=no; bl=no
+    if lsblk -nro FSTYPE "/dev/$NAME" 2>/dev/null | grep -qx ntfs; then win=yes; fi
+    if lsblk -nro FSTYPE "/dev/$NAME" 2>/dev/null | grep -qix bitlocker; then win=yes; bl=yes; fi
+    parts=$(lsblk -nro NAME "/dev/$NAME" 2>/dev/null | tail -n +2 | wc -l)
+    # For installing ALONGSIDE Windows: partition style, the EFI partition, and the biggest unpartitioned space.
+    label=$(pt_label "/dev/$NAME"); esp=-; fstart=0; fsect=0; fbytes=0
+    if [ "$label" = "gpt" ]; then
+      es=$(esp_start "/dev/$NAME"); [ -n "$es" ] && esp=$(node_for_start "/dev/$NAME" "$es")
+      read -r fstart fsect < <(free_regions "/dev/$NAME" | head -1)
+      fbytes=$(( ${fsect:-0} * $(sector_size "/dev/$NAME") ))
+    fi
+    echo "DISK$n=/dev/$NAME|$SIZE|${MODEL:-unknown}|${TRAN:-sata}|$win|$parts|${label:-none}|${esp:--}|${fstart:-0}|${fsect:-0}|$fbytes|$bl"
+  done < <(candidates)
+  if secure_boot; then echo "SECUREBOOT=on"; else echo "SECUREBOOT=off"; fi
+  echo "MINFREE=$MIN_FREE"
+  echo "COUNT=$n"
+  echo "MISSING=$(ENC=1 need_tools | sed 's/^ //')"
+  echo "MISSING_ALONGSIDE=$(MODE=alongside ENC=1 need_tools | sed 's/^ //')"
+  if curl -sf -m 5 -o /dev/null https://deb.debian.org/ 2>/dev/null; then echo "ONLINE=yes"; else echo "ONLINE=no"; fi
+  if [ -d /sys/firmware/efi ]; then echo "BOOT=uefi"; else echo "BOOT=legacy"; fi
+  exit 0
+fi
+
+# -------------------------------------------------------------------------------------------- run
+case "${1:-}" in
+  run)       MODE=erase;     DEV=${2:-}; WANT=${3:-}; KEYFILE=${4:-} ;;
+  alongside) MODE=alongside; DEV=${2:-}; WANT=${3:-}; FSTART=${4:-}; FSECT=${5:-}; KEYFILE=${6:-}
+             case "$FSTART$FSECT" in ''|*[!0-9]*) echo "alongside needs the free-space start and size from 'check'"; exit 2 ;; esac ;;
+  *) echo "usage: blank-install check | run /dev/DISK SIZE_BYTES [KEYFILE] | alongside /dev/DISK SIZE_BYTES FREE_START FREE_SECTORS [KEYFILE]"; exit 2 ;;
+esac
+ENC=""
+if [ -n "$KEYFILE" ]; then
+  [ -s "$KEYFILE" ] || { echo "the disk password file is empty"; exit 1; }
+  [ "$(wc -c < "$KEYFILE")" -ge 8 ] || { echo "the disk password is too short"; exit 1; }
+  chmod 600 "$KEYFILE"; ENC=1
+fi
+[ "$(id -u)" = "0" ] || { echo "must run as root"; exit 1; }
+if [ -e "$LOCK" ] && kill -0 "$(cat "$LOCK" 2>/dev/null)" 2>/dev/null; then
+  echo "an install is already running"; exit 1
+fi
+echo $$ > "$LOCK"
+: > "$STATUS"; chmod 644 "$STATUS"
+trap 'die "stopped unexpectedly"' INT TERM
+
+say 2 "Checking the drive"
+if [ "$TEST" != "1" ]; then
+  [ ! -e /etc/blank-installed ] && findmnt /run/live/medium >/dev/null 2>&1 \
+    || die "Blank is already installed on this laptop (I only install from the USB stick)"
+fi
+[ -b "$DEV" ] || die "the drive $DEV isn't there"
+NAME=$(basename "$DEV")
+if [ "$TEST" != "1" ]; then
+  candidates | grep -q "NAME=\"$NAME\"" || die "$DEV is not an internal drive I'm allowed to install on"
+fi
+SIZE=$(lsblk -dnbo SIZE "$DEV" | tr -d ' ')
+[ "$SIZE" = "$WANT" ] || die "the drive changed since you confirmed (size $SIZE, expected $WANT) — nothing was erased"
+if [ "$MODE" = "alongside" ]; then
+  [ "$TEST" = "1" ] || [ -d /sys/firmware/efi ] || die "the laptop was started the old (BIOS) way — start the USB stick in UEFI mode to install next to Windows. Nothing was changed"
+  [ "$(pt_label "$DEV")" = "gpt" ] || die "this drive isn't set up the modern (GPT) way, so I can't add Blank next to Windows safely. Nothing was changed"
+  ESPSTART=$(esp_start "$DEV")
+  [ -n "$ESPSTART" ] || die "I couldn't find Windows' start-up (EFI) partition on this drive. Nothing was changed"
+  free_regions "$DEV" | grep -qx "$FSTART $FSECT" \
+    || die "the free space on the drive changed since you confirmed it. Nothing was changed — say \"install Blank on this laptop\" to look again"
+  SS=$(sector_size "$DEV"); ALIGN=$(( 1048576 / SS ))
+  S=$(( (FSTART + ALIGN - 1) / ALIGN * ALIGN ))          # start on a 1 MiB boundary, inside the free space
+  N=$(( (FSTART + FSECT - S) / ALIGN * ALIGN ))           # whole MiBs, never past the end of the free space
+  [ "$N" -gt 0 ] && [ $(( N * SS )) -ge "$MIN_FREE" ] \
+    || die "there's only $(( FSECT * SS / 1000000000 )) GB of free space — Blank needs at least $(( MIN_FREE / 1000000000 )) GB. Make more room with Windows' Disk Management (shrink the C: drive) and try again. Nothing was changed"
+  FREEBYTES=$(( N * SS ))
+fi
+
+# 1) Tools FIRST. If anything is missing and can't be fetched, stop here: nothing has been erased.
+say 4 "Getting the boot tools ready"
+if [ "${BLANK_INSTALL_SKIP_TOOLS:-0}" = "1" ]; then need_tools() { :; }; fi
+if [ -n "$(need_tools)" ]; then
+  PKGS="grub2-common grub-pc-bin fdisk e2fsprogs"
+  [ "$MODE" = "alongside" ] && PKGS="grub2-common grub-efi-amd64-bin grub-efi-amd64-signed shim-signed efibootmgr fdisk e2fsprogs"
+  [ -n "$ENC" ] && PKGS="$PKGS cryptsetup cryptsetup-initramfs"
+  apt-get install -y --no-install-recommends $PKGS >/dev/null 2>&1 \
+    || { apt-get update >/dev/null 2>&1 && \
+         apt-get install -y --no-install-recommends $PKGS >/dev/null 2>&1; }
+fi
+[ -z "$(need_tools)" ] || die "couldn't get the boot tools ($(need_tools | sed 's/^ //')). Connect to the internet and try again — nothing was erased"
+# Optional: a UEFI start-up file as well, in case the laptop is ever switched to UEFI mode.
+EFI=0
+if [ "$MODE" = "alongside" ]; then EFI=1          # Windows' existing EFI partition is used (never formatted)
+elif command -v mkfs.vfat >/dev/null && [ -d /usr/lib/grub/x86_64-efi ]; then EFI=1
+else
+  apt-get install -y --no-install-recommends dosfstools grub-efi-amd64-bin >/dev/null 2>&1 \
+    && command -v mkfs.vfat >/dev/null && [ -d /usr/lib/grub/x86_64-efi ] && EFI=1
+fi
+
+# 2) Measure what will be copied (for the progress bar).
+say 6 "Measuring your system"
+EXCL=(--exclude=./proc --exclude=./sys --exclude=./dev --exclude=./run --exclude=./tmp
+      --exclude=./mnt --exclude=./media --exclude=./lost+found --exclude=./var/tmp
+      --exclude='./var/cache/apt/archives/*.deb' --exclude=./opt/blank-os/state/tmp
+      --exclude=./swapfile --exclude=./etc/blank-installed)
+TOTAL=$(cd "$SRC_ROOT" && du -sx -B1 "${EXCL[@]}" . 2>/dev/null | cut -f1)
+[ "${TOTAL:-0}" -gt 0 ] || TOTAL=12000000000
+if [ "$MODE" = "alongside" ]; then
+  [ "$((TOTAL + 4000000000))" -lt "$FREEBYTES" ] || die "the free space is too small for Blank — nothing was changed"
+else
+  [ "$((TOTAL + 4000000000))" -lt "$SIZE" ] || die "the drive is too small for Blank — nothing was erased"
+fi
+
+if [ "$MODE" = "alongside" ]; then
+  # 3+4) ADD Blank's partition(s) in the free space only. Nothing existing is erased, resized or formatted.
+  say 8 "Checking Windows' start-up partition"
+  PESP=$(node_for_start "$DEV" "$ESPSTART")
+  [ -b "${PESP:-}" ] || die "I couldn't open Windows' start-up (EFI) partition. Nothing was changed"
+  if findmnt -rn -S "$PESP" >/dev/null 2>&1; then umount "$PESP" 2>/dev/null || die "Windows' start-up partition is busy — restart from the USB stick and try again. Nothing was changed"; fi
+  say 10 "Making room for Blank in the free space (Windows is not touched)"
+  BEFORE=/run/blank-install.ptable-before; AFTER=/run/blank-install.ptable-after
+  sfdisk --dump "$DEV" > "$BEFORE" 2>/dev/null && grep -q '^/dev/' "$BEFORE" || die "couldn't read the partition table. Nothing was changed"
+  if [ -n "$ENC" ]; then
+    NB=$(( 1073741824 / SS / ALIGN * ALIGN ))                    # 1 GiB /boot (the kernel only — nothing private)
+    LAYOUT="start=$S, size=$NB, type=$LINUX_TYPE, name=\"Blank OS boot\"\nstart=$((S + NB)), size=$((N - NB)), type=$LINUX_TYPE, name=\"Blank OS\"\n"
+  else
+    LAYOUT="start=$S, size=$N, type=$LINUX_TYPE, name=\"Blank OS\"\n"
+  fi
+  printf "$LAYOUT" | sfdisk --quiet --append --no-reread --wipe never --wipe-partitions always "$DEV" >/dev/null 2>&1 \
+    || die "couldn't add Blank's partition — nothing else was changed"
+  # Every partition that was there before must be listed exactly as before. If not: put the old table back, stop.
+  sfdisk --dump "$DEV" > "$AFTER" 2>/dev/null
+  BADP=""
+  while read -r l; do grep -qxF "$l" "$AFTER" || BADP="$l"; done < <(grep '^/dev/' "$BEFORE")
+  if [ -n "$BADP" ]; then
+    sfdisk --quiet --no-reread "$DEV" < "$BEFORE" >/dev/null 2>&1
+    die "an existing partition didn't look exactly the same afterwards, so I put the partition table back as it was and stopped"
+  fi
+  partx -a "$DEV" >/dev/null 2>&1; partprobe "$DEV" 2>/dev/null; udevadm settle 2>/dev/null; sleep 2
+  P1=$PESP
+  if [ -n "$ENC" ]; then P2=$(node_for_start "$DEV" "$S"); P3=$(node_for_start "$DEV" $((S + NB)))
+  else P2=$(node_for_start "$DEV" "$S"); P3=""; fi
+  [ -b "${P2:-}" ] || die "Blank's new partition didn't appear — restart from the USB stick and run the install again (Windows is untouched)"
+  [ -z "$ENC" ] || [ -b "${P3:-}" ] || die "Blank's new partition didn't appear — restart from the USB stick and run the install again (Windows is untouched)"
+  for p in "$P2" $P3; do [ "$p" != "$PESP" ] || die "partition mix-up — stopped before formatting anything"; done
+  cp "$BEFORE" /run/blank-install.ptable-backup 2>/dev/null
+else
+# 3) Let go of the drive (the file manager or update check may have it open).
+say 8 "Unlocking the drive"
+for p in $(lsblk -lnpo NAME "$DEV" | tail -n +2); do
+  swapoff "$p" 2>/dev/null
+  if findmnt -rn -S "$p" >/dev/null 2>&1; then umount "$p" 2>/dev/null || umount -l "$p" 2>/dev/null; fi
+  findmnt -rn -S "$p" >/dev/null 2>&1 && die "$p is in use and won't let go — restart and try again (nothing was erased)"
+done
+
+# 4) ERASE and partition. From here on, the old contents (Windows) are gone.
+say 10 "Erasing the drive"
+for p in $(lsblk -lnpo NAME "$DEV" | tail -n +2 | sort -r); do wipefs -a -q "$p" 2>/dev/null; done
+wipefs -a -q "$DEV" 2>/dev/null
+dd if=/dev/zero of="$DEV" bs=1M count=4 conv=fsync status=none 2>/dev/null
+# MBR layout (most reliable for this laptop's legacy start-up):
+#   plain:      1: 512 MB start-up partition (FAT, for UEFI if ever needed)   2: Blank OS (ext4, the rest)
+#   encrypted:  1: 512 MB start-up (FAT)   2: 1 GB /boot (ext4, holds only the kernel — nothing private)   3: Blank OS, locked (LUKS2, the rest)
+if [ -n "$ENC" ]; then
+  LAYOUT='label: dos\nstart=2048, size=1048576, type=ef\nstart=1050624, size=2097152, type=83, bootable\nstart=3147776, type=83\n'
+else
+  LAYOUT='label: dos\nstart=2048, size=1048576, type=ef\nstart=1050624, type=83, bootable\n'
+fi
+printf "$LAYOUT" | sfdisk --quiet --wipe always --wipe-partitions always "$DEV" >/dev/null 2>&1 \
+  || die "couldn't partition the drive"
+partprobe "$DEV" 2>/dev/null || partx -u "$DEV" 2>/dev/null; udevadm settle 2>/dev/null; sleep 2
+P1=/dev/$(part "$NAME" 1); P2=/dev/$(part "$NAME" 2); P3=/dev/$(part "$NAME" 3)
+if [ "$TEST" = "1" ] && [ -n "${BLANK_TEST_P1:-}" ]; then P1=$BLANK_TEST_P1; P2=$BLANK_TEST_P2; P3=${BLANK_TEST_P3:-}; fi
+[ -b "$P2" ] || die "the new partitions didn't appear — restart from the USB stick and run the install again"
+[ -z "$ENC" ] || [ -b "$P3" ] || die "the new partitions didn't appear — restart from the USB stick and run the install again"
+
+fi
+
+say 12 "Formatting"
+if [ -n "$ENC" ]; then
+  say 12 "Locking the drive with AES-256 encryption"
+  # LUKS2, AES-256 in XTS mode (a 512-bit key = two 256-bit halves), SHA-512, Argon2id so guessing the password is slow even for a powerful computer.
+  cryptsetup luksFormat --batch-mode --type luks2 --cipher aes-xts-plain64 --key-size 512 --hash sha512 \
+      --pbkdf argon2id --pbkdf-memory 524288 --iter-time 2500 --key-file "$KEYFILE" "$P3" >/dev/null 2>&1 \
+    || die "couldn't lock the drive"
+  # A recovery key (second way in), for the day the password is forgotten. Shown once on screen; it's the owner's to keep.
+  RK=$(head -c 30 /dev/urandom | base32 | tr -d '=' | cut -c1-32 | fold -w4 | paste -sd- -)
+  [ ${#RK} -ge 30 ] || die "couldn't make a recovery key"
+  ( umask 077; printf '%s' "$RK" > "$RECOVERY.key"; printf '%s\n' "$RK" > "$RECOVERY" )
+  cryptsetup luksAddKey --batch-mode --pbkdf argon2id --pbkdf-memory 524288 --iter-time 2500 --key-file "$KEYFILE" "$P3" "$RECOVERY.key" >/dev/null 2>&1 \
+    || die "couldn't add the recovery key"
+  shred -u "$RECOVERY.key" 2>/dev/null || rm -f "$RECOVERY.key"
+  cryptsetup open --key-file "$KEYFILE" "$P3" "$MAPNAME" >/dev/null 2>&1 || die "couldn't open the locked drive"
+  ROOTDEV=/dev/mapper/$MAPNAME
+  mkfs.ext4 -q -F -L BLANKBOOT "$P2" >/dev/null 2>&1 || die "couldn't format the start-up partition"
+else
+  ROOTDEV=$P2
+fi
+mkfs.ext4 -q -F -L BLANKOS "$ROOTDEV" >/dev/null 2>&1 || die "couldn't format the drive"
+[ "$EFI" = "1" ] && [ "$MODE" = "erase" ] && { mkfs.vfat -F 32 -n BLANKBOOT "$P1" >/dev/null 2>&1 || EFI=0; }
+
+# 5) Copy the running system (with everything you've set up) onto it.
+mkdir -p "$TARGET"
+mnt -o noatime "$ROOTDEV" "$TARGET" || die "couldn't open the new drive"
+if [ -n "$ENC" ]; then mkdir -p "$TARGET/boot"; mnt -o noatime "$P2" "$TARGET/boot" || die "couldn't open the new drive"; fi
+say 15 "Copying Blank onto the laptop"
+USED0=$(df -B1 --output=used "$TARGET" 2>/dev/null | tail -1 | tr -d ' ')
+( while sleep 4; do
+    used=$(( $(df -B1 --output=used "$TARGET" 2>/dev/null | tail -1 | tr -d ' ') - ${USED0:-0} ))
+    [ "$used" -lt 0 ] && used=0
+    pct=$((15 + 65 * used / TOTAL)); [ "$pct" -gt 79 ] && pct=79
+    if [ "$used" -le "$TOTAL" ]; then
+      echo "$pct|Copying Blank onto the laptop ($((used / 1000000000)) of about $((TOTAL / 1000000000)) GB)" >> "$STATUS"
+    else
+      echo "$pct|Copying Blank onto the laptop ($((used / 1000000000)) GB so far — nearly done)" >> "$STATUS"
+    fi
+  done ) &
+MONPID=$!
+( cd "$SRC_ROOT" && tar --one-file-system --numeric-owner --xattrs --acls -cpf - "${EXCL[@]}" . ) \
+  | tar -C "$TARGET" --numeric-owner --xattrs --acls -xpf - 2>/tmp/blank-install-tar.err
+RCS=("${PIPESTATUS[@]}")
+kill "$MONPID" 2>/dev/null; MONPID=""
+# tar exit 1 = "a file changed while being copied" (normal on a running system); 2 = real failure.
+if [ "${RCS[0]}" -ge 2 ] || [ "${RCS[1]}" -ge 2 ]; then
+  grep -qi "no space" /tmp/blank-install-tar.err 2>/dev/null && die "the drive filled up while copying"
+  die "the copy didn't complete ($(tail -1 /tmp/blank-install-tar.err 2>/dev/null))"
+fi
+[ -x "$TARGET/bin/sh" ] || [ -x "$TARGET/usr/bin/sh" ] || die "the copy didn't complete"
+sync
+
+# 6) Make it a normal installed system instead of a live USB.
+say 82 "Setting up the installed system"
+for d in proc sys dev run mnt media tmp var/tmp; do mkdir -p "$TARGET/$d"; done
+chmod 1777 "$TARGET/tmp" "$TARGET/var/tmp"
+U2=$(blkid -s UUID -o value "$P2")
+{
+  echo "# Blank OS"
+  if [ -n "$ENC" ]; then
+    echo "/dev/mapper/$MAPNAME  /      ext4  errors=remount-ro,noatime  0 1"
+    echo "UUID=$U2  /boot  ext4  noatime  0 2"
+  else
+    echo "UUID=$U2  /  ext4  errors=remount-ro,noatime  0 1"
+  fi
+  if [ "$EFI" = "1" ]; then
+    EU=$(blkid -s UUID -o value "$P1" 2>/dev/null); [ -n "$EU" ] || EU=${BLANK_TEST_ESP_UUID:-}
+    [ -n "$EU" ] && echo "UUID=$EU  /boot/efi  vfat  umask=0077,nofail  0 2"
+  fi
+} > "$TARGET/etc/fstab"
+if [ -n "$ENC" ]; then
+  LUUID=$(cryptsetup luksUUID "$P3")
+  echo "$MAPNAME UUID=$LUUID none luks,discard" > "$TARGET/etc/crypttab"
+  chmod 600 "$TARGET/etc/crypttab"
+  mkdir -p "$TARGET/etc/cryptsetup-initramfs"
+  echo "CRYPTSETUP=y" > "$TARGET/etc/cryptsetup-initramfs/conf-hook"
+fi
+echo blank > "$TARGET/etc/hostname"
+printf '127.0.0.1\tlocalhost\n127.0.1.1\tblank\n::1\t\tlocalhost ip6-localhost ip6-loopback\n' > "$TARGET/etc/hosts"
+rm -f "$TARGET/etc/sudoers.d/live"               # the live stick's password-free admin rule
+mkdir -p "$TARGET/etc/default"
+cat > "$TARGET/etc/default/grub" <<GRUB
+GRUB_DEFAULT=0
+GRUB_TIMEOUT=0
+GRUB_TIMEOUT_STYLE=hidden
+GRUB_RECORDFAIL_TIMEOUT=2
+GRUB_DISTRIBUTOR="Blank OS"
+GRUB_CMDLINE_LINUX_DEFAULT="$CMDLINE"
+GRUB_CMDLINE_LINUX=""
+GRUB_DISABLE_OS_PROBER=true
+GRUB_TERMINAL=console
+GRUB
+date -u +%Y-%m-%dT%H:%M:%SZ > "$TARGET/etc/blank-installed"
+if [ "$MODE" = "alongside" ]; then
+  printf 'BOOTFIRST=%s\n' "${BLANK_BOOTFIRST:-windows}" > "$TARGET/etc/blank-dualboot"
+  mkdir -p "$TARGET/root"; cp /run/blank-install.ptable-backup "$TARGET/root/partition-table-before-blank.txt" 2>/dev/null
+fi
+
+if [ "$TEST" = "1" ]; then
+  say 100 "DONE"; sync; cleanup; exit 0
+fi
+
+# Kernel: the live system keeps it on the stick; make sure the drive has its own copy.
+KV=$(uname -r)
+if ! ls "$TARGET"/boot/vmlinuz-* >/dev/null 2>&1; then
+  mkdir -p "$TARGET/boot"
+  cp /run/live/medium/live/vmlinuz* "$TARGET/boot/vmlinuz-$KV" 2>/dev/null || die "couldn't find the system kernel"
+fi
+[ -d "$TARGET/lib/modules/$KV" ] || [ -d "$TARGET/usr/lib/modules/$KV" ] || die "the kernel's drivers are missing"
+
+for d in dev dev/pts proc sys run; do mnt --bind "/$d" "$TARGET/$d" || die "couldn't prepare the new system ($d)"; done
+if [ "$EFI" = "1" ]; then mkdir -p "$TARGET/boot/efi"; mnt "$P1" "$TARGET/boot/efi" || EFI=0; fi
+[ "$MODE" = "erase" ] || [ "$EFI" = "1" ] || die "couldn't open Windows' start-up partition (Windows is untouched)"
+
+say 86 "Removing the USB-stick start-up parts"
+LIVEPKGS=$(chroot "$TARGET" dpkg-query -W -f='${Package} ${Status}\n' \
+             live-boot live-boot-initramfs-tools live-config live-config-systemd live-tools 2>/dev/null \
+           | awk '/ installed$/{print $1}' | tr '\n' ' ')
+[ -n "$LIVEPKGS" ] && chroot "$TARGET" apt-get purge -y $LIVEPKGS >/dev/null 2>&1
+rm -rf "$TARGET/etc/live" "$TARGET/lib/live/config" 2>/dev/null
+
+say 89 "Building the start-up files"
+chroot "$TARGET" update-initramfs -c -k "$KV" >/dev/null 2>&1 \
+  || chroot "$TARGET" update-initramfs -u -k all >/dev/null 2>&1 || die "couldn't build the start-up files"
+if command -v lsinitramfs >/dev/null && lsinitramfs "$TARGET/boot/initrd.img-$KV" 2>/dev/null | grep -q 'scripts/live'; then
+  die "the start-up files still expect the USB stick"
+fi
+if [ -n "$ENC" ]; then
+  lsinitramfs "$TARGET/boot/initrd.img-$KV" 2>/dev/null | grep -q 'cryptsetup' \
+    || die "the start-up files can't unlock the drive (the lock tools are missing) — nothing is lost; the USB stick still works"
+fi
+
+say 93 "Installing the start-up loader"
+if [ "$MODE" = "alongside" ]; then
+  ESPM="$TARGET/boot/efi"
+  [ "$(df -B1 --output=avail "$ESPM" 2>/dev/null | tail -1 | tr -d ' ')" -ge 20000000 ] 2>/dev/null \
+    || die "Windows' start-up partition is nearly full (Blank needs 20 MB there). Windows is untouched"
+  wins() { ( cd "$ESPM" && find EFI \( -ipath 'EFI/microsoft/*' -o -ipath 'EFI/boot/*' \) -type f -exec sha256sum {} + 2>/dev/null | sort ); }
+  WIN_BEFORE=$(wins)
+  SBOPT=--no-uefi-secure-boot; secure_boot && SBOPT=--uefi-secure-boot
+  chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=blank $SBOPT --no-nvram --recheck >/dev/null 2>&1 \
+    || die "couldn't install Blank's start-up loader (Windows is untouched)"
+  [ "$(wins)" = "$WIN_BEFORE" ] || die "Windows' start-up files changed — stopping. Use the Windows recovery USB → Troubleshoot → Startup Repair"
+  if secure_boot; then LOADER='\EFI\blank\shimx64.efi'; [ -f "$ESPM/EFI/blank/shimx64.efi" ] || die "the Secure Boot loader is missing (Windows is untouched)"
+  else LOADER='\EFI\blank\grubx64.efi'; [ -f "$ESPM/EFI/blank/grubx64.efi" ] || die "the start-up loader is missing (Windows is untouched)"; fi
+  # Blank's own entry in the laptop's start-up menu. Old "Blank OS" entries (an earlier try) are replaced.
+  for b in $(efibootmgr 2>/dev/null | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\}[ \t]*Blank OS.*/\1/p'); do efibootmgr -q -b "$b" -B >/dev/null 2>&1; done
+  OLDORDER=$(efibootmgr 2>/dev/null | sed -n 's/^BootOrder: *//p')
+  PNUM=$(cat "/sys/class/block/$(basename "$P1")/partition" 2>/dev/null)
+  efibootmgr -q -c -d "$DEV" -p "${PNUM:-1}" -L "Blank OS" -l "$LOADER" >/dev/null 2>&1 || die "couldn't add Blank to the start-up menu (Windows is untouched)"
+  NEWE=$(efibootmgr 2>/dev/null | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\}[ \t]*Blank OS.*/\1/p' | head -1)
+  [ -n "$NEWE" ] || die "couldn't add Blank to the start-up menu (Windows is untouched)"
+  efibootmgr -q -o "$(efi_order "$OLDORDER" "$NEWE" "${BLANK_BOOTFIRST:-windows}")" >/dev/null 2>&1
+  WINE=$(efibootmgr 2>/dev/null | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\}[ \t]*Windows Boot Manager.*/\1/p' | head -1)
+  printf 'BOOTFIRST=%s\nBLANK_ENTRY=%s\nWINDOWS_ENTRY=%s\n' "${BLANK_BOOTFIRST:-windows}" "$NEWE" "$WINE" > "$TARGET/etc/blank-dualboot"
+else
+chroot "$TARGET" grub-install --target=i386-pc --recheck "$DEV" >/dev/null 2>&1 \
+  || die "couldn't install the start-up loader. Start from the USB stick and run the install again"
+fi
+if [ "$EFI" = "1" ] && [ "$MODE" = "erase" ]; then
+  chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --no-nvram >/dev/null 2>&1 \
+    || echo "note: UEFI start-up file skipped" >&2
+fi
+chroot "$TARGET" grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || die "couldn't write the start-up menu"
+grep -q "vmlinuz-$KV" "$TARGET/boot/grub/grub.cfg" || die "the start-up menu doesn't point at Blank"
+if [ -n "$ENC" ]; then grep -q "root=/dev/mapper/$MAPNAME" "$TARGET/boot/grub/grub.cfg" || die "the start-up menu doesn't point at the locked drive"; fi
+
+say 98 "Finishing"
+sync
+cleanup
+say 100 "DONE"
+exit 0

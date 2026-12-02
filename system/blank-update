@@ -1,0 +1,98 @@
+#!/bin/sh
+# Blank OS quick update (offline fallback for fixes, no rebuild needed).
+# At startup, looks for blank-update*.zip on the Windows Desktop or Downloads folder of the
+# internal drive (opened read-only), on any other USB stick, or in Blank's own Downloads
+# folder, and applies the newest one:
+# interface, brain, services and scripts. Takes a few seconds.
+# "blank-update --refresh" (refresh mode): re-applies the last installed update package even though
+# it is not newer — Blank's system files go back to exactly as shipped; state, files and settings stay.
+REFRESH=0; [ "$1" = "--refresh" ] && REFRESH=1
+# Updates install only when the owner asks ("update" in Blank passes --approved). At boot, a new
+# package found on a USB stick or in Downloads is NOT installed by itself: Blank just says one is waiting.
+APPROVED=0; [ "$1" = "--approved" ] && APPROVED=1; [ "$REFRESH" = 1 ] && APPROVED=1
+PRISTINE=/opt/blank-os/pristine/blank-update.zip
+LOG=/run/blank-update.log
+[ "$REFRESH" = 1 ] && LOG=/run/blank-refresh.log
+exec >"$LOG" 2>&1
+MNT=/run/blank-update-mnt
+WORK=/run/blank-update
+mkdir -p "$MNT" "$WORK/cand"
+
+# Claude API key from blank-key.txt on the Windows Desktop, if there is one
+[ -x /usr/local/sbin/blank-import-key ] && /usr/local/sbin/blank-import-key
+
+lsblk -rno NAME,FSTYPE | while read -r name fs; do
+  case "$fs" in
+    ntfs)  mount -t ntfs3 -o ro,noatime "/dev/$name" "$MNT" 2>/dev/null || \
+           mount -t ntfs-3g -o ro "/dev/$name" "$MNT" 2>/dev/null || continue ;;
+    vfat|exfat) mount -o ro "/dev/$name" "$MNT" 2>/dev/null || continue ;;
+    *) continue ;;
+  esac
+  for f in "$MNT"/blank-update*.zip "$MNT"/Users/*/Desktop/blank-update*.zip \
+           "$MNT"/Users/*/Downloads/blank-update*.zip; do
+    [ -f "$f" ] && cp -f "$f" "$WORK/cand/" && echo "found $f"
+  done
+  umount "$MNT"
+done
+
+# Also the laptop's own Downloads folder, so an update downloaded in Blank's browser works too.
+for f in /home/blank/Downloads/blank-update*.zip; do
+  [ -f "$f" ] && cp -f "$f" "$WORK/cand/" && echo "found $f"
+done
+
+ZIP=$(ls "$WORK/cand"/blank-update*.zip 2>/dev/null | sort -V | tail -1)
+if [ "$REFRESH" = 1 ]; then
+  # Prefer the saved copy of what is installed now; else the newest package we can find.
+  [ -f "$PRISTINE" ] && ZIP="$PRISTINE"
+  echo "refresh mode using $ZIP"
+fi
+[ -n "$ZIP" ] || { echo "no update found"; exit 0; }
+
+rm -rf "$WORK/x"; mkdir -p "$WORK/x"
+python3 -m zipfile -e "$ZIP" "$WORK/x" || { echo "could not open $ZIP"; exit 0; }
+SRC="$WORK/x/blank-os"
+[ -d "$SRC" ] || { echo "not a Blank update: $ZIP"; exit 0; }
+
+NEW=$(cat "$SRC/VERSION" 2>/dev/null || echo 0)
+OLD=$(cat /opt/blank-os/VERSION 2>/dev/null || echo 0)
+if [ "$REFRESH" != 1 ] && { [ "$NEW" = "$OLD" ] || [ "$(printf '%s\n%s\n' "$NEW" "$OLD" | sort -V | tail -1)" = "$OLD" ]; }; then
+  echo "update $NEW is not newer than installed $OLD"; exit 0
+fi
+if [ "$APPROVED" != 1 ]; then
+  echo "$NEW $(basename "$ZIP")" > /run/blank-update.waiting
+  echo "update $NEW found ($(basename "$ZIP")) - waiting for the owner to say \"update\""; exit 0
+fi
+rm -f /run/blank-update.waiting
+
+if [ "$REFRESH" = 1 ]; then
+  # Clean copies: remove anything that crept into Blank's own folders (stray edits, caches).
+  [ -d "$SRC/ui" ]    && rm -rf /opt/blank-os/ui.old && mv /opt/blank-os/ui /opt/blank-os/ui.old && mkdir -p /opt/blank-os/ui
+  [ -d "$SRC/brain" ] && rm -rf /opt/blank-os/brain.old && mv /opt/blank-os/brain /opt/blank-os/brain.old && mkdir -p /opt/blank-os/brain
+  rm -rf /opt/blank-os/state/codecheck /opt/blank-os/state/pycheck 2>/dev/null
+fi
+[ -d "$SRC/ui" ]    && cp -rf "$SRC/ui/."    /opt/blank-os/ui/
+# Built-in apps the owner deleted stay deleted (state/removed_apps.txt, one folder name per line).
+if [ -f /opt/blank-os/state/removed_apps.txt ]; then
+  while read -r a; do case "$a" in ""|*/*|.*) ;; *) rm -rf "/opt/blank-os/ui/apps/$a" ;; esac; done < /opt/blank-os/state/removed_apps.txt
+fi
+[ -d "$SRC/brain" ] && cp -rf "$SRC/brain/." /opt/blank-os/brain/
+mkdir -p /opt/blank-os/docs
+for d in README.md HARDWARE.md; do [ -f "$SRC/$d" ] && cp -f "$SRC/$d" /opt/blank-os/docs/; done
+[ -f "$SRC/system/blank-screen" ]    && install -m 755 "$SRC/system/blank-screen"    /opt/blank-os/bin/blank-screen
+[ -f "$SRC/system/blank-helper.py" ] && install -m 755 "$SRC/system/blank-helper.py" /usr/local/sbin/blank-helper
+for s in blank-persist blank-update; do
+  [ -f "$SRC/system/$s" ] && install -m 755 "$SRC/system/$s" "/usr/local/sbin/$s"
+done
+for u in "$SRC"/system/*.service; do [ -f "$u" ] && cp -f "$u" /etc/systemd/system/; done
+[ -f "$SRC/update.sh" ] && sh "$SRC/update.sh"
+cp -f "$SRC/VERSION" /opt/blank-os/VERSION
+chown -R blank:blank /opt/blank-os/ui /opt/blank-os/brain 2>/dev/null
+systemctl daemon-reload
+# Keep a copy of this package for refresh mode.
+if [ "$ZIP" != "$PRISTINE" ]; then mkdir -p /opt/blank-os/pristine && cp -f "$ZIP" "$PRISTINE"; fi
+if [ "$REFRESH" = 1 ]; then
+  rm -rf /opt/blank-os/ui.old /opt/blank-os/brain.old
+  echo "refreshed $NEW from $(basename "$ZIP")"; exit 0
+fi
+echo "$NEW" > /run/blank-update.applied
+echo "applied update $NEW from $(basename "$ZIP")"

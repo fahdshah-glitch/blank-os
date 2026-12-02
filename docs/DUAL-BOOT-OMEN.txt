@@ -1,0 +1,73 @@
+BLANK OS NEXT TO WINDOWS — HP OMEN 16 (step by step)
+=====================================================
+
+What you end up with: Windows stays exactly as it is and still starts first. Blank lives in its own space on the same
+drive. Tap F9 at start-up to pick Blank; inside Blank say "restart into Windows" to go back.
+
+Nothing in these steps erases Windows. The only things that get erased are two USB sticks (you'll be asked first).
+
+
+BEFORE YOU START — your safety net (do these once)
+--------------------------------------------------
+1. Windows recovery USB (64 GB stick): made with Windows' "Recovery Drive" tool, "Back up system files" ticked.
+   Label it "OMEN recovery" and keep it. It can repair Windows' start-up and reinstall Windows.
+2. BitLocker recovery key: this laptop's drive is encrypted by Windows. On your phone, go to
+   account.microsoft.com/devices/recoverykey, sign in with your Microsoft account, find "PERSONAL",
+   and write the key on paper (or photograph it). Windows can ask for it if start-up settings change.
+3. Optional, extra: a full copy of Windows (Control Panel → Backup and Restore (Windows 7) → Create a system image)
+   onto a separate drive of 128 GB or more.
+
+
+STEP 1 — Make room in Windows (on the OMEN, in Windows)
+-------------------------------------------------------
+1. Right-click the Start button → Disk Management.
+2. Right-click the big (C:) box → Shrink Volume…
+3. "Enter the amount of space to shrink in MB": type 153600 (= 150 GB) → Shrink.
+4. A black "Unallocated" box appears. Leave it empty. Don't create anything in it.
+Windows does this safely, BitLocker included.
+
+
+STEP 2 — Make the Blank installer stick (on the Dell, in Blank)
+---------------------------------------------------------------
+1. Install the latest Blank update on the Dell.
+2. Say: "make the installer stick". It builds for about an hour (needs the internet and 20 GB free).
+   Say it again any time to see progress.
+3. When it says it's ready: plug in ONE USB stick (8 GB or bigger — NOT the Windows recovery stick)
+   and say "write the installer stick", then "yes erase it".
+This stick starts on the old Dell (BIOS) AND on the OMEN (UEFI with Secure Boot ON — no need to switch it off).
+
+
+STEP 3 — Install Blank next to Windows (on the OMEN)
+----------------------------------------------------
+1. Plug the Blank installer stick into the OMEN. Plug in the charger.
+   If you can, also plug in a network cable (the Wi-Fi card may need its driver first).
+2. Turn the OMEN on and keep tapping F9. Choose the USB stick (UEFI).
+3. Blank starts from the stick. Say: "install Blank on this laptop".
+4. Blank finds Windows and the free space, and shows a line like:
+       install alongside windows on nvme0n1
+   Type that line exactly. (Blank will never offer to erase a Windows drive here.)
+5. Choose a disk password for Blank's part (or say "make me one"). Write it down.
+6. Wait 20–40 minutes. At the end Blank shows a recovery key for its own lock — write that down too.
+7. Say "shut down", pull out the stick.
+
+
+AFTER — everyday use
+--------------------
+* Turn on → Windows starts, as always.
+* For Blank: turn on and tap F9 → "Blank OS". Type Blank's disk password.
+* In Blank: "restart into Windows" goes straight back to Windows.
+* First time in Blank on the OMEN:
+    "fix my Wi-Fi driver"        (Realtek Wi-Fi card; plug in a cable if Wi-Fi isn't working)
+    "set up my graphics card"    (NVIDIA RTX 5070 driver, 10–20 min; one blue "Enroll MOK" screen after restart,
+                                  choose Enroll MOK → Continue → Yes → password blank1234 → Reboot)
+  After the graphics driver works, Blank switches its brain to Qwen 3.5 9B by itself.
+
+
+IF SOMETHING GOES WRONG
+-----------------------
+* Windows asks for a BitLocker recovery key: type the key from your Microsoft account (step "before you start" #2).
+* Windows won't start: boot the Windows recovery USB (F9) → Troubleshoot → Startup Repair.
+* Blank doesn't appear in the F9 menu: start the Blank installer stick, say "install Blank on this laptop" again —
+  Windows is never touched by a retry.
+* Remove Blank completely: in Windows Disk Management delete the "Blank OS" partition(s), then extend C: back.
+  (Blank keeps a copy of the original partition table at /root/partition-table-before-blank.txt.)

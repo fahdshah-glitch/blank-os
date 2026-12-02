@@ -1,0 +1,14 @@
+[Unit]
+Description=Blank OS first start-up (puts the newest Blank files in place)
+After=network-online.target blank-brain.service
+Wants=network-online.target
+ConditionPathExists=!/var/lib/blank-firstboot-done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/blank-firstboot
+TimeoutStartSec=1800
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

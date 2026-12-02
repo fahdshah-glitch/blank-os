@@ -1,0 +1,59 @@
+#!/bin/sh
+# Blank OS screen recorder:  blank-record start [sound] | stop | toggle
+# Records the whole screen to ~/Captures/Recordings (MP4). Bound to Win+Shift+R.
+ST=/run/blank/record.state
+PIDF=/run/blank/record.pid
+MODS=/run/blank/record.mods
+running() { [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF" 2>/dev/null)" 2>/dev/null; }
+put() { printf '%s\n' "$@" > "$ST.tmp" && mv -f "$ST.tmp" "$ST"; chmod 644 "$ST" 2>/dev/null; }
+field() { sed -n "s/^$1=//p" "$ST" 2>/dev/null | head -1; }
+
+case "${1:-toggle}" in
+  toggle)
+    if running; then exec "$0" stop; else exec "$0" start "${2:-both}"; fi ;;
+  stop)
+    if running; then
+      kill -INT "$(cat "$PIDF")" 2>/dev/null          # INT lets it finish writing the file
+      i=0; while running && [ $i -lt 40 ]; do sleep 0.25; i=$((i + 1)); done
+      running && kill -TERM "$(cat "$PIDF")" 2>/dev/null
+    fi
+    rm -f "$PIDF"
+    if [ -f "$MODS" ]; then for m in $(cat "$MODS"); do pactl unload-module "$m" 2>/dev/null; done; rm -f "$MODS"; fi
+    put "on=0" "file=$(field file)" "ended=$(date +%s)" ;;
+  start)
+    running && exit 0
+    if ! command -v wf-recorder >/dev/null 2>&1; then put "on=0" "error=missing"; exit 1; fi
+    DIR="${HOME:-/home/blank}/Captures/Recordings"
+    mkdir -p "$DIR"
+    F="$DIR/Screen recording $(date '+%Y-%m-%d at %H.%M.%S').mp4"
+    # both = computer sound + your voice;  sound = what the computer plays (videos, music, calls);  mic = your voice;  anything else = silent
+    AUD=""
+    case "$2" in
+      both)  # mix the computer's sound and the microphone into one temporary virtual device
+             if command -v pactl >/dev/null 2>&1; then
+               SINK="$(pactl get-default-sink 2>/dev/null)"; SRC="$(pactl get-default-source 2>/dev/null)"
+               M1="$(pactl load-module module-null-sink sink_name=blank_rec 2>/dev/null)"
+               if [ -n "$M1" ] && [ -n "$SINK" ] && [ -n "$SRC" ]; then
+                 M2="$(pactl load-module module-loopback source="$SINK.monitor" sink=blank_rec latency_msec=40 2>/dev/null)"
+                 M3="$(pactl load-module module-loopback source="$SRC" sink=blank_rec latency_msec=40 2>/dev/null)"
+                 echo "$M1 $M2 $M3" > "$MODS"; AUD="--audio=blank_rec.monitor"
+               elif [ -n "$M1" ]; then pactl unload-module "$M1" 2>/dev/null; fi
+             fi
+             [ -z "$AUD" ] && [ -n "$SINK" ] && AUD="--audio=$SINK.monitor" ;;
+      sound) if command -v pactl >/dev/null 2>&1; then
+               SINK="$(pactl get-default-sink 2>/dev/null)"
+               [ -n "$SINK" ] && AUD="--audio=$SINK.monitor"
+             fi
+             [ -z "$AUD" ] && AUD="--audio" ;;
+      mic)   AUD="--audio" ;;
+    esac
+    wf-recorder $AUD -f "$F" -c libx264 -p preset=ultrafast -p crf=26 -r 30 >/run/blank/record.log 2>&1 </dev/null &
+    sleep 1
+    if [ -n "$AUD" ] && ! kill -0 $! 2>/dev/null; then      # the sound device wasn't usable: record silently rather than not at all
+      wf-recorder -f "$F" -c libx264 -p preset=ultrafast -p crf=26 -r 30 >/run/blank/record.log 2>&1 </dev/null &
+      NOSND=1
+    fi
+    echo $! > "$PIDF"
+    put "on=1" "file=$F" "since=$(date +%s)" "sound=$([ -n "$AUD" ] && [ -z "$NOSND" ] && echo 1 || echo 0)" ;;
+esac
+exit 0

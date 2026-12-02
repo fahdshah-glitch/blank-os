@@ -1,0 +1,25 @@
+[Unit]
+Description=Blank OS local AI (Ollama, everyday tasks)
+After=network.target
+
+[Service]
+User=blank
+Environment=HOME=/home/blank
+Environment=OLLAMA_HOST=127.0.0.1:11434
+Environment=OLLAMA_MODELS=/opt/blank-os/models/ollama
+Environment=OLLAMA_KEEP_ALIVE=24h
+Environment=OLLAMA_NUM_PARALLEL=1
+Environment=OLLAMA_FLASH_ATTENTION=1
+# Try the Radeon HD 8870M through Vulkan; the brain switches to CPU automatically if it fails
+Environment=OLLAMA_VULKAN=1
+Environment=OLLAMA_KV_CACHE_TYPE=q8_0
+# Three models stay loaded (fast, main, memory) so none is reloaded between messages
+Environment=OLLAMA_MAX_LOADED_MODELS=3
+ExecStartPre=/bin/mkdir -p /home/blank/.ollama
+ExecStart=/bin/sh -c 'exec "$(command -v ollama || echo /usr/local/bin/ollama)" serve'
+Restart=always
+RestartSec=3
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

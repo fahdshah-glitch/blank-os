@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Task Manager</title>
+<style>
+:root{--ink:#eef2f8;--ink2:#a9b4c9;--edge:rgba(255,255,255,.14);--accent:#8fd0ff;--bad:#ff6b7a}
+html,body{margin:0;height:100%;background:#0d1424;color:var(--ink);font:14px Inter,system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+header{display:flex;gap:.8rem;padding:1rem 1.2rem .6rem;align-items:stretch;flex-wrap:wrap}
+.card{flex:1 1 9rem;border:1px solid var(--edge);border-radius:.9rem;padding:.7rem .9rem;background:rgba(255,255,255,.04)}
+.card b{font-size:1.5rem;font-weight:500;display:block} .card span{color:var(--ink2);font-size:.8rem}
+.bar{height:.35rem;border-radius:1rem;background:rgba(255,255,255,.08);margin-top:.45rem;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);transition:width .6s}
+.hot b{color:var(--bad)}
+main{flex:1;overflow:auto;padding:0 1.2rem}
+table{width:100%;border-collapse:collapse} th{position:sticky;top:0;background:#0d1424;text-align:left;font-weight:500;color:var(--ink2);font-size:.8rem;padding:.6rem .5rem;border-bottom:1px solid var(--edge)}
+td{padding:.5rem;border-bottom:1px solid rgba(255,255,255,.05)} tr.sel td{background:rgba(143,208,255,.12)} tr{cursor:pointer}
+td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)} .tag{font-size:.7rem;color:var(--ink2);border:1px solid var(--edge);border-radius:999px;padding:.05rem .45rem;margin-left:.4rem}
+footer{display:flex;gap:.5rem;padding:.8rem 1.2rem;border-top:1px solid var(--edge);flex-wrap:wrap;align-items:center}
+button{font:inherit;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--edge);border-radius:.7rem;padding:.55rem .9rem;cursor:pointer}
+button:hover{background:rgba(255,255,255,.14)} button:disabled{opacity:.4;cursor:default}
+#end{background:rgba(255,107,122,.2);border-color:rgba(255,107,122,.5)} .sp{flex:1}
+#msg{color:var(--ink2);font-size:.85rem}
+</style></head><body>
+<header>
+  <div class="card"><span>Processor</span><b id="cpu">–</b><div class="bar"><i id="cpub"></i></div></div>
+  <div class="card"><span>Memory</span><b id="mem">–</b><div class="bar"><i id="memb"></i></div></div>
+  <div class="card" id="tcard"><span>Temperature</span><b id="temp">–</b><span id="tnote"></span></div>
+  <div class="card" id="aicard" style="cursor:pointer" title="Open the live AI monitor"><span>AI</span><b id="aiwhere">–</b><span id="aispeed" style="font-size:.78rem;opacity:.75"></span></div>
+</header>
+<main><table><thead><tr><th>App</th><th style="text-align:right">Processor</th><th style="text-align:right">Memory</th></tr></thead><tbody id="rows"></tbody></table></main>
+<footer>
+  <button id="end" disabled>End task</button><span id="msg">Click an app, then End task.</span><span class="sp"></span>
+  <button data-a="aimon">AI monitor</button><button data-a="lock">Lock</button><button data-a="restart-screen">Restart Blank screen</button>
+  <button data-a="restart-brain">Restart Blank</button><button data-a="restart">Restart laptop</button><button data-a="shutdown">Shut down</button>
+</footer>
+<script>
+const $ = s => document.querySelector(s); let sel = null, data = null;
+const gb = b => b > 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round(b / 1e6) + " MB";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function load(){
+  try{ data = await (await fetch("/api/tasks")).json(); }catch(e){ $("#msg").textContent = "Can't reach Blank — try “Restart Blank”."; return; }
+  $("#cpu").textContent = data.cpu + "%"; $("#cpub").style.width = data.cpu + "%";
+  const mp = data.mem.total ? Math.round(100 * data.mem.used / data.mem.total) : 0;
+  $("#mem").textContent = gb(data.mem.used) + " / " + gb(data.mem.total); $("#memb").style.width = mp + "%";
+  $("#temp").textContent = data.temp ? data.temp + " °C" : "–"; $("#tcard").classList.toggle("hot", data.temp >= 85 || data.hot);
+  $("#tnote").textContent = data.hot ? " · cooling down (slowed on purpose)" : "";
+  $("#rows").innerHTML = data.items.map(g => `<tr data-n="${esc(g.name)}" class="${g.name === sel ? "sel" : ""}"><td>${esc(g.name)}${g.kind !== "app" ? `<span class="tag">${g.kind === "blank" ? "Blank" : "system"}</span>` : ""}</td>
+    <td class="n">${g.cpu.toFixed(1)}%</td><td class="n">${gb(g.mem)}</td></tr>`).join("");
+  const g = data.items.find(x => x.name === sel); $("#end").disabled = !g || g.kind !== "app";
+}
+$("#rows").onclick = e => { const tr = e.target.closest("tr"); if (!tr) return; sel = tr.dataset.n; load();
+  const g = data.items.find(x => x.name === sel); $("#msg").textContent = g && g.kind !== "app" ? "That's part of Blank or the system — use Restart below instead." : "Press End task to close " + sel + "."; };
+async function act(a, name){
+  if ((a === "restart" || a === "shutdown") && !confirm(a === "restart" ? "Restart the laptop now?" : "Shut down the laptop now?")) return;
+  $("#msg").textContent = "…";
+  try{ const r = await (await fetch("/api/tasks/act", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({act: a, name})})).json();
+    $("#msg").textContent = r.text || (r.ok ? "Done." : "That didn't work."); }catch(e){ $("#msg").textContent = "Done."; }
+  if (a === "end"){ sel = null; setTimeout(load, 500); }
+}
+$("#end").onclick = () => sel && act("end", sel);
+$("#aicard").onclick = () => act("aimon");
+async function aiCard(){
+  try{
+    const d = await (await fetch("/api/aimon", {cache: "no-store"})).json(), m = (d.models || [])[0], w = $("#aiwhere");
+    if (m){ const p = m.gpu_pct; w.textContent = p >= 99 ? "Graphics card" : p > 0 ? `${p}% graphics` : "Processor";
+            w.style.color = p >= 99 ? "#5fe0a8" : p > 0 ? "#ffc46b" : "#ff6b7a"; }
+    else { w.textContent = d.cpu_only ? "Processor only" : "Idle"; w.style.color = d.cpu_only ? "#ff6b7a" : ""; }
+    $("#aispeed").textContent = d.last ? `${d.last.tok_s} words/s · ${d.last.model}` : (d.gpu ? d.gpu.name.replace(/NVIDIA GeForce /, "") : "");
+  }catch(e){}
+}
+aiCard(); setInterval(aiCard, 3000);
+document.querySelectorAll("footer [data-a]").forEach(b => b.onclick = () => act(b.dataset.a));
+addEventListener("keydown", e => { if (e.key === "Delete" && sel) act("end", sel); if (e.key === "Escape") window.close(); });
+load(); setInterval(load, 2000);
+</script></body></html>

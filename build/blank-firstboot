@@ -1,0 +1,9 @@
+#!/bin/sh
+# A fresh Blank image carries the newest Blank files inside it (the release package). On its first start-ups with internet,
+# this puts everything in place exactly like an update would: services, theme, drivers, helpers. Then it marks itself done.
+MARK=/var/lib/blank-firstboot-done
+[ -e "$MARK" ] && exit 0
+if [ ! -f /opt/blank-os/pristine/blank-update.zip ]; then mkdir -p /var/lib; touch "$MARK"; exit 0; fi
+/usr/local/sbin/blank-update --refresh
+if curl -sf -m 8 -o /dev/null https://deb.debian.org/ 2>/dev/null; then mkdir -p /var/lib; touch "$MARK"; fi
+exit 0

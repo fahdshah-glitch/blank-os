@@ -1,0 +1,43 @@
+#!/bin/sh
+# Blank OS launch agent.
+# Runs INSIDE the graphical session (started by blank-screen, a labwc autostart child), so it
+# has the session's Wayland display, X11 display and audio. The brain (a sandboxed background
+# service that cannot reach the session) sends it command lines through a FIFO; the agent runs
+# them here, so games, the browser and the terminal open as real windows.
+
+D=/run/blank
+mkdir -p "$D" 2>/dev/null
+FIFO=$D/launch
+PIDF=$D/launch.pid
+
+# Only one agent at a time.
+if [ -e "$PIDF" ] && kill -0 "$(cat "$PIDF" 2>/dev/null)" 2>/dev/null; then
+  exit 0
+fi
+echo $$ > "$PIDF" 2>/dev/null
+
+# Publish this session's display/audio variables so the brain can also read them if it needs to.
+printenv | grep -E '^(WAYLAND_DISPLAY|XDG_RUNTIME_DIR|DISPLAY|XDG_SESSION_TYPE|PULSE_SERVER)=' \
+  > "$D/session-env" 2>/dev/null
+chmod 644 "$D/session-env" 2>/dev/null
+
+# Create the command pipe, world-writable so the brain can post to it.
+[ -p "$FIFO" ] || { rm -f "$FIFO"; mkfifo "$FIFO" 2>/dev/null; }
+chmod 666 "$FIFO" 2>/dev/null
+
+LOG=$D/launch.log
+echo "agent up: WAYLAND_DISPLAY=$WAYLAND_DISPLAY XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR DISPLAY=$DISPLAY" > "$LOG"
+chmod 644 "$LOG" 2>/dev/null
+
+# Window tracker (for the open-app icons on Blank's home screen).
+[ -x /opt/blank-os/bin/blank-windows ] && setsid /opt/blank-os/bin/blank-windows >/dev/null 2>&1 &
+
+# Keep the FIFO open read-write on fd 3 so it never hits end-of-file between commands.
+exec 3<> "$FIFO"
+while read -r line <&3; do
+  if [ -n "$line" ]; then
+    echo "run: $line" >> "$LOG"
+    # Capture the app's own output briefly, so failures (e.g. 'cannot open display') are visible.
+    ( setsid sh -c "$line" >> "$LOG" 2>&1; echo "exit $? : $line" >> "$LOG" ) &
+  fi
+done

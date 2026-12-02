@@ -1,0 +1,123 @@
+#!/bin/sh
+# Blank OS: install the newest NVIDIA driver (open kernel modules — required for RTX 50 "Blackwell" cards such as the
+# RTX 5070 Laptop GPU) from NVIDIA's own Debian repository. Debian's packaged driver is too old for these cards.
+#
+#   blank-nvidia            install (or report that it's already working)
+#   blank-nvidia status     one-line status only
+#
+# Writes progress to /var/log/blank-nvidia.log and ends with one marker line the brain reads:
+#   NO_NVIDIA | ALREADY_OK | NEED_REBOOT | NEED_MOK_REBOOT | FAIL_<reason>
+# Nothing here touches Windows, the disk layout, or the boot menu.
+LOG=/var/log/blank-nvidia.log
+MOKPW="blank1234"          # one-time password for the blue "Enroll MOK" screen (only when Secure Boot is on)
+
+status() {
+  if ! lspci -nn 2>/dev/null | grep -qi 'nvidia'; then echo NO_NVIDIA; return; fi
+  if nvidia-smi >/dev/null 2>&1; then echo ALREADY_OK; return; fi
+  if [ -f /run/blank-nvidia.pid ] && kill -0 "$(cat /run/blank-nvidia.pid 2>/dev/null)" 2>/dev/null; then echo RUNNING; return; fi
+  tail -n 1 "$LOG" 2>/dev/null | grep -E '^(NEED_|FAIL_)' || echo NOT_INSTALLED
+}
+
+[ "${1:-}" = "status" ] && { status; exit 0; }
+
+exec >>"$LOG" 2>&1
+echo "=== $(date) blank-nvidia install"
+rm -f /var/log/blank-nvidia.summary
+echo $$ > /run/blank-nvidia.pid
+trap 'rm -f /run/blank-nvidia.pid' EXIT
+
+lspci -nn | grep -i 'vga\|3d\|display'
+if ! lspci -nn | grep -qi 'nvidia'; then echo "No NVIDIA graphics card found."; echo NO_NVIDIA; exit 0; fi
+if nvidia-smi >/dev/null 2>&1; then nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader; echo ALREADY_OK; exit 0; fi
+
+# Secure Boot: the driver is signed with Blank's own key; the laptop must be told to trust it once (blue MOK screen).
+mok_step() {
+  if mokutil --sb-state 2>/dev/null | grep -qi 'enabled'; then
+    KEY=/var/lib/dkms/mok.pub
+    if [ -f "$KEY" ] && ! mokutil --test-key "$KEY" 2>/dev/null | grep -qi 'already enrolled'; then
+      H=$(mktemp)
+      mokutil --generate-hash="$MOKPW" > "$H" && mokutil --import "$KEY" --hash-file "$H" \
+        && { echo "Secure Boot is on: the driver's signing key is queued. On the next restart a blue 'MOK management' screen appears."; echo NEED_MOK_REBOOT; exit 0; }
+      echo "Couldn't queue the signing key."; echo FAIL_MOK; exit 1
+    fi
+  fi
+  echo NEED_REBOOT; exit 0
+}
+
+# The OMEN stick has the driver built in already (made for this exact Linux when the stick was built) — nothing to download.
+if [ -f /etc/blank-nvidia-prebuilt ] && modinfo -k "$(uname -r)" nvidia >/dev/null 2>&1; then
+  echo "NVIDIA driver series $(cat /etc/blank-nvidia-prebuilt) is already built into this stick for Linux $(uname -r)."
+  if lsmod 2>/dev/null | grep -q '^nvidia '; then echo "It's loaded but not answering yet — a restart should finish it."; fi
+  mok_step
+fi
+
+export DEBIAN_FRONTEND=noninteractive
+. /etc/os-release 2>/dev/null
+case "${VERSION_ID:-13}" in 12*) REPO=debian12 ;; *) REPO=debian13 ;; esac
+
+echo "--- prerequisites (kernel headers so the driver can be built for this kernel)"
+apt-get -o DPkg::Lock::Timeout=600 update -qq
+apt-get -o DPkg::Lock::Timeout=600 install -y -qq "linux-headers-$(uname -r)" dkms curl ca-certificates mokutil pciutils \
+  || { echo "Couldn't install kernel headers for $(uname -r)."; echo FAIL_HEADERS; exit 1; }
+
+echo "--- NVIDIA's Debian repository ($REPO)"
+TMP=$(mktemp -d)
+curl -fsSL -o "$TMP/k.deb" "https://developer.download.nvidia.com/compute/cuda/repos/$REPO/x86_64/cuda-keyring_1.1-1_all.deb" \
+  || curl -fsSL -o "$TMP/k.deb" "https://developer.download.nvidia.com/compute/cuda/repos/debian12/x86_64/cuda-keyring_1.1-1_all.deb" \
+  || { echo "Couldn't reach NVIDIA's download site."; echo FAIL_REPO; exit 1; }
+dpkg -i "$TMP/k.deb" || { echo FAIL_REPO; exit 1; }
+apt-get -o DPkg::Lock::Timeout=600 update -qq
+
+echo "--- keep the basic open-source driver (nouveau) out of the way"
+printf 'blacklist nouveau\noptions nouveau modeset=0\n' > /etc/modprobe.d/blank-no-nouveau.conf
+
+echo "--- tidy up anything a failed earlier attempt left behind"
+dpkg --configure -a >/dev/null 2>&1
+nvpurge() {
+  P=$(dpkg -l 2>/dev/null | awk '$1 ~ /^(ii|iU|iF|rc|iH)$/ && $2 ~ /^(nvidia-|libnvidia-|cuda-drivers|xserver-xorg-video-nvidia|libcuda|libnvcuvid|libnvoptix|firmware-nvidia)/ {print $2}')
+  [ -n "$P" ] && apt-get -o DPkg::Lock::Timeout=600 purge -y -qq $P >/dev/null 2>&1
+  rm -f /etc/apt/preferences.d/nvidia-driver-pinning* 2>/dev/null
+}
+nvpurge
+
+# Very new Linux versions can be too new for an NVIDIA driver series (615 and 590 don't build on 7.3).
+# Try the series in order and keep the first one whose kernel module actually builds for THIS kernel.
+BRANCHES=${BLANK_NVIDIA_BRANCHES:-"590 595 580 610 620"}
+OK=""
+for BR in $BRANCHES; do
+  echo "--- trying NVIDIA driver series $BR"
+  if apt-cache show "nvidia-driver-pinning-$BR" >/dev/null 2>&1; then
+    apt-get -o DPkg::Lock::Timeout=600 install -y -qq --allow-downgrades "nvidia-driver-pinning-$BR" || { echo "pinning $BR failed"; continue; }
+    WANT="nvidia-open"
+  else
+    V=$(apt-cache madison nvidia-open 2>/dev/null | awk -v b="$BR" '$3 ~ "^"b"\\." {print $3; exit}')
+    [ -n "$V" ] || { echo "series $BR isn't offered"; continue; }
+    WANT="nvidia-open=$V"
+  fi
+  # --allow-downgrades: a few small NVIDIA helper libraries (e.g. libxnvctrl0) can be newer in Debian than in NVIDIA's set;
+  # without this apt refuses the whole install ("Packages were downgraded and -y was used without --allow-downgrades").
+  apt-get -o DPkg::Lock::Timeout=900 install -y --allow-downgrades $WANT > "/tmp/blank-nv-$BR.out" 2>&1; RC=$?
+  cat "/tmp/blank-nv-$BR.out"
+  if [ "$RC" = 0 ] && dkms status 2>/dev/null | grep -F -- "$(uname -r)" | grep -qi "^nvidia.*installed"; then
+    OK=$BR; break
+  fi
+  echo "series $BR didn't install for Linux $(uname -r) — last lines of its build log (if it got that far):"
+  tail -n 25 /var/lib/dkms/nvidia*/*/build/make.log 2>/dev/null | tail -n 25
+  # one short line per series in a summary file, so "graphics driver log" can show why EACH one failed
+  WHY=$(grep -h -m2 -E "error:|is not supported|unmet|held broken|^E: " /var/lib/dkms/nvidia*/*/build/make.log "/tmp/blank-nv-$BR.out" 2>/dev/null \
+        | grep -v "^make\[" | tail -n 2 | tr '\n' ' ' | cut -c1-300)
+  echo "$BR: ${WHY:-no error text found}" >> /var/log/blank-nvidia.summary
+  nvpurge
+done
+if [ -z "$OK" ]; then
+  echo "None of the NVIDIA driver series ($BRANCHES) would build for Linux $(uname -r)."
+  echo FAIL_BUILD; exit 1
+fi
+echo "NVIDIA driver series $OK built for Linux $(uname -r)."
+# Smooth Wayland desktop with the NVIDIA card
+mkdir -p /etc/modprobe.d
+echo 'options nvidia_drm modeset=1 fbdev=1' > /etc/modprobe.d/blank-nvidia-drm.conf
+update-initramfs -u
+
+echo "--- Secure Boot"
+mok_step

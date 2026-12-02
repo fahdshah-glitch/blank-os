@@ -1,0 +1,20 @@
+[Unit]
+Description=Blank OS brain (interface server, voice, safety rules)
+After=blank-ai.service sound.target
+Wants=blank-ai.service
+
+[Service]
+User=blank
+WorkingDirectory=/opt/blank-os
+ExecStart=/opt/blank-os/venv/bin/python /opt/blank-os/brain/brain.py
+Restart=always
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/home/blank /opt/blank-os/state
+# The brain needs a scratch folder for voice and listening. Without this, /tmp is read-only
+# under ProtectSystem=strict and speaking, listening and "system check" all fail.
+PrivateTmp=yes
+Environment=HOME=/home/blank
+
+[Install]
+WantedBy=multi-user.target

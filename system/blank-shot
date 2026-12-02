@@ -1,0 +1,18 @@
+#!/bin/sh
+# Blank OS screenshot:  blank-shot [delay-seconds]
+# Captures the whole screen (whatever window is in front) to ~/Captures/Screenshots and tells
+# Blank, which shows a preview with "Ask Claudia" / "Open folder". Bound to the PrtSc key.
+D=${1:-0}
+case "$D" in ''|*[!0-9]*) D=0 ;; esac
+[ "$D" -gt 0 ] && sleep "$D"
+DIR="${HOME:-/home/blank}/Captures/Screenshots"
+mkdir -p "$DIR"
+F="$DIR/Screenshot $(date '+%Y-%m-%d at %H.%M.%S').png"
+if command -v grim >/dev/null 2>&1 && grim "$F" 2>/run/blank/shot.err; then
+  printf '%s\n' "$F" > /run/blank/shot.tmp
+else
+  printf 'ERROR %s\n' "$(command -v grim >/dev/null 2>&1 && head -c 200 /run/blank/shot.err || echo missing)" > /run/blank/shot.tmp
+fi
+mv -f /run/blank/shot.tmp /run/blank/shot.last
+chmod 644 /run/blank/shot.last 2>/dev/null
+exit 0

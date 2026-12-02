@@ -1,0 +1,25 @@
+#!/bin/sh
+# Blank OS window tracker: lists the open windows once a second into /run/blank/windows
+# ("app_id: title" per line) so Blank can show an icon for each one on the home screen.
+# Runs inside the graphical session (started through the launch agent). Only one copy runs.
+PIDF=/run/blank/windows.pid
+if [ -e "$PIDF" ] && kill -0 "$(cat "$PIDF" 2>/dev/null)" 2>/dev/null; then exit 0; fi
+echo $$ > "$PIDF"; chmod 644 "$PIDF" 2>/dev/null
+OK=/run/blank/windows.ok
+last="__none__"
+while :; do
+  if ! command -v wlrctl >/dev/null 2>&1; then
+    echo "no-wlrctl" > "$OK"
+  elif cur=$(wlrctl toplevel list 2>/run/blank/windows.err); then
+    echo "ok" > "$OK"
+    if [ "$cur" != "$last" ]; then
+      printf '%s\n' "$cur" > /run/blank/windows.tmp && mv -f /run/blank/windows.tmp /run/blank/windows
+      chmod 644 /run/blank/windows 2>/dev/null
+      last="$cur"
+    fi
+  else
+    printf 'error %s\n' "$(head -c 160 /run/blank/windows.err)" > "$OK"
+  fi
+  chmod 644 "$OK" 2>/dev/null
+  sleep 1
+done

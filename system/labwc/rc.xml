@@ -1,0 +1,63 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <core><gap>0</gap></core>
+  <theme>
+    <name>Blank</name>
+    <cornerRadius>12</cornerRadius>
+    <dropShadows>yes</dropShadows>
+    <font place="ActiveWindow" name="Inter" size="11" weight="Bold"/>
+    <font place="InactiveWindow" name="Inter" size="11" weight="Normal"/>
+    <font place="MenuItem" name="Inter" size="11"/>
+    <font place="OnScreenDisplay" name="Inter" size="11"/>
+  </theme>
+  <placement><policy>center</policy></placement>
+  <!-- The Blank interface opens full-screen; games and apps open as normal windows on top. -->
+  <windowRules>
+    <windowRule identifier="chromium"><action name="ToggleFullscreen"/></windowRule>
+    <windowRule identifier="Chromium"><action name="ToggleFullscreen"/></windowRule>
+    <!-- Mail's main window starts tucked away (it syncs in the background). Blank brings it up when the owner
+         clicks the Mail icon or asks for it. Write/compose windows are not affected. -->
+    <windowRule identifier="*hunderbird*" title="*Mozilla Thunderbird*"><action name="Iconify"/></windowRule>
+  </windowRules>
+  <!-- Trackpad: every libinput feature on - tap to click, two-finger scroll and right-click, pinch/zoom,
+       palm rejection while typing, natural (phone-style) scrolling, drag lock, smooth acceleration. -->
+  <libinput>
+    <device category="touchpad">
+      <tap>yes</tap>
+      <tapButtonMap>lrm</tapButtonMap>
+      <tapAndDrag>yes</tapAndDrag>
+      <dragLock>yes</dragLock>
+      <naturalScroll>yes</naturalScroll>
+      <disableWhileTyping>yes</disableWhileTyping>
+      <clickMethod>clickfinger</clickMethod>
+      <scrollMethod>twofinger</scrollMethod>
+      <middleEmulation>yes</middleEmulation>
+      <accelProfile>adaptive</accelProfile>
+      <pointerSpeed>0.3</pointerSpeed>
+    </device>
+    <device category="non-touch">
+      <accelProfile>adaptive</accelProfile>
+      <pointerSpeed>0</pointerSpeed>
+    </device>
+  </libinput>
+  <keyboard>
+    <keybind key="A-Tab"><action name="NextWindow"/></keybind>
+    <keybind key="A-S-Tab"><action name="PreviousWindow"/></keybind>
+    <keybind key="W-Return"><action name="Execute"><command>foot</command></action></keybind>
+    <keybind key="W-t"><action name="Execute"><command>foot</command></action></keybind>
+    <keybind key="W-q"><action name="Close"/></keybind>
+    <keybind key="W-f"><action name="ToggleFullscreen"/></keybind>
+    <keybind key="W-Up"><action name="Maximize"/></keybind>
+    <keybind key="A-F4"><action name="Close"/></keybind>
+    <keybind key="C-A-Delete"><action name="Execute"><command>/opt/blank-os/bin/blank-tasks</command></action></keybind>
+    <keybind key="C-S-Escape"><action name="Execute"><command>/opt/blank-os/bin/blank-tasks</command></action></keybind>
+    <keybind key="Print"><action name="Execute"><command>/opt/blank-os/bin/blank-shot</command></action></keybind>
+    <keybind key="W-S-s"><action name="Execute"><command>/opt/blank-os/bin/blank-shot</command></action></keybind>
+    <keybind key="W-S-r"><action name="Execute"><command>/opt/blank-os/bin/blank-record toggle</command></action></keybind>
+    <keybind key="XF86_AudioRaiseVolume"><action name="Execute"><command>/opt/blank-os/bin/blank-osd volume up</command></action></keybind>
+    <keybind key="XF86_AudioLowerVolume"><action name="Execute"><command>/opt/blank-os/bin/blank-osd volume down</command></action></keybind>
+    <keybind key="XF86_AudioMute"><action name="Execute"><command>/opt/blank-os/bin/blank-osd volume mute</command></action></keybind>
+    <keybind key="XF86_MonBrightnessUp"><action name="Execute"><command>/opt/blank-os/bin/blank-osd brightness up</command></action></keybind>
+    <keybind key="XF86_MonBrightnessDown"><action name="Execute"><command>/opt/blank-os/bin/blank-osd brightness down</command></action></keybind>
+  </keyboard>
+</labwc_config>

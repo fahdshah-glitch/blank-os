@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maps</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--ink:#eef2f8;--ink2:#b8c2d6;--edge:rgba(255,255,255,.18);--glass:rgba(14,20,34,.72);--accent:#8fd0ff}
+html,body{margin:0;height:100%;background:#0b1220;color:var(--ink);font:15px Inter,system-ui,sans-serif}
+#map{position:fixed;inset:0;background:#0b1220}
+.bar{position:fixed;left:1rem;top:1rem;z-index:1000;display:flex;gap:.5rem;align-items:flex-start;flex-wrap:wrap;max-width:calc(100vw - 2rem)}
+.box{background:var(--glass);border:1px solid var(--edge);border-radius:1rem;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#search{display:flex;align-items:center;gap:.4rem;padding:.35rem .4rem .35rem .9rem;width:min(26rem,calc(100vw - 2rem))}
+#q{flex:1;background:transparent;border:0;color:var(--ink);font:inherit;outline:none;padding:.45rem 0}
+button{font:inherit;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--edge);border-radius:.8rem;padding:.5rem .85rem;cursor:pointer}
+button:hover{background:rgba(255,255,255,.16)} button.on{background:color-mix(in srgb,var(--accent) 30%,transparent);border-color:var(--accent)}
+#results{margin-top:.4rem;width:min(26rem,calc(100vw - 2rem));max-height:50vh;overflow:auto;display:none}
+#results div{padding:.6rem .9rem;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer;font-size:.92rem;color:var(--ink2)}
+#results div:hover{background:rgba(255,255,255,.08);color:var(--ink)}
+#layers{position:fixed;right:1rem;top:1rem;z-index:1000;display:flex;gap:.3rem;padding:.3rem}
+#info{position:fixed;left:1rem;bottom:1rem;z-index:1000;padding:.8rem 1rem;max-width:min(28rem,calc(100vw - 2rem));display:none}
+#info b{display:block;margin-bottom:.2rem} #info .r{display:flex;gap:.4rem;margin-top:.6rem;flex-wrap:wrap}
+#me{position:fixed;right:4rem;bottom:1.4rem;z-index:1000} button.on{background:color-mix(in srgb,var(--accent) 30%,transparent);border-color:var(--accent)}
+.leaflet-control-attribution{background:rgba(11,18,32,.6)!important;color:#9aa6bd!important}.leaflet-control-attribution a{color:#cfe4ff!important}
+.leaflet-control-zoom a{background:var(--glass)!important;color:var(--ink)!important;border-color:var(--edge)!important}
+</style></head><body>
+<div id="map"></div>
+<div class="bar"><div><div id="search" class="box"><span>🔎</span><input id="q" placeholder="Search places, addresses…" autocomplete="off"><button id="go">Go</button></div>
+<div id="results" class="box"></div></div></div>
+<div id="layers" class="box"><button data-l="street" class="on">Street</button><button data-l="sat">Satellite</button></div>
+<div id="info" class="box"></div>
+<div id="me" class="box" style="display:flex;gap:.3rem;padding:.3rem;align-items:center">
+  <button id="locsw" title="Accurate location from nearby Wi-Fi">📡 Location: off</button><button id="mebtn" title="Show where I am">📍 Me</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const T = l => L.tileLayer(`/api/tile/${l}/{z}/{x}/{y}`, {maxZoom: 18, attribution: l === "street" ? "© OpenStreetMap contributors" : "Imagery © Esri, Maxar, Earthstar Geographics"});
+const layers = {street: T("street"), sat: L.layerGroup([T("sat"), L.tileLayer("/api/tile/labels/{z}/{x}/{y}", {maxZoom: 18})])};
+const map = L.map("map", {zoomControl: true, attributionControl: true}).setView([43.518, -79.877], 13);
+let cur = layers.street.addTo(map), here = null, hereMk = null, pin = null, line = null;
+map.zoomControl.setPosition("bottomright");
+document.querySelectorAll("#layers button").forEach(b => b.onclick = () => {
+  map.removeLayer(cur); cur = layers[b.dataset.l].addTo(map);
+  document.querySelectorAll("#layers button").forEach(x => x.classList.toggle("on", x === b)); });
+const dot = c => L.divIcon({className: "", html: `<div style="width:16px;height:16px;border-radius:50%;background:${c};border:3px solid #fff;box-shadow:0 0 0 6px ${c}55"></div>`, iconSize: [16, 16]});
+async function locate(fly){
+  try{ here = await (await fetch("/api/here")).json();
+    if (hereMk) hereMk.remove(); hereMk = L.marker([here.lat, here.lon], {icon: dot(here.live ? "#3b82f6" : "#94a3b8")}).addTo(map).bindTooltip(here.live ? "You are here (live)" : "Home city (Location is off)");
+    if (fly) map.flyTo([here.lat, here.lon], 15); }catch(e){}
+}
+$ = s => document.querySelector(s);
+function show(p){
+  if (pin) pin.remove(); if (line){ line.remove(); line = null; }
+  pin = L.marker([p.lat, p.lon], {icon: dot("#ef4444")}).addTo(map); map.flyTo([p.lat, p.lon], 16);
+  const name = p.name.split(",")[0], rest = p.name.split(", ").slice(1, 4).join(", ");
+  $("#info").innerHTML = `<b>${name}</b><span style="color:var(--ink2);font-size:.9rem">${rest}</span>
+    <div class="r"><button id="dir">🚗 Directions</button><button id="ride">Ride there</button><button id="close">✕</button></div><div id="dirs" style="margin-top:.5rem;color:var(--ink2)"></div>`;
+  $("#info").style.display = "block"; $("#results").style.display = "none";
+  $("#close").onclick = () => { $("#info").style.display = "none"; if (pin) pin.remove(); if (line) line.remove(); };
+  $("#ride").onclick = () => { try{ parent.postMessage({blank: "ask", text: "take me to " + p.name.split(",")[0]}, "*"); }catch(e){}
+    $("#dirs").textContent = "Ask Claudia: “take me to " + name + "” for Uber/Lyft prices."; };
+  $("#dir").onclick = async () => {
+    if (!here) await locate(false); $("#dirs").textContent = "Finding the route…";
+    try{ const r = await (await fetch(`/api/route?from=${here.lat},${here.lon}&to=${p.lat},${p.lon}`)).json();
+      if (!r.line){ $("#dirs").textContent = "No driving route found."; return; }
+      line = L.polyline(r.line.map(c => [c[1], c[0]]), {color: "#8fd0ff", weight: 6, opacity: .9}).addTo(map);
+      map.fitBounds(line.getBounds(), {padding: [60, 60]});
+      $("#dirs").innerHTML = `<b style="display:inline">${r.km.toFixed(1)} km</b> · about ${Math.round(r.min)} min by car`;
+    }catch(e){ $("#dirs").textContent = "Couldn't get directions (internet?)."; } };
+}
+async function search(){
+  const q = $("#q").value.trim(); if (!q) return; const box = $("#results");
+  box.style.display = "block"; box.innerHTML = "<div>Searching…</div>";
+  try{ const r = await (await fetch("/api/geo?q=" + encodeURIComponent(q))).json();
+    if (r.error){ box.innerHTML = "<div>Search isn't answering right now: " + r.error + "</div>"; return; }
+    if (!r.length){ box.innerHTML = "<div>Nothing found — try adding the city, or a nearby street or place.</div>"; return; }
+    if (r.length === 1) return show(r[0]);
+    box.innerHTML = ""; r.forEach(p => { const d = document.createElement("div"); d.textContent = p.name; d.onclick = () => show(p); box.append(d); });
+  }catch(e){ box.innerHTML = "<div>Search needs the internet.</div>"; }
+}
+$("#go").onclick = search; $("#q").addEventListener("keydown", e => { if (e.key === "Enter") search(); if (e.key === "Escape") $("#results").style.display = "none"; });
+let locOn = false;
+function setSw(on){ locOn = !!on; const b = $("#locsw"); b.textContent = "📡 Location: " + (locOn ? "on" : "off"); b.classList.toggle("on", locOn); }
+fetch("/api/location").then(r => r.json()).then(r => setSw(r.on)).catch(() => {});
+$("#locsw").onclick = async () => {
+  const want = !locOn; $("#locsw").textContent = want ? "📡 Finding you…" : "📡 Location: off";
+  try{ const r = await (await fetch("/api/location", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({on: want})})).json();
+    setSw(r.on); if (r.text) toast(r.text); await locate(true); }catch(e){ setSw(locOn); toast("Couldn't change location (internet?)"); }
+};
+$("#mebtn").onclick = async () => {
+  if (!locOn) toast("Showing your home city — turn Location on for where you really are.");
+  locate(true);
+};
+function toast(t){ let el = $("#toast"); if (!el){ el = document.createElement("div"); el.id = "toast"; el.className = "box";
+  Object.assign(el.style, {position: "fixed", left: "50%", top: "5.2rem", transform: "translateX(-50%)", zIndex: 1001, padding: ".55rem 1rem", maxWidth: "80vw"}); document.body.append(el); }
+  el.textContent = t; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = "none", 4000); }
+map.on("click", e => show({lat: e.latlng.lat, lon: e.latlng.lng, name: `Dropped pin, ${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`}));
+locate(false).then(() => { if (here) map.setView([here.lat, here.lon], 14);
+  const q = new URLSearchParams(location.search).get("q"); if (q){ $("#q").value = q; search(); } });
+</script></body></html>
