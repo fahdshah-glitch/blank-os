@@ -1,0 +1,7 @@
+<resources>
+    <style name="Forge" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#1f2a31</item>
+        <item name="android:navigationBarColor">#1f2a31</item>
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>
