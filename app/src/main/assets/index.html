@@ -232,14 +232,14 @@ const incl=[['line',28,64,70,136],['line',66,138,132,138],['leg',72,140,72,186],
 const inc0=legs([118,124],[122,181],[134,185],P({hp:[80,128],s:[55,80],h:[44,57],p:[...incl,...DB2]}));
 const rowB=[bench(28,128,112)];
 const row0=P({h:[144,92],s:[122,98],hp:[70,104],e:[121,122],w:[121,146],e2:[124,112],w2:[126,126],k:[74,145],a:[70,181],t:[82,185],k2:[88,124],a2:[56,124],t2:[46,125],p:[...rowB,...DB]});
-const lie={h:[32,154],s:[56,160],hp:[116,163],k:[150,165],a:[182,167],t:[188,158],k2:[150,170],a2:[182,172],t2:[188,163],e2:[52,140],w2:[34,138]};
+const lie={face:null,h:[32,154],s:[56,160],hp:[116,163],k:[150,165],a:[182,167],t:[188,158],k2:[150,170],a2:[182,172],t2:[188,163],e2:[52,140],w2:[34,138]};
 const ssB=[bench(14,146,44)];
 const ss0=P({h:[98,24],s:[98,50],hp:[97,104],e:[98,76],w:[99,100],e2:[98,76],w2:[99,100],k:[112,143],a:[116,181],t:[128,185],k2:[84,142],a2:[52,142],t2:[40,144],p:[...ssB,...DB]});
 const ss1=P({h:[98,56],s:[97,82],hp:[94,134],e:[97,108],w:[98,132],e2:[97,108],w2:[98,132],k:[130,138],a:[116,181],t:[128,185],k2:[84,174],a2:[52,142],t2:[40,144],p:[...ssB,...DB]});
 const boxP=[['box',104,158,72,28]];
 const crB=[['line',60,170,118,118],['leg',62,172,62,186],['leg',104,132,104,186]];
 const cr0=legs([44,166],[14,180],[8,186],arms([116,136],[117,160],P({hp:[70,150],s:[114,112],h:[132,98],p:[...crB,...DB]})));
-const gb0=legs([140,144],[152,181],[164,185],arms([76,178],[100,180],P({h:[28,168],s:[52,172],hp:[106,172]})));
+const gb0=legs([140,144],[152,181],[164,185],arms([76,178],[100,180],P({h:[28,168],s:[52,172],hp:[106,172],face:[0,-1]})));
 const ohB=[bench(66,134,60),['line',82,132,84,64]];
 const oh0=legs([132,130],[136,181],[148,185],arms([98,98],[108,76],P({hp:[94,128],s:[96,74],h:[97,48],p:[...ohB,...DB]})));
 const circ=[['circ',38,60,13],['circ',162,60,13]];
@@ -259,12 +259,12 @@ rdl:{n:'Romanian deadlift',m:'Back of thighs, glutes, lower back',g:'legs',t:'c'
  why:'Teaches you to bend from the hips, the safe way to pick anything up. Builds the back of your legs.',
  steps:['Stand tall holding a dumbbell in each hand in front of your thighs.','Bend your knees a little and keep them that way the whole time.','Push your hips straight back like closing a car door with your bottom. Let the weights slide down the front of your legs.','Keep your back flat. Stop when you feel a strong stretch behind your thighs, usually just below the knees.','Squeeze your glutes and push your hips forward to stand up.'],
  cues:['Hips back, not down','Flat back','Weights stay close to your legs'],note:'Your arms just hang like hooks. Don\'t shrug or pull with your shoulders.',
- P:[P({p:[...DB]}),legs([98,146],[97,181],[109,185],arms([134,110],[135,134],P({h:[152,70],s:[132,84],hp:[82,108],p:[...DB]})))]},
+ P:[P({p:[...DB]}),legs([95,146],[97,181],[109,185],arms([108,108],[108,132],P({h:[126,68],s:[108,84],hp:[68,120],p:[...DB]})))]},
 inclinePress:{n:'Incline press, palms in',m:'Chest, front of shoulders, triceps',g:'push',t:'c',lo:8,hi:12,f:.11,per:'a dumbbell in each hand',rest:90,sh:1,
  why:'Your main pushing exercise. Palms facing each other is the most shoulder-friendly way to press.',
  steps:['Set the bench to a low incline, about the angle of a lounge chair (30°).','Sit with a dumbbell standing on each thigh. Lie back and bring them up to your chest.','Turn your palms to face each other. Keep elbows tucked about 45° from your body, not flared out.','Push the dumbbells up until your arms are nearly straight.','Lower slowly for 3 seconds back to chest height. Stop earlier if your shoulder pinches.'],
  cues:['Palms face each other','Slow on the way down','Feet flat on the floor'],note:'Start lighter than you think. If the {side} shoulder aches above 3 out of 10, make the movement shorter or drop the weight.',
- P:[arms([70,96],[80,74],cl(inc0)),arms([76,68],[98,54],cl(inc0))]},
+ P:[arms([62,104],[70,82],cl(inc0)),arms([60,56],[64,32],cl(inc0))]},
 oneArmRow:{n:'One-arm dumbbell row',m:'Upper back, lats, biceps',g:'pull',t:'c',lo:8,hi:12,f:.15,per:'1 dumbbell, one side at a time',rest:75,uni:1,
  why:'Strengthens the muscles that hold your shoulder blade in place, which helps your shoulder feel better.',
  steps:['Put one knee and the same-side hand on the flat bench. Your other foot stays on the floor.','Make your back flat like a table. Hold the dumbbell in your free hand, arm hanging straight down.','Pull your elbow up and back toward your hip, keeping it close to your side.','Squeeze your shoulder blade for one second at the top, then lower slowly.','Do all your reps, then switch sides.'],
@@ -274,7 +274,7 @@ facePull:{n:'Band face pull',m:'Back of shoulders, upper back',g:'pull',t:'a',lo
  why:'The best shoulder-health exercise there is. It strengthens the small muscles at the back of the shoulder.',
  steps:['Tie or anchor a light band at face height (a door anchor works well).','Hold both ends, palms down, arms straight in front. Step back until the band is a little tight.','Pull the band toward your face, spreading your hands apart so they finish beside your ears.','At the end, your elbows are high and your knuckles point back, like flexing both biceps.','Return slowly.'],
  cues:['Pull apart, not just back','Squeeze shoulder blades','Light band'],note:'No weight to enter here. Use a band light enough for 15 smooth reps.',
- P:[arms([126,60],[152,60],P({p:[['post',186],['band','w',186,60]]})),arms([80,52],[106,38],P({p:[['post',186],['band','w',186,60]]}))]},
+ P:[arms([124,50],[150,44],P({p:[['post',186],['band','w',186,40]]})),arms([80,46],[97,38],P({p:[['post',186],['band','w',186,40]]}))]},
 sideLyingER:{n:'Side-lying outward rotation',m:'Rotator cuff',g:'care',t:'r',lo:12,hi:15,f:.015,per:'a very light dumbbell (2–5 lb)',rest:45,uni:1,
  why:'Directly strengthens the rotator cuff, the small muscles that keep the ball of your shoulder centred.',
  steps:['Lie on your side with the {side} arm on top. Put a rolled towel between that elbow and your ribs.','Bend the elbow to a right angle. Hold a light dumbbell with your forearm resting across your belly.','Keep the elbow pressed on the towel and rotate your forearm up toward the ceiling.','Pause one second, then lower slowly for 3 seconds.'],
@@ -286,9 +286,9 @@ splitSquat:{n:'Bulgarian split squat',m:'Front of thighs, glutes',g:'legs',t:'c'
  cues:['Straight down','Front heel heavy','Hold a wall at first'],note:'Try it with no weight for the first week to find your balance.',P:[ss0,ss1]},
 stepUp:{n:'Step-up',m:'Thighs, glutes',g:'legs',t:'a',lo:8,hi:12,f:.06,per:'a dumbbell in each hand (or none)',rest:75,uni:1,
  why:'Like climbing stairs, with control. Great for strong, useful legs.',
- steps:['Stand facing a sturdy box or step, knee height or lower.','Place your whole right foot on top.','Push through that heel to stand up tall on the box. Try not to push off the back foot.','Step back down slowly with the other foot first.','Do all reps on one leg, then switch.'],
+ steps:['Stand facing a sturdy box or step, knee height or lower.','Place one whole foot on top.','Push through that heel to stand up tall on the box. Try not to push off the back foot.','Step back down slowly with the other foot first.','Do all reps on one leg, then switch.'],
  cues:['Whole foot on the box','Stand all the way up','Slow down'],note:'Only step on a bench if it is rated for standing. A plyo box or a solid step is safer.',
- P:[legs([82,147],[80,181],[92,185],arms([82,82],[83,106],P({hp:[80,110],s:[82,56],h:[83,30],k:[112,124],a:[122,154],t:[134,158],p:[...boxP,...DB]}))),
+ P:[Object.assign(legs([82,147],[80,181],[92,185],arms([82,82],[83,106],P({hp:[80,110],s:[82,56],h:[83,30],p:[...boxP,...DB]}))),{k:[112,124],a:[122,154],t:[134,158]}),
     P({hp:[126,84],s:[128,30],h:[129,4],e:[128,56],w:[129,80],e2:[128,56],w2:[129,80],k:[127,121],a:[124,154],t:[136,158],k2:[134,118],a2:[120,148],t2:[130,152],p:[...boxP,...DB]})]},
 lateralRaise:{n:'Low side raise',m:'Side of shoulders',g:'push',t:'a',lo:12,hi:15,f:.035,per:'a light dumbbell in each hand',rest:60,sh:1,
  why:'Builds the rounded look of the shoulder. Stopping below shoulder height keeps it safe for your tendons.',
@@ -296,10 +296,10 @@ lateralRaise:{n:'Low side raise',m:'Side of shoulders',g:'push',t:'a',lo:12,hi:1
  cues:['Lead with the elbows','Stop below the line','No swinging'],note:'Staying below shoulder height protects the supraspinatus, the tendon on top of the shoulder.',
  P:[F({p:[['dash',22,60,178,60],...DB2]}),F({e:[62,72],w:[40,86],e2:[138,72],w2:[160,86],p:[['dash',22,60,178,60],...DB2]})]},
 rearDeltFly:{n:'Chest-supported reverse fly',m:'Back of shoulders',g:'pull',t:'a',lo:12,hi:15,f:.03,per:'a light dumbbell in each hand',rest:60,
- why:'Balances all the pushing by strengthening the back of the shoulders. Shown from the front.',
+ why:'Balances all the pushing by strengthening the back of the shoulders. The drawing is from the side, so the arms look shorter as they lift out to the sides toward you.',
  steps:['Set the bench to a low incline and lie chest-down on it, feet on the floor.','Let light dumbbells hang straight down, palms facing each other.','With elbows slightly bent, raise your arms out to the sides like wings.','Stop a little below shoulder level and squeeze between your shoulder blades.','Lower slowly.'],
  cues:['Pinkies lead','Chest stays on the bench','Go light'],note:'Use the weight you\'d use for side raises or less.',
- P:[F({e:[88,84],w:[94,106],e2:[112,84],w2:[106,106],p:[...DB2]}),F({e:[60,66],w:[36,72],e2:[140,66],w2:[164,72],p:[...DB2]})]},
+ P:[cl(cr0),arms([118,124],[121,128],cl(cr0))]},
 chestRow:{n:'Chest-supported row',m:'Upper back, lats',g:'pull',t:'c',lo:10,hi:12,f:.1,per:'a dumbbell in each hand',rest:75,
  why:'The bench holds you up, so all the effort goes into the upper back with no strain on your lower back.',
  steps:['Set the bench to a low incline and lie chest-down, toes on the floor behind you.','Let the dumbbells hang straight down, palms facing each other.','Pull both elbows back past your ribs, squeezing your shoulder blades together.','Hold for one second, then lower all the way down.'],
@@ -311,7 +311,7 @@ calfRaise:{n:'Calf raise',m:'Calves',g:'legs',t:'a',lo:12,hi:15,f:.1,per:'a dumb
 gluteBridge:{n:'Glute bridge',m:'Glutes, back of thighs',g:'legs',t:'c',lo:10,hi:15,f:.15,per:'a dumbbell resting on your hips (optional)',rest:75,
  why:'Builds the glutes with no load on your back or knees.',
  steps:['Lie on your back, knees bent, feet flat and hip-width apart.','For extra challenge, rest a dumbbell across your hips and hold it with both hands.','Press through your heels and lift your hips until your body is a straight line from shoulders to knees.','Squeeze your glutes hard for 2 seconds at the top.','Lower slowly.'],
- cues:['Push through heels','Squeeze at the top','Ribs down'],note:'Put a folded towel under the dumbbell for comfort.',P:[gb0,Object.assign(cl(gb0),{hp:[104,146],k:[142,138],k2:[142,138]})]},
+ cues:['Push through heels','Squeeze at the top','Ribs down'],note:'Put a folded towel under the dumbbell for comfort.',P:[gb0,Object.assign(cl(gb0),{hp:[104,152],k:[142,140],k2:[142,140]})]},
 overheadPress:{n:'Seated overhead press',m:'Shoulders, triceps',g:'push',t:'c',lo:8,hi:12,f:.09,per:'a dumbbell in each hand',rest:90,sh:1,
  why:'Builds strong, broad shoulders. Only in your plan because you reported healthy shoulders.',
  steps:['Set the bench upright and sit with your back against it.','Hold the dumbbells at shoulder height, palms facing each other.','Tighten your stomach and press the weights straight up.','Lower slowly back to shoulder height.'],
@@ -333,8 +333,8 @@ bwSquat:{n:'Bodyweight squat',m:'Warm-up, legs',g:'warm',t:'w',lo:10,hi:10,nw:1,
  P:[arms([124,60],[148,62],P({})),legs([117,142],[100,181],[112,185],arms([122,96],[146,94],P({h:[108,72],s:[99,96],hp:[78,138]})))]},
 wallER:{n:'Wall press out (hold)',m:'Rotator cuff, outward',g:'care',t:'r',hold:45,nw:1,per:'a wall',rest:30,
  why:'A "hold" where nothing moves. Holds like this often calm tendon pain within minutes.',
- steps:['Stand with your {side} side next to a wall.','Bend that elbow to a right angle and keep it at your side (a towel under the arm helps).','Press the back of your wrist outward into the wall at about half effort. Nothing moves.','Hold for 45 seconds while breathing normally.','Rest 30 seconds. Repeat 5 times.'],cues:['Half effort','Breathe','Elbow at your side'],note:'Pain should stay at 3 out of 10 or lower and often drops during the holds.',
- P:[F({e2:[118,86],w2:[146,86],p:[['wall',150],['arrow',126,72,144,72]]}),F({e2:[118,86],w2:[146,86],p:[['wall',150],['arrow',130,72,148,72]]})]},
+ steps:['Stand with your {side} side next to a wall, close enough to touch it.','Keep your elbow tucked at your side and bent to a right angle, forearm pointing straight ahead (a rolled towel under the arm helps).','Press the back of your wrist outward into the wall at about half effort. Nothing moves. Never lift the elbow away from your side.','Hold for 45 seconds while breathing normally.','Rest 30 seconds. Repeat 5 times.'],cues:['Half effort','Breathe','Elbow at your side'],note:'Pain should stay at 3 out of 10 or lower and often drops during the holds.',
+ P:[F({e2:[119,88],w2:[127,98],p:[['wall',132],['arrow',138,98,152,98]]}),F({e2:[119,88],w2:[127,98],p:[['wall',132],['arrow',142,98,156,98]]})]},
 wallIR:{n:'Door frame press in (hold)',m:'Rotator cuff, inward',g:'care',t:'r',hold:45,nw:1,per:'a door frame',rest:30,
  why:'Gently loads the subscapularis, the tendon at the front of the shoulder.',
  steps:['Stand in a doorway. Bend your {side} elbow to a right angle, at your side.','Put your palm against the door frame in front of your belly.','Press your palm inward toward your belly at about half effort. Nothing moves.','Hold 45 seconds, rest 30 seconds. Repeat 5 times.'],cues:['Half effort','Shoulders relaxed'],note:'Ease off if it pinches at the front of the shoulder.',
@@ -342,50 +342,68 @@ wallIR:{n:'Door frame press in (hold)',m:'Rotator cuff, inward',g:'care',t:'r',h
 bandER:{n:'Band outward rotation',m:'Rotator cuff',g:'care',t:'r',lo:15,hi:15,nw:1,per:'light band',rest:30,
  why:'Moves the shoulder through outward rotation against light resistance.',
  steps:['Anchor a light band at elbow height on the side away from your {side} arm.','Hold it in your {side} hand, elbow bent at a right angle and pinned to your side.','Rotate your forearm outward, keeping the elbow in place.','Return slowly over 3 seconds. The slow return matters most.'],cues:['Elbow glued','3 seconds back'],note:'',
- P:[F({e2:[118,86],w2:[100,92],p:[['post',30],['band','w2',30,90]]}),F({e2:[118,86],w2:[146,84],p:[['post',30],['band','w2',30,90]]})]}
+ P:[F({e2:[119,88],w2:[101,96],p:[['post',30],['band','w2',30,96]]}),F({e2:[119,88],w2:[137,96],p:[['post',30],['band','w2',30,96]]})]}
 };
 
-function drawPose(Q,small){
- const fig='var(--fig)',fig2='var(--fig2)',prop='var(--prop)',red='#e1322b';
- const L=(pts,c,w)=>`<polyline points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
- const dumb=(x,y,v)=>v?`<g transform="translate(${x} ${y})"><rect x="-2.5" y="-11" width="5" height="22" rx="2" fill="${fig}"/><rect x="-7" y="-15" width="14" height="7" rx="2" fill="${red}"/><rect x="-7" y="8" width="14" height="7" rx="2" fill="${red}"/></g>`:`<g transform="translate(${x} ${y})"><rect x="-10" y="-2.5" width="20" height="5" rx="2" fill="${fig}"/><rect x="-14" y="-7" width="7" height="14" rx="2" fill="${red}"/><rect x="7" y="-7" width="7" height="14" rx="2" fill="${red}"/></g>`;
- const arrow=(x1,y1,x2,y2)=>{const an=Math.atan2(y2-y1,x2-x1),h=7;const p1=[x2-h*Math.cos(an-.5),y2-h*Math.sin(an-.5)],p2=[x2-h*Math.cos(an+.5),y2-h*Math.sin(an+.5)];return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${red}" stroke-width="3.5" stroke-linecap="round"/><polygon points="${x2},${y2} ${p1} ${p2}" fill="${red}"/>`};
+const C={sk:'#e3b08b',sk2:'#bf8c69',sh:'#3f6478',sh2:'#2c4858',pa:'#262e34',pa2:'#161b1f',shoe:'#f4f4f1',shoe2:'#c9ccc8',hair:'#2b211a',ol:'#1a2024',iron:'#2c3237',chrome:'#aab3b8',pad:'#30373d',metal:'#7f8a91',wood:'#c99a64'};
+const fx=p=>p[0].toFixed(1)+' '+p[1].toFixed(1);
+const pt=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+function seg(p,q,w1,w2,fill,ow=1.6){const dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy)||.01,nx=-dy/L,ny=dx/L,r1=w1/2,r2=w2/2;
+ const A=[p[0]+nx*r1,p[1]+ny*r1],B=[q[0]+nx*r2,q[1]+ny*r2],Cc=[q[0]-nx*r2,q[1]-ny*r2],D=[p[0]-nx*r1,p[1]-ny*r1];
+ return `<path d="M${fx(A)}L${fx(B)}A${r2} ${r2} 0 0 0 ${fx(Cc)}L${fx(D)}A${r1} ${r1} 0 0 0 ${fx(A)}Z" fill="${fill}" stroke="${C.ol}" stroke-width="${ow}" stroke-linejoin="round"/>`}
+const dot=(c,r,fill,ow=1.6)=>`<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${r}" fill="${fill}" stroke="${C.ol}" stroke-width="${ow}"/>`;
+function leg(h,k,a,t,far){const sk=far?C.sk2:C.sk,pa=far?C.pa2:C.pa,sh=far?C.shoe2:C.shoe;const fd=[t[0]-a[0],t[1]-a[1]],fl=Math.hypot(...fd)||1,heel=[a[0]-fd[0]/fl*4,a[1]-fd[1]/fl*4];
+ return seg(heel,t,10,8,sh)+seg(k,a,11.5,7.5,sk)+seg(h,k,16,12,sk)+seg(h,pt(h,k,.55),18.5,16,pa)}
+function arm(r,e,w,far){const sk=far?C.sk2:C.sk,sh=far?C.sh2:C.sh;return seg(e,w,9,6.5,sk)+seg(r,e,11,9,sk)+seg(r,pt(r,e,.45),14,12.5,sh)+dot(w,4.6,sk,1.4)}
+function head(Q){const h=Q.h,f=Q.face===null||Q.front?null:(Q.face||[1,0]);
+ if(!f)return dot([h[0],h[1]-2],12,C.hair)+dot([h[0],h[1]+1.6],11,C.sk)+dot([h[0]-11,h[1]+2],2.6,C.sk,1.2)+dot([h[0]+11,h[1]+2],2.6,C.sk,1.2);
+ const ux=h[0]-Q.s[0],uy=h[1]-Q.s[1],ul=Math.hypot(ux,uy)||1,u=[ux/ul,uy/ul];
+ return dot([h[0]+u[0]*2-f[0]*2.4,h[1]+u[1]*2-f[1]*2.4],11.8,C.hair)+dot([h[0]+f[0]*1.4-u[0]*.6,h[1]+f[1]*1.4-u[1]*.6],11,C.sk)+dot([h[0]+f[0]*11.6-u[0]*1,h[1]+f[1]*11.6-u[1]*1],2.4,C.sk,1.2)+`<circle cx="${(h[0]+f[0]*6.5+u[0]*1.5).toFixed(1)}" cy="${(h[1]+f[1]*6.5+u[1]*1.5).toFixed(1)}" r="1.6" fill="${C.ol}"/>`+dot([h[0]-f[0]*3.5-u[0]*.5,h[1]-f[1]*3.5-u[1]*.5],2.8,C.sk2,1)}
+function dbell(x,y,v){const r=v?90:0;return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${r})"><rect x="-9" y="-2.2" width="18" height="4.4" rx="2" fill="${C.chrome}" stroke="${C.ol}" stroke-width="1.2"/><path d="M-16 -7.5h7l1.5 3v9l-1.5 3h-7l-1.5 -3v-9z" fill="${C.iron}" stroke="${C.ol}" stroke-width="1.2"/><path d="M16 -7.5h-7l-1.5 3v9l1.5 3h7l1.5 -3v-9z" fill="${C.iron}" stroke="${C.ol}" stroke-width="1.2"/><rect x="-14" y="-5" width="3" height="10" rx="1" fill="#ffffff22"/></g>`}
+function drawPose(Q,lab){
+ const red='#e1322b';
+ const arrow=(x1,y1,x2,y2)=>{const an=Math.atan2(y2-y1,x2-x1),h=8;const p1=[x2-h*Math.cos(an-.5),y2-h*Math.sin(an-.5)],p2=[x2-h*Math.cos(an+.5),y2-h*Math.sin(an+.5)];return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${red}" stroke-width="4" stroke-linecap="round"/><polygon points="${x2},${y2} ${p1} ${p2}" fill="${red}"/>`};
  let back='',top='';
  for(const pr of Q.p||[]){const [k,...v]=pr;
-  if(k==='bench')back+=`<rect x="${v[0]}" y="${v[1]}" width="${v[2]}" height="8" rx="3" fill="${prop}"/><line x1="${v[0]+7}" y1="${v[1]+8}" x2="${v[0]+7}" y2="186" stroke="${prop}" stroke-width="4"/><line x1="${v[0]+v[2]-7}" y1="${v[1]+8}" x2="${v[0]+v[2]-7}" y2="186" stroke="${prop}" stroke-width="4"/>`;
-  else if(k==='line')back+=`<line x1="${v[0]}" y1="${v[1]}" x2="${v[2]}" y2="${v[3]}" stroke="${prop}" stroke-width="9" stroke-linecap="round"/>`;
-  else if(k==='leg')back+=`<line x1="${v[0]}" y1="${v[1]}" x2="${v[2]}" y2="${v[3]}" stroke="${prop}" stroke-width="4"/>`;
-  else if(k==='box')back+=`<rect x="${v[0]}" y="${v[1]}" width="${v[2]}" height="${v[3]}" rx="3" fill="${prop}"/>`;
-  else if(k==='post')back+=`<rect x="${v[0]-4}" y="20" width="8" height="166" rx="2" fill="${prop}"/>`;
-  else if(k==='wall')back+=`<rect x="${v[0]}" y="-12" width="60" height="198" fill="${prop}" opacity=".7"/>`;
-  else if(k==='mat')back+=`<rect x="${v[0]}" y="${v[1]}" width="${v[2]}" height="6" rx="3" fill="${red}" opacity=".35"/>`;
-  else if(k==='dash')back+=`<line x1="${v[0]}" y1="${v[1]}" x2="${v[2]}" y2="${v[1]}" stroke="${red}" stroke-width="2.5" stroke-dasharray="5 5"/>`;
-  else if(k==='db'){const h=Q[v[0]];top+=dumb(h[0],h[1])}
-  else if(k==='dbv')top+=dumb(v[0],v[1],1);
-  else if(k==='band'){const h=Q[v[0]];top+=`<line x1="${h[0]}" y1="${h[1]}" x2="${v[1]}" y2="${v[2]}" stroke="${red}" stroke-width="3"/>`}
-  else if(k==='band2')top+=`<line x1="${Q.w[0]}" y1="${Q.w[1]}" x2="${Q.w2[0]}" y2="${Q.w2[1]}" stroke="${red}" stroke-width="3.5"/>`;
+  if(k==='bench')back+=`<rect x="${v[0]+6}" y="${v[1]+8}" width="5" height="${186-v[1]-8}" fill="${C.metal}"/><rect x="${v[0]+v[2]-11}" y="${v[1]+8}" width="5" height="${186-v[1]-8}" fill="${C.metal}"/><rect x="${v[0]+1}" y="183" width="15" height="4" rx="2" fill="${C.metal}"/><rect x="${v[0]+v[2]-16}" y="183" width="15" height="4" rx="2" fill="${C.metal}"/><rect x="${v[0]}" y="${v[1]}" width="${v[2]}" height="10" rx="4" fill="${C.pad}" stroke="${C.ol}" stroke-width="1.2"/>`;
+  else if(k==='line')back+=seg([v[0],v[1]],[v[2],v[3]],11,11,C.pad,1.2);
+  else if(k==='leg')back+=`<line x1="${v[0]}" y1="${v[1]}" x2="${v[2]}" y2="${v[3]}" stroke="${C.metal}" stroke-width="5"/>`;
+  else if(k==='box')back+=`<rect x="${v[0]}" y="${v[1]}" width="${v[2]}" height="${v[3]}" rx="3" fill="${C.wood}" stroke="${C.ol}" stroke-width="1.4"/><rect x="${v[0]+6}" y="${v[1]+6}" width="${v[2]-12}" height="${v[3]-12}" rx="2" fill="none" stroke="#00000022" stroke-width="2"/>`;
+  else if(k==='post')back+=`<rect x="${v[0]-5}" y="14" width="10" height="173" rx="2" fill="${C.metal}" stroke="${C.ol}" stroke-width="1.2"/>`;
+  else if(k==='wall')back+=`<rect x="${v[0]}" y="-12" width="60" height="199" fill="var(--prop)"/><line x1="${v[0]}" y1="-12" x2="${v[0]}" y2="187" stroke="${C.ol}" stroke-width="1.5" opacity=".5"/>`;
+  else if(k==='mat')back+=`<rect x="${v[0]}" y="${v[1]}" width="${v[2]}" height="7" rx="3" fill="#4d7f95" opacity=".55"/>`;
+  else if(k==='dash')back+=`<line x1="${v[0]}" y1="${v[1]}" x2="${v[2]}" y2="${v[1]}" stroke="${red}" stroke-width="2.5" stroke-dasharray="6 5"/>`;
+  else if(k==='db'){const h=Q[v[0]];top+=Q.front?`<g transform="translate(${h[0].toFixed(1)} ${(h[1]+2).toFixed(1)})"><path d="M-4 -7h8l4 7l-4 7h-8l-4 -7z" fill="${C.iron}" stroke="${C.ol}" stroke-width="1.3"/></g>`:dbell(h[0],h[1])}
+  else if(k==='dbv')top+=dbell(v[0],v[1],1);
+  else if(k==='band'){const h=Q[v[0]];top+=`<line x1="${h[0].toFixed(1)}" y1="${h[1].toFixed(1)}" x2="${v[1]}" y2="${v[2]}" stroke="${red}" stroke-width="4" stroke-linecap="round"/>`}
+  else if(k==='band2')top+=`<line x1="${Q.w[0].toFixed(1)}" y1="${Q.w[1].toFixed(1)}" x2="${Q.w2[0].toFixed(1)}" y2="${Q.w2[1].toFixed(1)}" stroke="${red}" stroke-width="4.5" stroke-linecap="round"/>`;
   else if(k==='arrow')top+=arrow(...v);
-  else if(k==='bar')top+=`<rect x="${v[0]}" y="${v[1]}" width="${v[2]}" height="${v[3]}" rx="2" fill="${prop}" stroke="${fig}" stroke-width="1.5"/>`;
+  else if(k==='bar')top+=`<rect x="${v[0]}" y="${v[1]}" width="${v[2]}" height="${v[3]}" rx="2" fill="${C.metal}" stroke="${C.ol}" stroke-width="1.4"/>`;
   else if(k==='circ')top+=`<circle cx="${v[0]}" cy="${v[1]}" r="${v[2]}" fill="none" stroke="${red}" stroke-width="2.5" stroke-dasharray="4 4"/>`;
  }
- const f=Q.front;
- const rA=f?[Q.s[0]-16,Q.s[1]+4]:Q.s, rB=f?[Q.s[0]+16,Q.s[1]+4]:Q.s, hA=f?[Q.hp[0]-9,Q.hp[1]]:Q.hp, hB=f?[Q.hp[0]+9,Q.hp[1]]:Q.hp;
- const c2=f?fig:fig2;
- const body=L([hB,Q.k2,Q.a2,Q.t2],c2,11)+L([rB,Q.e2,Q.w2],c2,9.5)+L([Q.s,Q.hp],fig,f?30:17)+L([Q.s,[Q.s[0]+(Q.h[0]-Q.s[0])*.5,Q.s[1]+(Q.h[1]-Q.s[1])*.5]],fig,9)+`<circle cx="${Q.h[0]}" cy="${Q.h[1]}" r="11.5" fill="${fig}"/>`+L([hA,Q.k,Q.a,Q.t],fig,12)+L([rA,Q.e,Q.w],fig,10);
- return `<line x1="4" y1="187" x2="196" y2="187" stroke="${prop}" stroke-width="3" stroke-linecap="round"/>`+back+body+top;
+ const f=Q.front;let body='';
+ const feet=[Q.a,Q.a2].filter(a=>a[1]>170&&Q.hp[1]<a[1]-40);const shadow=feet.length?`<ellipse cx="${(feet.reduce((s,a)=>s+a[0],0)/feet.length+6).toFixed(1)}" cy="188" rx="${f?30:24}" ry="4" fill="#00000026"/>`:'';
+ if(f){const s=Q.s,hp=Q.hp,rA=[s[0]-17,s[1]+5],rB=[s[0]+17,s[1]+5],hA=[hp[0]-9,hp[1]],hB=[hp[0]+9,hp[1]];
+  body=leg(hB,Q.k2,Q.a2,Q.t2)+leg(hA,Q.k,Q.a,Q.t)+seg(s,pt(s,Q.h,.5),9,9,C.sk)
+   +`<path d="M${s[0]-21} ${s[1]+2}Q${s[0]} ${s[1]-4} ${s[0]+21} ${s[1]+2}L${s[0]+15} ${hp[1]-10}L${s[0]-15} ${hp[1]-10}Z" fill="${C.sh}" stroke="${C.ol}" stroke-width="1.6" stroke-linejoin="round"/>`
+   +`<path d="M${hp[0]-16} ${hp[1]-12}L${hp[0]+16} ${hp[1]-12}L${hp[0]+19} ${hp[1]+14}L${hp[0]+1} ${hp[1]+14}L${hp[0]} ${hp[1]+4}L${hp[0]-1} ${hp[1]+14}L${hp[0]-19} ${hp[1]+14}Z" fill="${C.pa}" stroke="${C.ol}" stroke-width="1.6" stroke-linejoin="round"/>`
+   +head(Q)+arm(rA,Q.e,Q.w)+arm(rB,Q.e2,Q.w2)}
+ else body=leg(Q.hp,Q.k2,Q.a2,Q.t2,1)+arm(Q.s,Q.e2,Q.w2,1)+seg(Q.s,pt(Q.s,Q.h,.55),9,9,C.sk)+seg(Q.s,Q.hp,25,20,C.sh)+seg(pt(Q.hp,Q.s,.22),Q.hp,21,22,C.pa)+head(Q)+leg(Q.hp,Q.k,Q.a,Q.t)+arm(Q.s,Q.e,Q.w);
+ const tag=lab?`<text x="10" y="2" font-size="12" font-weight="700" fill="var(--mute)" font-family="Inter,sans-serif">${lab}</text>`:'';
+ return `<rect x="0" y="187" width="200" height="5" fill="var(--prop)" opacity=".7"/>`+shadow+back+body+top+tag;
 }
 const lerp=(a,b,t)=>a+(b-a)*t;
-function mix(A,B,t){const o={front:A.front};for(const k in A){if(k==='p'||k==='front')continue;o[k]=B[k]?[lerp(A[k][0],B[k][0],t),lerp(A[k][1],B[k][1],t)]:A[k]}
+function mix(A,B,t){const o={front:A.front,face:A.face};for(const k in A){if(k==='p'||k==='front')continue;o[k]=B[k]?[lerp(A[k][0],B[k][0],t),lerp(A[k][1],B[k][1],t)]:A[k]}
  o.p=(A.p||[]).map((pr,i)=>{const q=(B.p||[])[i];if(!q||q[0]!==pr[0])return pr;return pr.map((v,j)=>typeof v==='number'&&typeof q[j]==='number'?lerp(v,q[j],t):v)});return o}
 const svg=(inner,lab)=>`<svg viewBox="0 -12 200 204" role="img" aria-label="${esc(lab||'Exercise illustration')}">${inner}</svg>`;
 const thumb=(id,i=1)=>svg(drawPose(EX[id].P[i]),EX[id].n);
 const live=new Set();
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function animFig(el,id){el.innerHTML=svg(drawPose(EX[id].P[0]),EX[id].n+' demonstration');if(RM)return;live.add({el,id,frozen:null})}
+function animFig(el,id){el.innerHTML=svg(drawPose(EX[id].P[0],'Start'),EX[id].n+' demonstration');if(RM)return;live.add({el,id,frozen:null})}
 const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
 function tick(now){for(const a of live){if(!a.el.isConnected){live.delete(a);continue}
   const x=EX[a.id];let t;if(a.el.dataset.freeze){t=+a.el.dataset.freeze}else{const u=(now%3400)/3400;t=u<.15?0:u<.5?ease((u-.15)/.35):u<.65?1:1-ease((u-.65)/.35)}
-  const s=a.el.querySelector('svg');if(s)s.innerHTML=drawPose(mix(x.P[0],x.P[1],t))}
+  const s=a.el.querySelector('svg');if(s)s.innerHTML=drawPose(mix(x.P[0],x.P[1],t),t<.5?'Start':'Finish')}
  requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 
@@ -670,7 +688,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(d.obgo){if(+d.obgo>0){if(!obValid())return;if(obStep===OBN-1){const first=!S.profile;S.profile=Object.assign({},ob,{age:+ob.age,wt:+ob.wt,ft:+ob.ft,inch:+ob.inch,aches:(ob.aches||[]).filter(x=>x!=='none'),eq:(ob.eq||[]).filter(x=>x!=='none')});save();closeOb();tab='today';render();if(first){toast('Your plan is ready!');speak('Your plan is ready, '+S.profile.name+'.')}return}obStep++}else obStep--;drawOb();return}
  if(d.ex){openEx(d.ex);return}
  if(d.frz!=null){const box=t.closest('.sheet,.run,.body')?.querySelector('.figbox')||$('#runFig');const on=t.getAttribute('aria-pressed')!=='true';$$('[data-frz]',t.parentElement).forEach(b=>b.setAttribute('aria-pressed','false'));if(box){if(on){box.dataset.freeze=d.frz;t.setAttribute('aria-pressed','true');if(RM){const id=[...live].find(a=>a.el===box)?.id;}}else delete box.dataset.freeze}
-  if(RM&&box){const id=box.id.replace(/^fb_/,'')||null;const ex=EX[id]||(cur&&EX[cur.items[cur.idx]?.id]);if(ex)box.innerHTML=svg(drawPose(ex.P[on?+d.frz:0]))}return}
+  if(RM&&box){const id=box.id.replace(/^fb_/,'')||null;const ex=EX[id]||(cur&&EX[cur.items[cur.idx]?.id]);if(ex)box.innerHTML=svg(drawPose(ex.P[on?+d.frz:0],on&&+d.frz?'Finish':'Start'))}return}
  if(d.say){const x=EX[d.say];speak(x.n+'. '+x.steps.map((s,i)=>'Step '+(i+1)+'. '+fill(s)).join(' '));return}
  if(d.gear){S.gear[d.gear]=!S.gear[d.gear];save();render();return}
  if(d.pref){S.prefs[d.pref]=!S.prefs[d.pref];save();t.setAttribute('aria-pressed',S.prefs[d.pref]);return}
