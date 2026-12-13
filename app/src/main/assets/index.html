@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TickStorm HFT</title>
+<meta name="theme-color" content="#0d1416">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--panel:light-dark(#f2f6f6,#13201f);--line:light-dark(#d8e2e2,#22403d);--ink:light-dark(#14161a,#e6efee);--mute:light-dark(#5b6b6b,#8fa8a5);--bid:light-dark(#0b5d63,#2fb8a6);--ask:light-dark(#c23b40,#ff6b70);--acc:light-dark(#0b5d63,#3fd0bd)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1{font-size:30px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+h2{font-size:16px;margin:0 0 10px;font-weight:800}
+.wrap{max-width:1240px;margin:0 auto;padding:12px 14px 60px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.mute{color:var(--mute);font-size:13px}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{font:inherit;font-size:16px;min-height:44px;width:100%;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=checkbox]{width:26px;min-height:26px;accent-color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><div class="wrap">
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-size:13px;padding:5px 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel);display:flex;gap:6px;align-items:center}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mute)}.dot.on{background:var(--bid)}.dot.err{background:var(--ask)}
+.ctl{display:flex;gap:8px;flex-wrap:wrap}
+#go{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+#kill{background:var(--ask);color:#fff;border-color:var(--ask)}
+#banner{display:none;margin-bottom:12px;padding:10px 14px;border-radius:12px;background:var(--ask);color:#fff;font-weight:700}
+</style>
+<header>
+  <div><h1>TickStorm HFT</h1><div class="mute">Tick-level crypto engine · paper trading</div></div>
+  <div class="ctl"><button id="go">Start engine</button><button id="kill">Kill switch</button></div>
+</header>
+<div class="pills" style="margin-bottom:12px">
+  <span class="pill"><span class="dot" id="dKr"></span>Kraken book</span>
+  <span class="pill"><span class="dot" id="dCb"></span>Coinbase</span>
+  <span class="pill">Feed delay <b id="pLat">–</b></span>
+  <span class="pill">Msgs/s <b id="pTps">0</b></span>
+  <span class="pill">Engine <b id="pEng">idle</b></span>
+</div>
+<div id="banner"></div>
+
+<style>
+.top{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.big{font-size:26px;font-weight:800;line-height:1.1}
+.k{font-size:13px;color:var(--mute)}
+.pos{color:var(--bid)}.neg{color:var(--ask)}
+</style>
+<section class="top">
+  <div class="card"><div class="k">Paper equity</div><div class="big" id="eq">–</div><div class="k" id="eqd">–</div></div>
+  <div class="card"><div class="k">Fees paid</div><div class="big neg" id="fees">–</div><div class="k" id="trades">–</div></div>
+  <div class="card"><div class="k">Position</div><div class="big" id="posv">–</div><div class="k" id="posd">–</div></div>
+  <div class="card"><div class="k">Edge check</div><div class="big" id="edge">–</div><div class="k" id="edged">–</div></div>
+</section>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media(min-width:900px){.main{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+canvas{width:100%;height:180px;display:block}
+.lad{font-size:13px}
+.row{position:relative;display:grid;grid-template-columns:1fr 1fr 70px;padding:2px 6px;border-radius:4px}
+.row i{position:absolute;inset:0 auto 0 0;opacity:.18;border-radius:4px}
+.row.a i{background:var(--ask)}.row.b i{background:var(--bid)}
+.row span{position:relative}.row .p{font-weight:700}.row.a .p{color:var(--ask)}.row.b .p{color:var(--bid)}
+.row .you{text-align:right;font-weight:800;color:var(--acc)}
+.mid{padding:6px;text-align:center;font-weight:800;border-block:1px dashed var(--line);margin:3px 0}
+.g{margin-top:10px}.g .k{display:flex;justify-content:space-between}
+.bar{position:relative;height:12px;border-radius:6px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.bar b{position:absolute;top:0;bottom:0;left:50%}
+.bar u{position:absolute;top:0;bottom:0;width:2px;background:var(--mute)}
+</style>
+<section class="main">
+  <div class="card">
+    <h2 id="chT">Mid price · last 2 minutes</h2>
+    <canvas id="ch"></canvas>
+    <div class="mute" style="margin-top:6px">Dots are your paper fills: teal = buy, red = sell.</div>
+    <div class="g"><div class="k"><span>Order-book imbalance (top 5 levels)</span><b id="vObi">0</b></div><div class="bar"><b id="bObi"></b></div></div>
+    <div class="g"><div class="k"><span>Taker flow (last ~2 s)</span><b id="vFlow">0</b></div><div class="bar"><b id="bFlow"></b></div></div>
+    <div class="g"><div class="k"><span>Order-flow signal vs threshold</span><b id="vSc">0</b></div><div class="bar"><b id="bSc"></b><u id="t1"></u><u id="t2"></u></div></div>
+    <div class="g"><div class="k"><span>Kraken vs Coinbase gap</span><b id="vArb">–</b></div></div>
+  </div>
+  <div class="card lad"><h2>Live order book</h2><div id="ladder"><div class="mute">Waiting for data…</div></div></div>
+</section>
+
+<style>
+.strats{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sh label{display:flex;gap:8px;align-items:center;font-weight:800}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.f label{font-size:13px;color:var(--mute);display:grid;gap:3px}
+.f label.c{display:flex;align-items:center;gap:8px;grid-column:1/-1;color:var(--ink)}
+.stat{font-size:13px;margin-top:8px}
+</style>
+<section class="strats">
+  <div class="card">
+    <div class="sh"><label><input type="checkbox" data-k="mm.on">Market maker</label><span class="mute" id="sMm">off</span></div>
+    <p class="mute">Posts a bid and an ask at the top of the book and earns the spread when both sides fill. Uses a realistic queue: you only fill after the orders ahead of you trade.</p>
+    <div class="f">
+      <label>Quote size (USD)<input type="number" data-k="mm.sizeUsd" min="10" step="10"></label>
+      <label>Min requote (ms)<input type="number" data-k="mm.requoteMs" min="20" step="10"></label>
+      <label class="c"><input type="checkbox" data-k="mm.improve">Step inside a wide spread by 1 tick</label>
+    </div>
+  </div>
+  <div class="card">
+    <div class="sh"><label><input type="checkbox" data-k="of.on">Order-flow imbalance</label><span class="mute" id="sOf">off</span></div>
+    <p class="mute">Reads book imbalance, microprice and aggressive trade flow on every update. Jumps in when buyers or sellers overwhelm the book, and exits within seconds.</p>
+    <div class="f">
+      <label>Trade size (USD)<input type="number" data-k="of.sizeUsd" min="10" step="10"></label>
+      <label>Signal threshold<input type="number" data-k="of.thr" min="0.1" max="0.95" step="0.05"></label>
+      <label>Max hold (ms)<input type="number" data-k="of.holdMs" min="200" step="100"></label>
+      <label>Cooldown (ms)<input type="number" data-k="of.coolMs" min="0" step="100"></label>
+      <label>Take profit (bps)<input type="number" data-k="of.tpBps" min="1" step="1"></label>
+      <label>Stop (bps)<input type="number" data-k="of.slBps" min="1" step="1"></label>
+    </div>
+  </div>
+  <div class="card">
+    <div class="sh"><label><input type="checkbox" data-k="arb.on">Cross-exchange arb</label><span class="mute" id="sArb">off</span></div>
+    <p class="mute">Watches the same coin on Kraken and Coinbase. When one bid sits above the other's ask by more than both fees, it buys low and sells high at once.</p>
+    <div class="f">
+      <label>Trade size (USD)<input type="number" data-k="arb.sizeUsd" min="10" step="10"></label>
+      <label>Min profit (USD)<input type="number" data-k="arb.minEdgeUsd" min="0" step="0.1"></label>
+    </div>
+    <div class="stat" id="arbStat"></div>
+  </div>
+</section>
+
+<section class="card" style="margin-top:12px">
+  <h2>Market, fees and risk</h2>
+  <div class="f" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    <label>Pair<select data-k="pair"><option>BTC/USD</option><option>ETH/USD</option><option>SOL/USD</option></select></label>
+    <label>Data feed<select data-k="feed"><option value="live">Live (Kraken + Coinbase)</option><option value="sim">Simulated market</option></select></label>
+    <label>Starting balance (USD)<input type="number" data-k="start" min="100" step="100"></label>
+    <label>Kraken maker fee %<input type="number" data-k="maker" step="0.01"></label>
+    <label>Kraken taker fee %<input type="number" data-k="taker" step="0.01"></label>
+    <label>Coinbase taker fee %<input type="number" data-k="cbTaker" step="0.01"></label>
+    <label>Your order latency (ms)<input type="number" data-k="lat" min="0" step="10"></label>
+    <label>Max position (USD)<input type="number" data-k="maxPosUsd" min="10" step="50"></label>
+    <label>Daily loss limit (USD)<input type="number" data-k="lossLimit" min="1" step="10"></label>
+    <label class="c"><input type="checkbox" data-k="allowShort">Allow short selling (needs margin on a real account)</label>
+  </div>
+  <div class="ctl" style="margin-top:12px"><button id="reset">Reset paper account</button></div>
+  <p class="mute">Fees default to the entry tiers on Kraken Pro and Coinbase Advanced. Lower them if your volume tier is better. Latency is how long your phone takes to reach the exchange; the bot waits that long before filling at whatever the book shows then.</p>
+</section>
+
+<style>
+.logw{max-height:340px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+</style>
+<section class="card" style="margin-top:12px">
+  <h2>Trade log</h2>
+  <div class="logw"><table><thead><tr><th>Time</th><th>Strategy</th><th>Side</th><th>Price</th><th>USD</th><th>Fee</th><th>P&amp;L</th></tr></thead><tbody id="log"></tbody></table></div>
+</section>
+
+<section class="card" style="margin-top:12px">
+  <h2>What this bot can and can't do</h2>
+  <p class="mute">Every trade here is on paper, using live prices. Real orders stay off until the paper results show a profit after fees. Professional HFT firms react in microseconds from servers inside the exchange, while a phone reacts in roughly 50–150 ms. At entry-level fees, each round trip costs about 0.5–0.8%, which is more than most tick-level moves. Watch the Edge check card: if the cost to trade is bigger than the typical move, the strategy can't win.</p>
+  <p class="mute" id="bgNote">In Chrome, keep the screen on while it runs, because Android pauses web pages in the background. The TickStorm Android app keeps running with the screen off and shows a notification while it does.</p>
+</section>
+
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const PAIRS={'BTC/USD':{cb:'BTC-USD',tick:0.1,base:98000},'ETH/USD':{cb:'ETH-USD',tick:0.01,base:3600},'SOL/USD':{cb:'SOL-USD',tick:0.01,base:190}};
+const DEF={pair:'BTC/USD',feed:'live',start:10000,maker:0.25,taker:0.40,cbTaker:0.60,lat:80,maxPosUsd:2000,lossLimit:200,allowShort:false,
+  mm:{on:false,sizeUsd:200,improve:true,requoteMs:150},
+  of:{on:false,sizeUsd:500,thr:0.5,holdMs:4000,coolMs:1000,tpBps:8,slBps:8},
+  arb:{on:false,sizeUsd:500,minEdgeUsd:0.5}};
+const KEY='tickstorm.v1';
+const clone=o=>JSON.parse(JSON.stringify(o));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function freshAcct(){return{cash:S.start,pos:0,avg:0,fees:0,realized:0,arbPnl:0,trips:0,wins:0,tripReal:0,tripFees:0,fills:0,orders:0,day:today(),dayStart:S.start,log:[]}}
+let S=clone(DEF),A;
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){S=Object.assign(clone(DEF),j.S);for(const k of['mm','of','arb'])S[k]=Object.assign(clone(DEF[k]),j.S[k]||{});A=j.A}}catch(e){}
+if(!A)A=freshAcct();
+S.mm.on=S.of.on=S.arb.on=false; // never auto-trade on open
+let saveT=0;function save(){try{localStorage.setItem(KEY,JSON.stringify({S,A:Object.assign({},A,{log:A.log.slice(0,60)})}))}catch(e){}}
+
+/* ---------- market state ---------- */
+const M={bids:new Map(),asks:new Map(),bidArr:[],askArr:[],mid:0,micro:0,spread:0,obi:0,flow:0,flowAbs:1e-9,flowT:0,ready:false,lat:null,msgs:0,tps:0,cb:{},hist:[],moveBps:0};
+const dec=()=>Math.max(0,Math.round(-Math.log10(PAIRS[S.pair].tick)));
+function applyLv(map,lv){if(!lv)return;for(const l of lv){const p=+l.price,q=+l.qty;if(q===0)map.delete(p);else map.set(p,q)}}
+function rebuild(){
+  M.bidArr=[...M.bids].sort((a,b)=>b[0]-a[0]);M.askArr=[...M.asks].sort((a,b)=>a[0]-b[0]);
+  for(const x of M.bidArr.splice(25))M.bids.delete(x[0]);for(const x of M.askArr.splice(25))M.asks.delete(x[0]);
+  if(!M.bidArr.length||!M.askArr.length){M.ready=false;return}
+  const[bp,bq]=M.bidArr[0],[ap,aq]=M.askArr[0];
+  M.mid=(bp+ap)/2;M.spread=ap-bp;M.micro=(bp*aq+ap*bq)/(bq+aq);
+  let sb=0,sa=0;for(let i=0;i<5;i++){if(M.bidArr[i])sb+=M.bidArr[i][1];if(M.askArr[i])sa+=M.askArr[i][1]}
+  M.obi=(sb-sa)/(sb+sa||1);M.ready=true;
+}
+function decayFlow(now){const dt=now-M.flowT;if(dt>0){const f=Math.exp(-dt/2000);M.flow*=f;M.flowAbs*=f;M.flowT=now}}
+function score(){decayFlow(performance.now());const fl=M.flow/(M.flowAbs||1e-9);const md=M.spread?Math.max(-1,Math.min(1,(M.micro-M.mid)/M.spread*2)):0;M.fl=fl;return 0.5*M.obi+0.3*fl+0.2*md}
+function onBook(){M.msgs++;rebuild();if(!M.ready)return;checkDay();const now=performance.now();if(running){mmTick(now);ofTick(now);arbTick(now)}}
+function onTrade(t){M.msgs++;const now=performance.now();decayFlow(now);const s=t.side==='buy'?t.qty:-t.qty;M.flow+=s;M.flowAbs+=Math.abs(t.qty);if(running)mmOnTrade(t)}
+
+/* ---------- account ---------- */
+let running=false,halted='';
+function fill(side,qty,px,feePct,tag){
+  const fee=qty*px*feePct/100,sg=side==='buy'?1:-1,dq=sg*qty;
+  let real=0;const old=A.pos,np=old+dq;
+  if(old!==0&&Math.sign(old)!==sg){const cq=Math.min(Math.abs(old),qty);real=cq*(px-A.avg)*Math.sign(old);if(Math.abs(np)<1e-12)A.avg=0;else if(Math.sign(np)!==Math.sign(old))A.avg=px}
+  else A.avg=(A.avg*Math.abs(old)+px*qty)/Math.abs(np);
+  A.pos=Math.abs(np*px)<0.01?0:np;if(!A.pos)A.avg=0;A.cash-=dq*px+fee;A.fees+=fee;A.realized+=real;A.fills++;
+  A.tripReal+=real;A.tripFees+=fee;
+  let shown=null;
+  if(A.pos===0||(old!==0&&Math.sign(A.pos)!==Math.sign(old))){const net=A.tripReal-A.tripFees;A.trips++;if(net>0)A.wins++;shown=net;A.tripReal=0;A.tripFees=0}
+  addLog(tag,side,px,qty*px,fee,shown);
+}
+function addLog(tag,side,px,usd,fee,pnl){A.log.unshift({t:Date.now(),tag,side,px,usd,fee,pnl});if(A.log.length>200)A.log.length=200;
+  M.fillsDraw=M.fillsDraw||[];M.fillsDraw.push({t:Date.now(),px,side});if(M.fillsDraw.length>300)M.fillsDraw.shift()}
+const equity=()=>A.cash+A.pos*(M.mid||A.avg||0);
+function checkDay(){if(A.day!==today()){A.day=today();A.dayStart=equity()}if(running&&equity()-A.dayStart<-S.lossLimit)halt('Daily loss limit hit — engine stopped. Raise the limit or reset to continue.')}
+
+/* ---------- execution ---------- */
+function taker(side,qty,tag,cb){
+  setTimeout(()=>{
+    if(!running&&tag!=='KILL'){cb&&cb(null);return}
+    if(side==='sell'&&!S.allowShort)qty=Math.min(qty,A.pos);
+    const lv=side==='buy'?M.askArr:M.bidArr;
+    if(!(qty>1e-12)||!lv.length){cb&&cb(null);return}
+    let left=qty,cost=0;for(const[p,q]of lv){const t=Math.min(left,q);cost+=t*p;left-=t;if(left<=1e-12)break}
+    if(left>1e-12)cost+=left*lv[lv.length-1][0];
+    const px=cost/qty;fill(side,qty,px,S.taker,tag);cb&&cb(px);
+  },S.lat);
+}
+/* market maker */
+const Q={bid:null,ask:null},MMs={last:0};
+function cancelQuotes(){Q.bid=Q.ask=null}
+function levelQty(arr,p){const l=arr.find(x=>Math.abs(x[0]-p)<1e-9);return l?l[1]:0}
+function place(k,px,qty){
+  const o=Q[k];if(o&&Math.abs(o.px-px)<1e-9){o.left=Math.min(o.left,qty)||qty;return}
+  Q[k]={px,qty,left:qty,queue:levelQty(k==='bid'?M.bidArr:M.askArr,px)};A.orders++;
+}
+function mmTick(now){
+  if(!S.mm.on||halted){cancelQuotes();return}
+  if(now-MMs.last<S.mm.requoteMs)return;MMs.last=now;
+  const tk=PAIRS[S.pair].tick,bb=M.bidArr[0][0],ba=M.askArr[0][0];
+  let pb=bb,pa=ba;
+  if(S.mm.improve&&ba-bb>2.5*tk){pb=bb+tk;pa=ba-tk}
+  const posUsd=A.pos*M.mid,sk=posUsd/S.maxPosUsd;
+  if(sk>0.5)pb=bb-tk;if(sk<-0.5)pa=ba+tk;
+  pb=+pb.toFixed(dec());pa=+pa.toFixed(dec());
+  const qty=S.mm.sizeUsd/M.mid;
+  if(posUsd+S.mm.sizeUsd<=S.maxPosUsd)place('bid',pb,qty);else Q.bid=null;
+  const aq=S.allowShort?qty:Math.min(qty,A.pos);
+  if(aq*M.mid>=1&&(S.allowShort?-posUsd+S.mm.sizeUsd<=S.maxPosUsd:true))place('ask',pa,aq);else Q.ask=null;
+}
+function mmFill(k,q){const o=Q[k];fill(k==='bid'?'buy':'sell',q,o.px,S.maker,'Maker');o.left-=q;if(o.left<=1e-12)Q[k]=null}
+function mmOnTrade(t){
+  const b=Q.bid;if(b&&t.side==='sell'){if(t.price<b.px-1e-9)mmFill('bid',b.left);else if(Math.abs(t.price-b.px)<1e-9){b.queue-=t.qty;if(b.queue<0){const f=Math.min(-b.queue,b.left);b.queue=0;mmFill('bid',f)}}}
+  const a=Q.ask;if(a&&t.side==='buy'){if(t.price>a.px+1e-9)mmFill('ask',a.left);else if(Math.abs(t.price-a.px)<1e-9){a.queue-=t.qty;if(a.queue<0){const f=Math.min(-a.queue,a.left);a.queue=0;mmFill('ask',f)}}}
+}
+/* order flow */
+const OF={pending:false,dir:0,qty:0,entryPx:0,entryT:0,cool:0};
+function ofTick(now){
+  if(!S.of.on||halted||OF.pending)return;
+  const sc=score();
+  if(OF.dir===0){
+    if(now<OF.cool)return;
+    let d=0;if(sc>S.of.thr)d=1;else if(sc<-S.of.thr&&S.allowShort)d=-1;
+    if(!d)return;
+    if(Math.abs(A.pos*M.mid+d*S.of.sizeUsd)>S.maxPosUsd)return;
+    const qty=S.of.sizeUsd/M.mid;OF.pending=true;
+    taker(d>0?'buy':'sell',qty,'Order-flow',px=>{OF.pending=false;if(px==null)return;OF.dir=d;OF.qty=qty;OF.entryPx=px;OF.entryT=performance.now()});
+  }else{
+    const px=OF.dir>0?M.bidArr[0][0]:M.askArr[0][0];
+    const bps=(px-OF.entryPx)/OF.entryPx*1e4*OF.dir,age=now-OF.entryT;
+    if(bps>=S.of.tpBps||bps<=-S.of.slBps||age>=S.of.holdMs||sc*OF.dir<-0.15){
+      OF.pending=true;taker(OF.dir>0?'sell':'buy',OF.qty,'Order-flow',()=>{OF.pending=false;OF.dir=0;OF.cool=performance.now()+S.of.coolMs});
+    }
+  }
+}
+/* arbitrage */
+const ARB={pending:false,cool:0,seen:0,afterFee:0,best:-1e9,was:false,gap:null};
+function arbEdge(){const c=M.cb;if(!c.bid||!M.ready||performance.now()-c.rt>3000)return null;
+  const kb=M.bidArr[0][0],ka=M.askArr[0][0],e1=kb-c.ask,e2=c.bid-ka;return e1>=e2?{e:e1,buy:'Coinbase',sell:'Kraken',bp:c.ask,sp:kb,sz:Math.min(c.as||1e9,M.bidArr[0][1])}:{e:e2,buy:'Kraken',sell:'Coinbase',bp:ka,sp:c.bid,sz:Math.min(c.bs||1e9,M.askArr[0][1])}}
+function arbTick(now){
+  const x=arbEdge();ARB.gap=x;if(!x)return;
+  const bps=x.e/M.mid*1e4;if(bps>ARB.best)ARB.best=bps;
+  const pos=x.e>0;if(pos&&!ARB.was)ARB.seen++;ARB.was=pos;
+  if(!S.arb.on||halted||ARB.pending||now<ARB.cool)return;
+  const qty=Math.min(S.arb.sizeUsd/M.mid,x.sz),fee=(x.bp*qty*S.cbTaker+x.sp*qty*S.taker)/100;
+  if(x.e*qty-fee<=S.arb.minEdgeUsd)return;
+  ARB.afterFee++;ARB.pending=true;
+  setTimeout(()=>{ARB.pending=false;ARB.cool=performance.now()+500;
+    const y=arbEdge();if(!y||!running||y.buy!==x.buy){addLog('Arb (missed)','—',0,0,0,0);return}
+    const q=Math.min(qty,y.sz),f=(y.bp*q*(y.buy==='Coinbase'?S.cbTaker:S.taker)+y.sp*q*(y.sell==='Coinbase'?S.cbTaker:S.taker))/100,net=y.e*q-f;
+    A.cash+=net;A.arbPnl+=net;A.fees+=f;A.trips++;if(net>0)A.wins++;
+    addLog('Arb '+y.buy[0]+'→'+y.sell[0],'both',y.sp,q*y.sp,f,net);
+  },S.lat);
+}
+
+/* ---------- feeds ---------- */
+let gen=0,simT=null;const sockets=[];
+function setDot(id,c){$(id).className='dot'+(c?' '+c:'')}
+function stopFeeds(){gen++;for(const w of sockets.splice(0))try{w.close()}catch(e){};clearInterval(simT);simT=null;M.bids.clear();M.asks.clear();M.bidArr=[];M.askArr=[];M.ready=false;M.cb={};M.hist=[];M.fillsDraw=[];M.flow=0;M.flowAbs=1e-9;M.lat=null;setDot('#dKr');setDot('#dCb')}
+function startFeeds(){stopFeeds();const g=gen;if(S.feed==='sim')return startSim(g);connectKraken(g);connectCoinbase(g)}
+function connectKraken(g){
+  let ws;try{ws=new WebSocket('wss://ws.kraken.com/v2')}catch(e){setDot('#dKr','err');return}
+  sockets.push(ws);
+  ws.onopen=()=>{ws.send(JSON.stringify({method:'subscribe',params:{channel:'book',symbol:[S.pair],depth:10}}));ws.send(JSON.stringify({method:'subscribe',params:{channel:'trade',symbol:[S.pair],snapshot:false}}));setDot('#dKr','on')};
+  ws.onmessage=e=>{if(g!==gen)return;let m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(m.channel==='book'&&m.data){for(const d of m.data){if(m.type==='snapshot'){M.bids.clear();M.asks.clear()}applyLv(M.bids,d.bids);applyLv(M.asks,d.asks);if(d.timestamp)M.lat=Date.now()-Date.parse(d.timestamp)}onBook()}
+    else if(m.channel==='trade'&&m.type==='update'&&m.data){for(const t of m.data)onTrade({side:t.side,price:+t.price,qty:+t.qty})}};
+  ws.onerror=()=>setDot('#dKr','err');
+  ws.onclose=()=>{if(g!==gen)return;setDot('#dKr','err');setTimeout(()=>{if(g===gen)connectKraken(g)},2000)};
+}
+function connectCoinbase(g){
+  let ws;try{ws=new WebSocket('wss://ws-feed.exchange.coinbase.com')}catch(e){setDot('#dCb','err');return}
+  sockets.push(ws);
+  ws.onopen=()=>{ws.send(JSON.stringify({type:'subscribe',product_ids:[PAIRS[S.pair].cb],channels:['ticker']}));setDot('#dCb','on')};
+  ws.onmessage=e=>{if(g!==gen)return;let m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(m.type==='ticker'){M.msgs++;M.cb={bid:+m.best_bid,ask:+m.best_ask,bs:+m.best_bid_size,as:+m.best_ask_size,rt:performance.now()};if(running&&M.ready)arbTick(performance.now())}};
+  ws.onerror=()=>setDot('#dCb','err');
+  ws.onclose=()=>{if(g!==gen)return;setDot('#dCb','err');setTimeout(()=>{if(g===gen)connectCoinbase(g)},3000)};
+}
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function startSim(g){
+  const P=PAIRS[S.pair],tk=P.tick,d=dec();let mid=P.base,drift=0;const r=x=>+(Math.round(x/tk)*tk).toFixed(d);
+  setDot('#dKr','on');setDot('#dCb','on');
+  simT=setInterval(()=>{if(g!==gen)return;
+    drift=drift*0.97+gauss()*0.08;mid*=1+(drift*0.6+gauss())*0.00004;
+    const sp=1+Math.floor(Math.random()*3),bb=r(mid-sp*tk/2),ba=Math.max(r(mid+sp*tk/2),bb+tk);
+    M.bids.clear();M.asks.clear();const base=2000/mid;
+    for(let i=0;i<10;i++){const tilt=Math.max(-0.9,Math.min(0.9,drift*1.2));
+      M.bids.set(+(bb-i*tk).toFixed(d),base*(0.3+Math.random())*(1+tilt));M.asks.set(+(ba+i*tk).toFixed(d),base*(0.3+Math.random())*(1-tilt))}
+    M.lat=20+Math.random()*40;onBook();
+    const n=Math.random()<0.6?1+Math.floor(Math.random()*3):0;
+    for(let i=0;i<n;i++){const buy=Math.random()<0.5+Math.max(-0.4,Math.min(0.4,drift*0.3));onTrade({side:buy?'buy':'sell',price:buy?ba:bb,qty:base*Math.random()*0.8})}
+    if(Math.random()<0.5){const o=mid*(gauss()*0.0004);M.cb={bid:r(mid+o-tk),ask:r(mid+o+tk),bs:base,as:base,rt:performance.now()};M.msgs++}
+  },50);
+}
+
+/* ---------- controls ---------- */
+const bg=v=>{try{window.Android&&window.Android.bg(v)}catch(e){}};
+function halt(msg){halted=msg;running=false;bg(false);cancelQuotes();const b=$('#banner');b.textContent=msg;b.style.display='block'}
+let wl=null;
+$('#go').onclick=async()=>{
+  if(running){running=false;cancelQuotes();bg(false);try{wl&&wl.release()}catch(e){};wl=null;return}
+  halted='';$('#banner').style.display='none';
+  if(equity()-A.dayStart<-S.lossLimit)A.dayStart=equity();
+  running=true;bg(true);try{wl=await navigator.wakeLock.request('screen')}catch(e){}
+};
+$('#kill').onclick=()=>{running=false;cancelQuotes();OF.dir=0;OF.pending=false;
+  if(A.pos!==0)taker(A.pos>0?'sell':'buy',Math.abs(A.pos),'KILL',()=>{});
+  halt('Kill switch: all quotes cancelled, position closed at market. Tap Start to resume.')};
+let armed=0;
+$('#reset').onclick=e=>{if(Date.now()-armed>3000){armed=Date.now();e.target.textContent='Tap again to reset';setTimeout(()=>e.target.textContent='Reset paper account',3000);return}
+  running=false;cancelQuotes();bg(false);OF.dir=0;A=freshAcct();A.dayStart=S.start;ARB.seen=ARB.afterFee=0;ARB.best=-1e9;M.fillsDraw=[];halted='';$('#banner').style.display='none';e.target.textContent='Reset paper account';save()};
+const getK=k=>k.split('.').reduce((o,p)=>o[p],S);
+function setK(k,v){const p=k.split('.'),l=p.pop();p.reduce((o,x)=>o[x],S)[l]=v}
+for(const el of document.querySelectorAll('[data-k]')){
+  const k=el.dataset.k,v=getK(k);if(el.type==='checkbox')el.checked=v;else el.value=v;
+  el.addEventListener('change',()=>{
+    let v=el.type==='checkbox'?el.checked:el.type==='number'?+el.value:el.value;
+    if(el.type==='number'&&!isFinite(v)){el.value=getK(k);return}
+    if(k==='pair'&&A.pos!==0&&M.mid){fill(A.pos>0?'sell':'buy',Math.abs(A.pos),M.mid,S.taker,'Pair switch')}
+    setK(k,v);save();
+    if(k==='pair'||k==='feed'){cancelQuotes();OF.dir=0;ARB.best=-1e9;ARB.seen=0;startFeeds()}
+    if(k==='mm.on'&&!v)cancelQuotes();
+  });
+}
+
+/* ---------- render ---------- */
+const f$=(n,s)=>(s&&n>0?'+':'')+(n<0?'-':'')+'$'+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const fp=n=>n.toLocaleString(undefined,{minimumFractionDigits:dec(),maximumFractionDigits:dec()});
+const cls=(el,n)=>{el.classList.toggle('pos',n>0);el.classList.toggle('neg',n<0)};
+function bar(id,v){const b=$(id),x=Math.max(-1,Math.min(1,v));b.style.left=(x<0?50+x*50:50)+'%';b.style.width=Math.abs(x)*50+'%';b.style.background=x<0?'var(--ask)':'var(--bid)'}
+let lastMsgs=0,lastSec=performance.now();
+function render(){
+  const now=performance.now();
+  if(now-lastSec>=1000){M.tps=Math.round((M.msgs-lastMsgs)*1000/(now-lastSec));lastMsgs=M.msgs;lastSec=now}
+  if(M.ready){M.hist.push({t:Date.now(),m:M.mid});while(M.hist.length&&M.hist[0].t<Date.now()-120000)M.hist.shift()}
+  $('#pLat').textContent=M.lat==null?'–':Math.max(0,Math.round(M.lat))+' ms';$('#pTps').textContent=M.tps;
+  $('#pEng').textContent=running?'running':halted?'halted':'idle';$('#go').textContent=running?'Pause engine':'Start engine';
+  const eq=equity(),day=eq-A.dayStart,tot=eq-S.start;
+  $('#eq').textContent=f$(eq);const ed=$('#eqd');ed.textContent='Today '+f$(day,1)+' · total '+f$(tot,1);
+  $('#fees').textContent=f$(A.fees);$('#trades').textContent=A.fills+' fills · '+A.trips+' round trips · '+(A.trips?Math.round(A.wins/A.trips*100):0)+'% wins after fees';
+  const pu=A.pos*(M.mid||0);$('#posv').textContent=f$(pu);$('#posd').textContent=(A.pos?A.pos.toFixed(6)+' '+S.pair.split('/')[0]+' @ '+fp(A.avg):'Flat')+' · arb '+f$(A.arbPnl,1);
+  if(M.ready&&M.hist.length>20){
+    const past=M.hist.find(h=>h.t>=Date.now()-5000)||M.hist[0];
+    const mv=Math.abs(M.mid-past.m)/M.mid*1e4;M.moveBps=M.moveBps?M.moveBps*0.95+mv*0.05:mv;
+  }
+  const rt=2*S.taker*100,sb=M.ready?M.spread/M.mid*1e4:0,eg=$('#edge');
+  eg.textContent=M.moveBps.toFixed(1)+' vs '+rt.toFixed(0)+' bps';eg.className='big '+(M.moveBps>rt?'pos':'neg');
+  $('#edged').textContent='Typical 5-second move vs taker round-trip cost. Spread now '+sb.toFixed(2)+' bps.';
+  const sc=M.ready?score():0;bar('#bObi',M.obi);bar('#bFlow',M.fl||0);bar('#bSc',sc);
+  $('#vObi').textContent=M.obi.toFixed(2);$('#vFlow').textContent=(M.fl||0).toFixed(2);$('#vSc').textContent=sc.toFixed(2);
+  $('#t1').style.left=(50+S.of.thr*50)+'%';$('#t2').style.left=(50-S.of.thr*50)+'%';$('#t2').style.display=S.allowShort?'block':'none';
+  const g=ARB.gap;$('#vArb').textContent=g?(g.e/M.mid*1e4).toFixed(2)+' bps ('+g.buy+' → '+g.sell+')':'waiting for Coinbase';
+  $('#arbStat').textContent='Positive gaps seen: '+ARB.seen+' · big enough after fees: '+ARB.afterFee+(ARB.best>-1e8?' · best gap '+ARB.best.toFixed(2)+' bps':'');
+  $('#sMm').textContent=S.mm.on?(Q.bid||Q.ask?'quoting':'waiting'):'off';
+  $('#sOf').textContent=S.of.on?(OF.dir>0?'long':OF.dir<0?'short':'watching'):'off';
+  $('#sArb').textContent=S.arb.on?'hunting':'off';
+  ladder();chart();logT();
+  if(now-saveT>2000){saveT=now;save()}
+}
+function ladder(){
+  if(!M.ready){$('#ladder').innerHTML='<div class="mute">'+(S.feed==='live'?'Connecting to Kraken…':'Starting simulator…')+'</div>';return}
+  const a=M.askArr.slice(0,8),b=M.bidArr.slice(0,8),mx=Math.max(...a.map(x=>x[1]),...b.map(x=>x[1]));
+  const you=(k,p)=>Q[k]&&Math.abs(Q[k].px-p)<1e-9?'◀ you':'';
+  const row=(c,x,k)=>'<div class="row '+c+'"><i style="width:'+(x[1]/mx*100).toFixed(1)+'%"></i><span class="p">'+fp(x[0])+'</span><span>'+x[1].toFixed(4)+'</span><span class="you">'+you(k,x[0])+'</span></div>';
+  const extra=(k,arr)=>Q[k]&&!arr.some(x=>Math.abs(x[0]-Q[k].px)<1e-9)?'<div class="row '+(k==='bid'?'b':'a')+'"><span class="p">'+fp(Q[k].px)+'</span><span>'+Q[k].left.toFixed(4)+'</span><span class="you">◀ you</span></div>':'';
+  $('#ladder').innerHTML=extra('ask',a)+a.slice().reverse().map(x=>row('a',x,'ask')).join('')+'<div class="mid">'+fp(M.mid)+' · spread '+fp(M.spread)+'</div>'+b.map(x=>row('b',x,'bid')).join('')+extra('bid',b);
+}
+const cv=$('#ch'),tmp=document.createElement('span');tmp.style.display='none';document.body.appendChild(tmp);
+function col(v){tmp.style.color='var('+v+')';return getComputedStyle(tmp).color}
+function chart(){
+  const w=cv.clientWidth,h=cv.clientHeight,dp=devicePixelRatio||1;if(!w)return;
+  if(cv.width!==w*dp){cv.width=w*dp;cv.height=h*dp}
+  const c=cv.getContext('2d');c.setTransform(dp,0,0,dp,0,0);c.clearRect(0,0,w,h);
+  const H=M.hist;if(H.length<2)return;const cs={getPropertyValue:col};
+  const t0=Date.now()-120000;let lo=Infinity,hi=-Infinity;for(const p of H){lo=Math.min(lo,p.m);hi=Math.max(hi,p.m)}
+  const pad=(hi-lo)*0.1||M.mid*0.0002;lo-=pad;hi+=pad;
+  const X=t=>(t-t0)/120000*(w-60),Y=v=>h-8-(v-lo)/(hi-lo)*(h-16);
+  c.strokeStyle=cs.getPropertyValue('--line');c.fillStyle=cs.getPropertyValue('--mute');c.font='12px Inter,sans-serif';
+  for(let i=0;i<=2;i++){const v=lo+(hi-lo)*i/2,y=Y(v);c.beginPath();c.moveTo(0,y);c.lineTo(w-60,y);c.stroke();c.fillText(fp(v),w-56,y+4)}
+  c.strokeStyle=cs.getPropertyValue('--acc');c.lineWidth=2;c.beginPath();H.forEach((p,i)=>i?c.lineTo(X(p.t),Y(p.m)):c.moveTo(X(p.t),Y(p.m)));c.stroke();
+  for(const f of M.fillsDraw||[]){if(f.t<t0||!f.px)continue;c.fillStyle=cs.getPropertyValue(f.side==='buy'?'--bid':'--ask');c.beginPath();c.arc(X(f.t),Y(f.px),4,0,7);c.fill()}
+}
+let logN=-1,logTop=0;
+function logT(){
+  if(A.log.length===logN&&(A.log[0]||{}).t===logTop)return;logN=A.log.length;logTop=(A.log[0]||{}).t;
+  $('#log').innerHTML=A.log.slice(0,40).map(l=>'<tr><td>'+new Date(l.t).toLocaleTimeString()+'</td><td>'+l.tag+'</td><td>'+l.side+'</td><td>'+(l.px?fp(l.px):'–')+'</td><td>'+f$(l.usd)+'</td><td>'+f$(l.fee)+'</td><td class="'+(l.pnl>0?'pos':l.pnl<0?'neg':'')+'">'+(l.pnl==null?'':f$(l.pnl,1))+'</td></tr>').join('')||'<tr><td colspan="7" class="mute">No trades yet. Switch on a strategy and tap Start engine.</td></tr>';
+}
+startFeeds();setInterval(render,250);render();
+}
+</script>
+</body></html>

@@ -1,0 +1,7 @@
+<resources>
+    <style name="Tick" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#0d1416</item>
+        <item name="android:navigationBarColor">#0d1416</item>
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>
