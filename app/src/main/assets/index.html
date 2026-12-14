@@ -1126,8 +1126,11 @@ const qOn=k=>S.q.on&&(!k||S.q[k]);
 // one shared HTTP helper: the Android app fetches natively (no browser restrictions); otherwise use fetch
 const HTTP={n:0,cb:{}};
 window.tsHttp=(id,code,body)=>{const f=HTTP.cb[id];delete HTTP.cb[id];if(f)f(code,body)};
+// Lab bots run in their own frames; the phone answers the main frame, so pass each answer on to the bot that asked
+if(!BOT){const own=window.tsHttp;window.tsHttp=(id,code,body)=>{const m=/^b(\w+):/.exec(String(id));if(m){const f=document.querySelector('iframe[data-k="'+m[1]+'"]');if(f&&f.contentWindow)f.contentWindow.postMessage({tsFwd:'tsHttp',a:[id,code,body]},'*');return}own(id,code,body)}}
+else addEventListener('message',e=>{const d=e.data;if(d&&d.tsFwd==='tsHttp')window.tsHttp(...d.a)});
 function http(url){if(window.__httpMock)return window.__httpMock(url);
-  if(false&&window.Android&&window.Android.httpGet)return new Promise((res,rej)=>{const id='h'+(++HTTP.n);HTTP.cb[id]=(c,b)=>c>=200&&c<300?res(b):rej(new Error('HTTP '+c));setTimeout(()=>{if(HTTP.cb[id]){delete HTTP.cb[id];rej(new Error('timeout'))}},20000);window.Android.httpGet(url,id)});
+  if(false&&window.Android&&window.Android.httpGet)return new Promise((res,rej)=>{const id=(BOT?'b'+BOT+':':'')+'h'+(++HTTP.n);HTTP.cb[id]=(c,b)=>c>=200&&c<300?res(b):rej(new Error('HTTP '+c));setTimeout(()=>{if(HTTP.cb[id]){delete HTTP.cb[id];rej(new Error('timeout'))}},20000);window.Android.httpGet(url,id)});
   return fetch(url).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()})}
 /* ---------- Polymarket history (fixed) + calibration study across finished markets ---------- */
 const PM_DATA='https://data-api.polymarket.com/v2/prices-history',PM_GAMMA='https://gamma-api.polymarket.com/markets';
