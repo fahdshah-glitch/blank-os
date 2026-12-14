@@ -352,6 +352,11 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
     <div class="f"><label>Switch after this many losing round trips in a row<input type="number" data-k="coinStreak" min="1" step="1"></label></div>
     <div class="row" style="margin-top:8px"><div><div class="t">Allow short selling</div><div class="d">Bet on prices falling. Needs a margin account in real trading.</div></div><input type="checkbox" class="sw" data-k="allowShort"></div>
   </div>
+  <div class="card" id="bgCard" style="display:none">
+    <h2 style="margin-bottom:6px">Run in the background</h2>
+    <div class="mute" style="font-size:13.5px">The engine keeps trading after you close the app, and stops only when you tap Pause or Kill, or a safety limit or your daily goal stops it. A notification shows while it runs.</div>
+    <div class="row" style="margin-top:8px"><div><div class="t">Battery saving exemption</div><div class="d" id="batSt">Checking…</div></div><button class="mini" id="batBtn">Allow</button></div>
+  </div>
   <div class="card">
     <h2 style="margin-bottom:6px">Appearance</h2>
     <div class="seg" id="themeSeg"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
@@ -382,7 +387,7 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
     <ol class="steps">
       <li><div><b>Check the connection</b><span>The chip at the top should say Live with a green dot. That means real prices are flowing in from Kraken. Red means no connection, so check your internet.</span></div></li>
       <li><div><b>Pick the Learner style</b><span>Open the Strategies tab and tap Learner. It turns on the patient, fee-aware Market maker with $100 orders and a small $50 daily loss limit. Leave the other styles for later.</span></div></li>
-      <li><div><b>Press Start engine</b><span>Go back to Home and tap Start engine. The status line turns green and says how many strategies are trading. On a phone, a notification appears and the bot keeps going with the screen off.</span></div></li>
+      <li><div><b>Press Start engine</b><span>Go back to Home and tap Start engine. The status line turns green and says how many strategies are trading. On a phone, a notification appears and the bot keeps going with the screen off, even after you close the app. In Settings, tap Allow under Run in the background so Android doesn't put it to sleep.</span></div></li>
       <li><div><b>Watch it trade</b><span>Dots appear on the price chart each time the bot trades. The Trades tab lists every buy and sell with its fee and profit or loss.</span></div></li>
       <li><div><b>Follow the Coach</b><span>The Coach card on Home reads your results and tells you, in plain words, what's working, what's losing and when you're ready for the next style. Check it every day.</span></div></li>
       <li><div><b>Move up slowly</b><span>Stay on Learner until you've had a few green days in Trades → Your progress. Then try Balanced. Active is for later. Pro HFT demo exists to show why fast trading loses at normal fees.</span></div></li>
@@ -761,7 +766,12 @@ function startSim(g){
 }
 
 /* ---------- controls ---------- */
-const bg=v=>{if(BOT)return;try{window.Android&&window.Android.bg(v)}catch(e){}};
+const bg=v=>{UI.wasRunning=!!v;save()};// remember so the engine resumes by itself if Android restarts the app
+let lastBg=null,statT=0;const T0=performance.now();
+function syncBg(){if(BOT||!window.Android)return;const now=performance.now();if(now-T0<6000)return;
+  const others=Object.values(LAB).filter(x=>x.running).length,any=running||others>0;
+  if(any!==lastBg){lastBg=any;try{window.Android.bg(any)}catch(e){}}
+  if(any&&now-statT>15000){statT=now;const d=equity()-A.dayStart;try{window.Android.status('Balance '+f$(equity())+' · today '+f$(d,1)+(others?' · '+(others+(running?1:0))+' bots':'')+' · '+S.pair.replace('/USD',''))}catch(e){}}}
 let wl=null;
 // pick the market most likely to suit the strategy: liquid, and swinging the most today
 function pickNext(from){
@@ -845,6 +855,7 @@ function confirmReset(){openSheet('<h3>Reset paper money?</h3><p></p><div class=
   $('#sheetBody p').textContent='Your balance goes back to '+f$(S.start)+' and all trades, strategy results and daily progress are cleared. Your style and settings stay the same.';
   $('#rNo').onclick=closeSheet;$('#rYes').onclick=()=>{running=false;cancelQuotes();bg(false);OF.dir=0;OF.pending=false;MMs.stopping=false;A=freshAcct();ARB.seen=ARB.afterFee=0;ARB.best=-1e9;M.fillsDraw=[];M.eg=M.en=0;halted='';$('#banner').style.display='none';logN=-1;save();closeSheet();tab('home')}}
 $('#resetTop').onclick=confirmReset;
+if(window.Android&&!BOT){$('#bgCard').style.display='';$('#batBtn').onclick=()=>{try{window.Android.askBattery()}catch(e){}}}
 $('#vMove').onclick=()=>{const d=equity()-A.dayStart;const v=toVault(d,'Moved by you');openSheet('<h3></h3><p></p><div class="sb"><span></span><button class="pr" id="sOk">OK</button></div>');
   $('#sheetBody h3').textContent=v?'Moved to Vault':'Nothing to move yet';$('#sheetBody p').textContent=v?f$(v)+' of today\'s profit is now safe in your Vault.':A.pos?'The bot is holding coins right now. Profit can move once they are sold.':'Today isn\'t in profit yet.';$('#sOk').onclick=closeSheet};
 syncInputs();renderProfs();
@@ -1001,6 +1012,8 @@ function render(){
     $('#arbStat').textContent='Gaps seen this session: '+ARB.seen+' · big enough after fees: '+ARB.afterFee+(ARB.best>-1e8?' · biggest '+ARB.best.toFixed(2)+' bps':'');
   }
   if(UI.tab==='lab')renderLab();
+  syncBg();
+  if(UI.tab==='set'&&window.Android&&!BOT){let ok=false;try{ok=window.Android.batteryOk()}catch(e){}const el=$('#batSt');if(el){el.textContent=ok?'✓ Allowed: Android will not put TickStorm to sleep.':'Not allowed yet: Android may stop the bot after a while in the background.';el.className='d '+(ok?'pos':'neg');$('#batBtn').style.display=ok?'none':''}}
   if(UI.tab==='trades'){const net=equity()-S.start;const tn=$('#tNet');tn.textContent=f$(net,1);tone(tn,net);$('#tFees').textContent=f$(A.fees);$('#tFills').textContent=A.fills;logT();
     $('#byStrat').innerHTML='<div class="bs mute" style="font-size:12px"><span>Strategy</span><span class="c">Trips</span><b style="font-weight:500">After fees</b></div>'+['mm','of','arb','pr'].map(k=>{const z=A.st[k];return '<div class="bs"><span>'+SNAME[k]+(S[k].on?'':' <span class="mute">(off)</span>')+'</span><span class="c">'+z.n+'</span><b class="'+(z.net>0.005?'pos':z.net<-0.005?'neg':'')+'">'+f$(z.net,1)+'</b></div>'}).join('')+(A.pos?'<div class="mute" style="font-size:12px;margin-top:6px">Open position not counted yet: '+f$(A.pos*(M.mid||A.avg))+' of coin.</div>':'');
     $('#byCoin').innerHTML='<div class="bs mute" style="font-size:12px"><span>Coin</span><span class="c">Trips</span><b style="font-weight:500">After fees</b></div>'+[...new Set([S.pair,...Object.keys(A.coin),...A.bench])].map(p=>{const c=A.coin[p]||{net:0,n:0};const st=p===S.pair?' <span class="pos">● trading</span>':A.bench.includes(p)?' <span class="neg">benched today</span>':'';return '<div class="bs"><span>'+p.split('/')[0]+st+'</span><span class="c">'+c.n+'</span><b class="'+(c.net>0.005?'pos':c.net<-0.005?'neg':'')+'">'+f$(c.net,1)+'</b></div>'}).join('');
@@ -1028,6 +1041,7 @@ function coach(){
   for(const k of['mm','of','arb','pr']){const z=st[k];if(z.n<5||S.profile==='pro')continue;
     if(z.net<0)add('bad',SNAME[k]+' is losing',f$(z.net)+' over '+z.n+' round trips. '+(k==='mm'?(S.mm.smart?'Raise its profit target, or try BTC → ETH or SOL in Settings, which swing more.':'Turn on Fee-aware pricing: tight quotes cannot beat your fees.'):k==='of'?(S.of.auto?'Raise Signal strength needed, or turn it off on quiet days.':'Turn on "Only trade when Edge check is green".'):k==='pr'?'Raise the stretch needed to enter (z-score), so it only trades bigger gaps.':'Raise Min profit after fees.'));
     else add('good',SNAME[k]+' is working','Up '+f$(z.net)+' over '+z.n+' round trips. Leave it be. Only raise its order size after a few green days in a row.')}
+  if(running&&window.Android&&!BOT){let ok=true;try{ok=window.Android.batteryOk()}catch(e){}if(!ok)add('bad','Let it run in the background','Go to Settings → Run in the background and tap Allow. Otherwise Android may put the bot to sleep after you close the app.')}
   if(S.start<50)add('','Small balance','With '+f$(S.start)+', each order is a few dollars, so profits are cents. Fees are a percentage, so the lesson is the same as with big money. Exchanges also have minimum order sizes, for example about $2–5 for Bitcoin on Kraken.');
   if(A.fills>=10&&A.fees>Math.abs(equity()-S.start))add('','Fees are your biggest cost','You have paid '+f$(A.fees)+' in fees, more than your overall result. Patient styles trade less and keep more.');
   if((M.en||0)>200){const g=M.eg/M.en;
@@ -1082,6 +1096,8 @@ function logT(){
 let resizeT;addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(render,100)});
 marketsUI();connectMarkets();setInterval(marketsUI,30000);startFeeds();tab(UI.tab||'home');applyTheme();setInterval(render,250);
 if(!UI.toured&&!BOT)setTimeout(()=>tour(0),400);
+if(UI.wasRunning&&activeN())setTimeout(()=>{if(!running&&!halted){$('#go').click()}},3500);// resume after a restart
+window.tsVisible=()=>{try{applyTheme()}catch(e){}};
 }
 </script>
 </body></html>
