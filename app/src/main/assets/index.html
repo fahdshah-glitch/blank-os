@@ -636,6 +636,7 @@ function hmmFlip(h,steps){let p=h.p.slice();const k0=p.indexOf(Math.max(...p));f
 <script>
 {
 const $=s=>document.querySelector(s);
+const BOOK_DEPTH=25; // keep the best 25 price levels on each side
 const PAIRS={'Practice YES':{tick:0.001,base:0.5,practice:true,cls:'prediction'}};
 const T={};
 try{const c=JSON.parse(localStorage.getItem('polystorm.markets')||'null');if(c)for(const [k,v] of Object.entries(c))if(v.token)PAIRS[k]=v}catch(e){}
@@ -689,14 +690,14 @@ function rebuild(tb,ta){
     if(bT&&!aT){M.asks.delete(ap);M.askArr.shift()}else{M.bids.delete(bp);M.bidArr.shift()}}
   if(n){const t=performance.now();M.cross=(M.cross||[]).filter(x=>t-x<10000);M.cross.push(t);if(M.cross.length>=3&&M.resync){M.cross=[];M.resync()}}
   // Polymarket only keeps the client correct up to the subscribed depth: drop anything deeper
-  for(const x of M.bidArr.splice(DEPTH))M.bids.delete(x[0]);for(const x of M.askArr.splice(DEPTH))M.asks.delete(x[0]);
+  for(const x of M.bidArr.splice(BOOK_DEPTH))M.bids.delete(x[0]);for(const x of M.askArr.splice(BOOK_DEPTH))M.asks.delete(x[0]);
   if(!M.bidArr.length||!M.askArr.length){M.ready=false;return}
   const[bp,bq]=M.bidArr[0],[ap,aq]=M.askArr[0];
   M.mid=(bp+ap)/2;M.spread=ap-bp;M.micro=(bp*aq+ap*bq)/(bq+aq);
   let sb=0,sa=0;for(let i=0;i<5;i++){if(M.bidArr[i])sb+=M.bidArr[i][1];if(M.askArr[i])sa+=M.askArr[i][1]}
   M.obi=(sb-sa)/(sb+sa||1);M.ready=true;
   // safety: never trade on a book that looks broken (crossed or absurdly wide)
-  M.sane=M.spread>0&&M.spread/M.mid<0.05;
+  M.sane=M.spread>0&&M.spread<=0.10; // prediction markets: a 1-10¢ spread is normal
   if(M.sane){const t=performance.now();if(!M.anchor){M.anchor=M.mid;M.anT=t}else{const a=1-Math.exp(-(t-M.anT)/300000);M.anchor+=(M.mid-M.anchor)*a;M.anT=t}}
 }
 function decayFlow(now){const dt=now-M.flowT;if(dt>0){const f=Math.exp(-dt/2000);M.flow*=f;M.flowAbs*=f;M.flowT=now}}
@@ -873,17 +874,17 @@ function arbTick(now){
 /* ---------- feeds ---------- */
 let gen=0,simT=null;const sockets=[];const FS={kr:'',cb:''};
 function stopFeeds(){gen++;for(const w of sockets.splice(0))try{w.close()}catch(e){};clearInterval(simT);simT=null;M.bids.clear();M.asks.clear();M.bidArr=[];M.askArr=[];M.ready=false;M.cb={};M.hist=[];M.fillsDraw=[];M.flow=0;M.flowAbs=0;M.flowRef=0;M.lat=null;M.anchor=0;M.simRef=0;Object.assign(PR,{dir:0,pending:false,n:0,z:0,sd:0});FS.kr=FS.cb=''}
-function startFeeds(){stopFeeds();const g=gen;M.lastBookT=0;M.cbT=0;M.krStartT=performance.now();M.stale=false;M.resync=null;M.cbResync=null;setTimeout(()=>{if(g===gen)qBootstrap()},50);if(S.feed==='sim')return startSim(g);if(PAIRS[S.pair]?.token)connectPoly(g);else FS.kr='err'}
+function startFeeds(){stopFeeds();const g=gen;M.lastMsgT=0;M.lastBookT=0;M.cbT=0;M.krStartT=performance.now();M.stale=false;M.resync=null;M.cbResync=null;setTimeout(()=>{if(g===gen)qBootstrap()},50);if(S.feed==='sim')return startSim(g);if(PAIRS[S.pair]?.token)connectPoly(g);else FS.kr='err'}
 async function connectMarkets(){try{const rows=JSON.parse(await http('https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=100&order=volume24hr&ascending=false'));let count=0;for(const m of rows){if(m.closed||m.acceptingOrders===false||m.enableOrderBook===false)continue;const arr=x=>Array.isArray(x)?x:JSON.parse(x||'[]');let ids,outs,prices;try{ids=arr(m.clobTokenIds);outs=arr(m.outcomes);prices=arr(m.outcomePrices)}catch(e){continue}for(let i=0;i<ids.length;i++){const token=String(ids[i]);if(!/^\d+$/.test(token))continue;const k=String(m.question||m.id).replace(/[<>]/g,'')+' · '+String(outs[i]||i).replace(/[<>]/g,'')+' ['+token.slice(-8)+']';PAIRS[k]={token,tick:+m.orderPriceMinTickSize||0.01,base:+prices[i]||0.5,cls:'prediction',end:m.endDate||'',min:+m.orderMinSize||5};T[k]={last:+prices[i]||0.5,volUsd:+m.volume24hr||0,range:Math.abs(+m.oneDayPriceChange||0)*10000,ts:Date.now()};count++}}if(!count)throw Error('No active markets');localStorage.setItem('polystorm.markets',JSON.stringify(PAIRS));if(S.feed==='live'&&!PAIRS[S.pair]?.token){S.pair=Object.keys(PAIRS).find(k=>PAIRS[k].token);save();startFeeds()}marketsUI();syncInputs()}catch(e){$('#mkCount').textContent='Market list unavailable: '+e.message}setTimeout(connectMarkets,60000)}
 function marketsUI(){const sel=document.querySelector('[data-k="pair"]');if(!sel)return;const keys=Object.keys(PAIRS).filter(k=>PAIRS[k].token||S.feed==='sim'||k===S.pair);for(const e of [sel,$('#nbPair')]){if(!e||document.activeElement===e)continue;const old=e===sel?S.pair:e.value;e.replaceChildren();for(const k of keys){const o=document.createElement('option');o.value=k;o.textContent=k;e.appendChild(o)}if(keys.includes(old))e.value=old}$('#mkCount').textContent=Object.values(PAIRS).filter(p=>p.token).length+' Polymarket outcomes available'}
 function connectPoly(g){const p=PAIRS[S.pair];if(!p?.token||g!==gen)return;let ws;try{ws=new WebSocket('wss://ws-subscriptions-clob.polymarket.com/ws/market')}catch(e){FS.kr='err';return} sockets.push(ws);let ping,dead=false,snapshot=false;const drop=()=>{if(dead)return;dead=true;clearInterval(ping);try{ws.close()}catch(e){}if(g!==gen)return;FS.kr='err';M.ready=false;M.bids.clear();M.asks.clear();cancelQuotes();setTimeout(()=>{if(g===gen)connectPoly(g)},1500)};M.resync=drop;ws.onopen=()=>{if(g!==gen)return drop();ws.send(JSON.stringify({assets_ids:[p.token],type:'market',custom_feature_enabled:true}));FS.kr='on';ping=setInterval(()=>{if(g!==gen)return drop();if(ws.readyState===1)ws.send('PING')},10000)};ws.onclose=drop;ws.onerror=drop;
 const lv=(a)=> (a||[]).map(x=>({price:x.price,qty:x.size})).filter(x=>+x.price>0&&+x.price<1&&+x.qty>=0);
-ws.onmessage=e=>{if(g!==gen)return;let data;try{data=JSON.parse(e.data)}catch(x){return}for(const m of Array.isArray(data)?data:[data]){if(m.event_type==='book'&&m.asset_id===p.token){M.bids.clear();M.asks.clear();applyLv(M.bids,lv(m.bids));applyLv(M.asks,lv(m.asks));snapshot=true;M.lat=Math.max(0,Date.now()-Number(m.timestamp||Date.now()));onBook()}else if(m.event_type==='price_change'&&snapshot){const tb=new Set(),ta=new Set();let changed=false;for(const x of m.price_changes||[]){if(x.asset_id!==p.token)continue;const a=lv([x]);if(a.length){applyLv(x.side==='BUY'?M.bids:M.asks,a,x.side==='BUY'?tb:ta);changed=true}}if(changed)onBook(tb,ta)}else if(m.asset_id===p.token&&m.event_type==='last_trade_price'){onTrade({side:String(m.side).toLowerCase(),price:+m.price,qty:+m.size})}else if(m.asset_id===p.token&&m.event_type==='tick_size_change'){p.tick=+m.new_tick_size||p.tick;cancelQuotes()}else if(m.event_type==='market_resolved'){if((m.assets_ids||[]).includes(p.token)){halt('Market resolved; paper settlement not supported.');drop()}}}}}
+ws.onmessage=e=>{if(g!==gen)return;M.lastMsgT=performance.now();let data;try{data=JSON.parse(e.data)}catch(x){return}for(const m of Array.isArray(data)?data:[data]){if(m.event_type==='book'&&m.asset_id===p.token){M.bids.clear();M.asks.clear();applyLv(M.bids,lv(m.bids));applyLv(M.asks,lv(m.asks));snapshot=true;M.lat=Math.max(0,Date.now()-Number(m.timestamp||Date.now()));onBook()}else if(m.event_type==='price_change'&&snapshot){const tb=new Set(),ta=new Set();let changed=false;for(const x of m.price_changes||[]){if(x.asset_id!==p.token)continue;const a=lv([x]);if(a.length){applyLv(x.side==='BUY'?M.bids:M.asks,a,x.side==='BUY'?tb:ta);changed=true}}if(changed)onBook(tb,ta)}else if(m.asset_id===p.token&&m.event_type==='last_trade_price'){onTrade({side:String(m.side).toLowerCase(),price:+m.price,qty:+m.size})}else if(m.asset_id===p.token&&m.event_type==='tick_size_change'){p.tick=+m.new_tick_size||p.tick;cancelQuotes()}else if(m.event_type==='market_resolved'){if((m.assets_ids||[]).includes(p.token)){halt('Market resolved; paper settlement not supported.');drop()}}}}}
 
 function watchdog(){if(S.feed!=='live')return;const now=performance.now();
-  if(M.lastBookT||M.krStartT){const age=now-(M.lastBookT||M.krStartT);
-    if(age>10000){if(!M.stale){M.stale=true;M.drops=(M.drops||0)+1;cancelQuotes()}
-      if(!M.lastResync||now-M.lastResync>12000){M.lastResync=now;M.resync&&M.resync()}}}
+  if(M.lastMsgT||M.krStartT){const age=now-(M.lastMsgT||M.krStartT); // PING every 10s gets a PONG, so 35s of silence means the link is dead
+    if(age>35000){if(!M.stale){M.stale=true;M.drops=(M.drops||0)+1;cancelQuotes()}
+      if(!M.lastResync||now-M.lastResync>35000){M.lastResync=now;M.resync&&M.resync()}}}
   if(M.cbT&&now-M.cbT>20000&&(!M.lastCbResync||now-M.lastCbResync>20000)){M.lastCbResync=now;M.cbResync&&M.cbResync()}}
 addEventListener('online',()=>{if(S.feed==='live'){M.lastResync=performance.now();M.resync&&M.resync();M.cbResync&&M.cbResync()}});
 function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
@@ -1149,8 +1150,12 @@ async function calibStudy(){if(calibBusy)return;calibBusy=true;const msg=$('#cbM
     let info=null;try{info=JSON.parse(await http(PM_GAMMA+'?clob_token_ids='+p.token))[0]}catch(e){}
     const smt=info&&info.sportsMarketType,key=($('#cbKey').value||'').trim().toLowerCase(),hrs=+$('#cbWhen').value,want=+$('#cbN').value;
     const found=[];
-    for(let off=0;off<5000&&found.length<want;off+=500){prog(0.05+0.15*found.length/want,'Finding finished markets like this one… '+found.length+' found');
-      const rows=JSON.parse(await http(PM_GAMMA+'?closed=true&limit=500&offset='+off+'&order=endDate&ascending=false&volume_num_min=2000'+(smt?'&sports_market_types='+encodeURIComponent(smt):'')));
+    for(let off=0;off<25000&&found.length<want;off+=500){prog(0.05+0.15*found.length/want,'Finding finished markets like this one… '+found.length+' found');
+      let rows=null;const tries=[(smt?'&sports_market_types='+encodeURIComponent(smt):'')+'&order=endDate&ascending=false&volume_num_min=2000',
+        '&order=endDate&ascending=false&volume_num_min=2000','&volume_num_min=2000',''];
+      for(const extra of tries){try{rows=JSON.parse(await http(PM_GAMMA+'?closed=true&limit=100&offset='+Math.floor(off/5)+extra));break}catch(e){if(!/HTTP 4/.test(String(e.message)))throw e}}
+      if(rows===null)throw new Error('Polymarket refused the market search.');
+      rows=rows.filter(m=>(+m.volumeNum||0)>=2000);
       if(!Array.isArray(rows)||!rows.length)break;
       for(const m of rows){if(found.length>=want)break;const q=String(m.question||'');if(key&&!q.toLowerCase().includes(key))continue;
         let ids,pr;try{ids=pmArr(m.clobTokenIds);pr=pmArr(m.outcomePrices).map(Number)}catch(e){continue}
@@ -1298,7 +1303,7 @@ function render(){
   qTick();if(running&&qOn())qMC(false);
   const ok=M.ready&&FS.kr==='on';$('#dKr').className='dot'+(ok?' on':FS.kr==='err'?' err':'');
   if(M.stale&&S.feed==='live'){$('#dKr').className='dot err';$('#feedTxt').textContent='Reconnecting…'}else
-  $('#feedTxt').textContent=S.feed==='sim'?'Practice market':ok?'Live · '+Math.max(0,Math.round(M.lat||0))+' ms':FS.kr==='err'?'Offline, retrying':'Connecting';
+  $('#feedTxt').textContent=S.feed==='sim'?'Practice market':ok?'Live · '+Math.max(0,Math.round(M.lat||0))+' ms':FS.kr==='err'?'Offline, retrying':FS.kr==='on'&&M.krStartT&&performance.now()-M.krStartT>20000?'No order book':'Connecting';
   const n=activeN(),go=$('#go'),co=$('#coach'),pl=n>1?'strategies':'strategy';
   go.textContent=running?'Pause engine':'Start engine';go.classList.toggle('stop',running);
   co.className='coach'+(running?' run':halted?' halt':'');
@@ -1381,7 +1386,8 @@ function coach(){
   [...document.querySelectorAll('#tips .tip')].forEach((el,i)=>{el.querySelector('b').textContent=t[i][1];el.querySelector('span').textContent=t[i][2]});
 }
 function book(){
-  if(!M.ready){$('#book').innerHTML='<div class="mute">'+(S.feed==='live'?'Connecting to Polymarket…':'Starting practice market…')+'</div>';$('#spr').textContent='';return}
+  if(!M.ready){const pp=PAIRS[S.pair]||{},ended=pp.end&&Date.parse(pp.end)<Date.now(),quiet=S.feed==='live'&&FS.kr==='on'&&M.krStartT&&performance.now()-M.krStartT>20000;
+    $('#book').innerHTML='<div class="mute">'+(S.feed!=='live'?'Starting practice market…':ended?'This market has ended, so there is no order book. Pick another market in Settings → Market.':quiet?'Connected, but Polymarket isn\'t sending an order book for this outcome. Trading may be paused (live games often pause it) or the market is closing. Pick another market in Settings → Market.':'Connecting to Polymarket…')+'</div>';$('#spr').textContent='';return}
   const a=M.askArr.slice(0,8),b=M.bidArr.slice(0,8),mx=Math.max(...a.map(x=>x[1]),...b.map(x=>x[1]));
   const me=(k,p)=>Q[k]&&Math.abs(Q[k].px-p)<1e-9?' me':'';
   const lv=(x,k)=>'<div class="lv'+me(k,x[0])+'"><i style="width:'+(x[1]/mx*100).toFixed(1)+'%"></i><span class="p">'+fp(x[0])+'</span><span>'+x[1].toFixed(4)+'</span></div>';
