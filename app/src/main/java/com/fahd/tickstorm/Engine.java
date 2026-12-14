@@ -30,7 +30,7 @@ public final class Engine {
     static MutableContextWrapper ctx;
     static Activity activity;
     static volatile boolean running;
-    static volatile String status = "Paper trading on live market data";
+    static volatile String status = "Paper trading on live Polymarket data";
 
     static WebView get(Context c) {
         if (web == null) {
@@ -84,7 +84,8 @@ public final class Engine {
 
         /** Download public market data natively (no browser CORS limits); answers via window.tsHttp(id, code, body). */
         @JavascriptInterface public void httpGet(String url, String id) {
-            if (url == null || !(url.startsWith("https://api.kraken.com/") || url.startsWith("https://api.exchange.coinbase.com/"))) return;
+            if (url == null || !(url.startsWith("https://api.kraken.com/") || url.startsWith("https://api.exchange.coinbase.com/")
+                || url.startsWith("https://gamma-api.polymarket.com/") || url.startsWith("https://data-api.polymarket.com/") || url.startsWith("https://clob.polymarket.com/"))) return;
             new Thread(() -> {
                 int code = 0; String body = "";
                 try {

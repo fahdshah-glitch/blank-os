@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>TickStorm HFT</title>
+<title>PolyStorm HFT</title>
 <meta name="theme-color" content="#0b1117">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -28,7 +28,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .ib svg{width:18px;height:18px}
 </style>
 <header class="bar"><div>
-  <span class="logo"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="9" fill="var(--card2)"/><path d="M7 24h6l3.5-11 4.5 16 3.2-10.5L27 24h6" fill="none" stroke="#36c9c0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>TickStorm</span>
+  <span class="logo"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="9" fill="var(--card2)"/><path d="M7 24h6l3.5-11 4.5 16 3.2-10.5L27 24h6" fill="none" stroke="#36c9c0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>PolyStorm</span>
   <span class="sp"></span>
   <span class="chip" id="feedChip"><span class="dot" id="dKr"></span><span id="feedTxt">Connecting</span></span>
   <button class="ib" id="helpBtn" aria-label="How to use"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.3-2.5 3.8"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg></button>
@@ -138,7 +138,7 @@ canvas{width:100%;height:170px;display:block}
   </div>
 
   <div class="card">
-    <div class="ch"><h2 id="chT">BTC/USD</h2><span class="lbl"><span id="midTxt">–</span><button class="q" data-h="chart">?</button></span></div>
+    <div class="ch"><h2 id="chT">Polymarket</h2><span class="lbl"><span id="midTxt">–</span><button class="q" data-h="chart">?</button></span></div>
     <canvas id="ch"></canvas>
     <div class="mute" style="font-size:12px;margin-top:6px">Last 2 minutes · dots are your paper trades · dashed lines are your waiting orders</div>
   </div>
@@ -161,12 +161,12 @@ canvas{width:100%;height:170px;display:block}
       <div class="gg"><div class="top"><span class="lbl">Buyer vs seller flow <button class="q" data-h="flow">?</button></span><b id="vFlow">0.00</b></div><div class="meter"><b id="bFlow"></b></div></div>
       <div class="gg"><div class="top"><span class="lbl">Order-flow signal <button class="q" data-h="signal">?</button></span><b id="vSc">0.00</b></div><div class="meter"><b id="bSc"></b><u id="t1"></u><u id="t2"></u></div></div>
       <div class="gg"><div class="top"><span class="lbl">Pairs stretch <button class="q" data-h="pairs">?</button></span><b id="vPr">–</b></div><div class="meter"><b id="bPr"></b></div></div>
-      <div class="gg"><div class="top"><span class="lbl">Kraken vs Coinbase gap <button class="q" data-h="gap">?</button></span><b id="vArb">–</b></div></div>
+      <div class="gg"><div class="top"><span class="lbl">Cross-exchange gap (unavailable) <button class="q" data-h="gap">?</button></span><b id="vArb">–</b></div></div>
     </div>
   </div>
 
   <div class="card">
-    <div class="ch"><h2>Order book · Kraken</h2><button class="q" data-h="book">?</button></div>
+    <div class="ch"><h2>Order book · Polymarket</h2><button class="q" data-h="book">?</button></div>
     <div class="book" id="book"><div class="mute">Waiting for data…</div></div>
     <div class="spr" id="spr"></div>
   </div>
@@ -236,8 +236,8 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
     </div></details>
   </div>
   <div class="card st">
-    <div class="ch" style="margin:0"><h3>Cross-exchange arbitrage<span class="badge adv">Advanced</span></h3><input type="checkbox" class="sw" data-k="arb.on" aria-label="Arbitrage on"></div>
-    <p>Compares the same coin on Kraken and Coinbase. If one is cheaper than the other by more than both fees, it buys on the cheaper one and sells on the dearer one at the same moment.</p>
+    <div class="ch" style="margin:0"><h3>Cross-exchange arbitrage (unavailable)<span class="badge adv">Advanced</span></h3><input type="checkbox" class="sw" data-k="arb.on" aria-label="Arbitrage on"></div>
+    <p>Disabled: this edition only connects to Polymarket.</p>
     <div class="stt" id="sArb">Off</div>
     <div class="mute" style="font-size:12.5px;margin-top:4px" id="arbStat"></div>
     <details><summary>Advanced settings</summary><div class="f">
@@ -247,7 +247,7 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
   </div>
   <div class="card st">
     <div class="ch" style="margin:0"><h3>Pairs trading<span class="badge adv">Advanced</span></h3><input type="checkbox" class="sw" data-k="pr.on" aria-label="Pairs on"></div>
-    <p>Watches this market's price against Bitcoin (or Ethereum when you trade Bitcoin). When it gets unusually cheap compared with its normal ratio, it buys and sells once things snap back to normal. It only trades when the expected snap-back is bigger than the fees.</p>
+    <p>Disabled: the original reference-asset strategy is not applicable to outcome contracts. When it gets unusually cheap compared with its normal ratio, it buys and sells once things snap back to normal. It only trades when the expected snap-back is bigger than the fees.</p>
     <div class="stt" id="sPr">Off</div>
     <details><summary>Advanced settings</summary><div class="f">
       <label>Trade size (USD)<input type="number" data-k="pr.sizeUsd" min="1" step="1"></label>
@@ -326,6 +326,17 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
     <div class="mute" style="font-size:12.5px;margin-top:8px" id="stMsg"></div>
     <div class="meter" style="margin-top:6px;display:none" id="stBarW"><b id="stBar" style="left:0;width:0;background:var(--acc)"></b></div>
     <div id="stRep"></div>
+    <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
+      <b>Study similar finished markets</b>
+      <div class="mute" style="font-size:13px;margin-top:2px">The study that matters for prediction markets: take hundreds of finished markets like this one, check each price before the end against who actually won, and find price ranges the crowd got wrong.</div>
+      <div class="f"><label>Question contains<input id="cbKey" placeholder="e.g. win on" style="font-size:16px;min-height:46px;width:100%;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:var(--card2);color:var(--ink)"></label>
+        <label>Price taken<select id="cbWhen"><option value="24">1 day before the end</option><option value="6">6 hours before</option><option value="1">1 hour before</option></select></label>
+        <label>How many markets<select id="cbN"><option value="100">100 (quick)</option><option value="250" selected>250</option><option value="500">500 (slow)</option></select></label>
+        <label>&nbsp;<button class="go" id="cbGo" style="min-height:46px;font-size:15px">Study</button></label></div>
+      <div class="mute" style="font-size:12.5px;margin-top:8px" id="cbMsg"></div>
+      <div class="meter" style="margin-top:6px;display:none" id="cbBarW"><b id="cbBar" style="left:0;width:0;background:var(--acc)"></b></div>
+      <div id="cbRep"></div>
+    </div>
   </div>
   <div class="card" id="addCard">
     <h2 style="margin-bottom:6px">Add a bot</h2>
@@ -343,22 +354,22 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
 <section class="view" id="v-set">
   <div class="card">
     <h2 style="margin-bottom:6px">Market</h2>
-    <div class="mute" style="font-size:12.5px;margin-bottom:6px" id="mkCount">Loading Kraken's market list…</div>
+    <div class="mute" style="font-size:12.5px;margin-bottom:6px" id="mkCount">Loading Polymarket's market list…</div>
     <div class="f">
-      <label>Market<select data-k="pair"><option>BTC/USD</option><option>ETH/USD</option><option>SOL/USD</option><option>XRP/USD</option><option>DOGE/USD</option></select></label>
-      <label>Price data<select data-k="feed"><option value="live">Live (Kraken + Coinbase)</option><option value="sim">Practice market (fake prices)</option></select></label>
+      <label>Market<select data-k="pair"><option>Practice YES</option></select></label>
+      <label>Price data<select data-k="feed"><option value="live">Live (Polymarket)</option><option value="sim">Practice market (fake prices)</option></select></label>
     </div>
   </div>
   <div class="card">
     <div class="ch" style="margin-bottom:4px"><h2>Fees</h2><button class="q" data-h="fees">?</button></div>
     <div class="f">
-      <label style="grid-column:1/-1">Your Kraken fee level<select data-k="feeTier" id="feeTier"></select></label>
-      <label>Kraken maker %<input type="number" data-k="maker" step="0.01"></label>
-      <label>Kraken taker %<input type="number" data-k="taker" step="0.01"></label>
-      <label>Coinbase taker %<input type="number" data-k="cbTaker" step="0.01"></label>
+      <label style="grid-column:1/-1">Paper fee assumption<select data-k="feeTier" id="feeTier"></select></label>
+      <label>Paper maker %<input type="number" data-k="maker" step="0.01"></label>
+      <label>Paper taker %<input type="number" data-k="taker" step="0.01"></label>
+      <label>Unused fee %<input type="number" data-k="cbTaker" step="0.01"></label>
       <label>Order delay (ms)<input type="number" data-k="lat" min="0" step="10"></label>
     </div>
-    <div class="mute" style="font-size:12.5px;margin-top:8px">Forex pairs use Kraken's lower forex rate (0.20%). Kraken levels follow its Pro fee schedule. Your exact rate shows on the order preview in the Kraken or Coinbase app, so match these numbers to it.</div>
+    <div class="mute" style="font-size:12.5px;margin-top:8px">Fees are editable paper estimates, not verified Polymarket fees. Actual fees depend on market and price.</div>
   </div>
   <div class="card">
     <div class="ch" style="margin-bottom:4px"><h2>Safety limits</h2><button class="q" data-h="risk">?</button></div>
@@ -382,7 +393,7 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
     <div class="ch" style="margin-bottom:4px"><h2>Spread the risk</h2><button class="q" data-h="coinsw">?</button></div>
     <div class="row"><div><div class="t">Switch coin when one keeps losing</div><div class="d">Sells the losing coin, benches it for today and moves on to the next one.</div></div><input type="checkbox" class="sw" data-k="autoCoin"></div>
     <div class="f"><label>Switch after this many losing round trips in a row<input type="number" data-k="coinStreak" min="1" step="1"></label></div>
-    <div class="row" style="margin-top:8px"><div><div class="t">Allow short selling</div><div class="d">Bet on prices falling. Needs a margin account in real trading.</div></div><input type="checkbox" class="sw" data-k="allowShort"></div>
+    <div class="row" style="margin-top:8px"><div><div class="t">Short selling (unavailable)</div><div class="d">Bet on prices falling. Needs a margin account in real trading.</div></div><input type="checkbox" class="sw" data-k="allowShort"></div>
   </div>
   <div class="card">
     <div class="ch" style="margin-bottom:4px"><h2>Quant brain</h2><button class="q" data-h="qall">?</button></div>
@@ -424,10 +435,10 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
 </style>
 <section class="view" id="v-guide">
   <div class="card">
-    <h2 style="font-size:20px;margin-bottom:4px">How to use TickStorm</h2>
+    <h2 style="font-size:20px;margin-bottom:4px">How to use PolyStorm</h2>
     <div class="mute" style="font-size:13.5px;margin-bottom:14px">Five minutes to your first paper trade. No real money is ever used.</div>
     <ol class="steps">
-      <li><div><b>Check the connection</b><span>The chip at the top should say Live with a green dot. That means real prices are flowing in from Kraken. Red means no connection, so check your internet.</span></div></li>
+      <li><div><b>Check the connection</b><span>The chip at the top should say Live with a green dot. That means real prices are flowing in from Polymarket. Red means no connection, so check your internet.</span></div></li>
       <li><div><b>Pick the Learner style</b><span>Open the Strategies tab and tap Learner. It turns on the patient, fee-aware Market maker with $100 orders and a small $50 daily loss limit. Leave the other styles for later.</span></div></li>
       <li><div><b>Press Start engine</b><span>Go back to Home and tap Start engine. The status line turns green and says how many strategies are trading. On a phone, a notification appears and the bot keeps going with the screen off, even after you close the app. In Settings, tap Allow under Run in the background so Android doesn't put it to sleep.</span></div></li>
       <li><div><b>Watch it trade</b><span>Dots appear on the price chart each time the bot trades. The Trades tab lists every buy and sell with its fee and profit or loss.</span></div></li>
@@ -452,9 +463,9 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
   <div class="card">
     <h2 style="margin-bottom:6px">Good to know</h2>
     <div class="gl">
-      <div><b>Why am I losing a little?</b><span>Fees. On Kraken's starter level, a patient buy and sell (maker) costs 0.80% in total and a fast one (taker) costs 1.60%. Prices rarely move that much in seconds, so the app's styles wait for bigger moves. Professional firms pay almost no fees, which is why they can trade in milliseconds.</span></div>
-      <div><b>How do fees get lower?</b><span>Exchanges cut fees as your monthly trading grows. On Kraken, $10K a month brings fast trades down to 0.38%. Pick your level in Settings → Fees to see how it changes your results.</span></div>
-      <div><b>Does it use my money?</b><span>No. There is no login and no exchange account. TickStorm only reads public prices.</span></div>
+      <div><b>Why am I losing a little?</b><span>Fees and spread can exceed simulated gains. Edit paper fees in Settings.</span></div>
+      <div><b>How do fees get lower?</b><span>Polymarket fees vary by market and price. Paper fee assumptions are editable in Settings.</span></div>
+      <div><b>Does it use my money?</b><span>No. There is no login and no exchange account. PolyStorm only reads public prices.</span></div>
       <div><b>Practice market</b><span>Settings → Price data → Practice market gives fake, fast-moving prices so you can see all strategies working even when the real market is quiet.</span></div>
     </div>
   </div>
@@ -498,7 +509,7 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
 <div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div></div>
 
 <script id="qsrc">
-// ===== TickStorm quant math: pure functions, shared by the page and its background worker =====
+// ===== PolyStorm quant math: pure functions, shared by the page and its background worker =====
 function qVar(r){let m=0;for(let i=0;i<r.length;i++)m+=r[i];m/=r.length||1;let s=0;for(let i=0;i<r.length;i++)s+=(r[i]-m)*(r[i]-m);return s/(r.length||1)||1e-8}
 // Nelder-Mead minimiser
 function qNM(f,x0,it){const n=x0.length;let P=[x0.slice()];for(let i=0;i<n;i++){const x=x0.slice();x[i]+=0.6;P.push(x)}let F=P.map(f);
@@ -625,26 +636,18 @@ function hmmFlip(h,steps){let p=h.p.slice();const k0=p.indexOf(Math.max(...p));f
 <script>
 {
 const $=s=>document.querySelector(s);
-const PAIRS={'BTC/USD':{cb:'BTC-USD',tick:0.1,base:47500},'ETH/USD':{cb:'ETH-USD',tick:0.01,base:3600},'SOL/USD':{cb:'SOL-USD',tick:0.01,base:190},'XRP/USD':{cb:'XRP-USD',tick:0.00001,base:2},'DOGE/USD':{cb:'DOGE-USD',tick:0.000001,base:0.3}};
-const DEPTH=10;
-for(const k in PAIRS)PAIRS[k].cls='crypto';
-const TOPC='BTC ETH XRP SOL BNB DOGE ADA TRX LINK AVAX XLM SUI HBAR TON SHIB DOT LTC BCH UNI PEPE NEAR APT ICP ETC AAVE POL TAO ONDO RENDER FET ARB KAS FIL ATOM OP INJ IMX STX MNT VET GRT SEI WIF BONK TIA ALGO JUP FLOKI THETA LDO SAND MANA AXS EGLD XTZ RUNE QNT FLOW CHZ GALA APE CRV SNX MKR COMP ENS HNT KSM ZEC DASH XMR 1INCH BAT ENJ ZRX YFI SUSHI BAL KAVA MINA CFX AR JASMY PYTH WLD STRK BLUR TRUMP PENGU POPCAT ENA ETHFI JTO W EIGEN AKT SUPER RAY GMX LPT ANKR CELO HYPE VIRTUAL FARTCOIN KAITO CRO BERA'.split(' ');
-const FXB=['EUR','GBP','AUD','CHF','JPY','CAD'],GOLD=['PAXG','XAUT'];
-const CLS={crypto:'Crypto',fx:'Forex',gold:'Gold',stock:'Stocks & ETFs (xStocks)'};
-function classify(b){if(FXB.includes(b))return'fx';if(GOLD.includes(b))return'gold';if(/^[A-Z0-9.]{1,6}x$/.test(b))return'stock';return'crypto'}
-const T={};// live 24h stats per market
-try{const c=JSON.parse(localStorage.getItem('tickstorm.mk')||'null');if(c&&c.pairs)for(const k in c.pairs)PAIRS[k]=c.pairs[k];if(c&&c.t)Object.assign(T,c.t)}catch(e){}
-const clsOf=()=>(PAIRS[S.pair]||{}).cls||'crypto';
-const MK=()=>clsOf()==='fx'?Math.min(S.maker,0.20):S.maker;
-const TK=()=>clsOf()==='fx'?Math.min(S.taker,0.20):S.taker;
-const DEF={pair:'BTC/USD',feed:'live',start:10000,feeTier:'t1',maker:0.40,taker:0.80,cbTaker:1.20,lat:80,maxPosUsd:300,lossLimit:50,graceMin:0,goalUsd:0,goalPct:0,autoCoin:true,coinStreak:3,autoVault:true,allowShort:false,profile:'',
+const PAIRS={'Practice YES':{tick:0.001,base:0.5,practice:true,cls:'prediction'}};
+const T={};
+try{const c=JSON.parse(localStorage.getItem('polystorm.markets')||'null');if(c)for(const [k,v] of Object.entries(c))if(v.token)PAIRS[k]=v}catch(e){}
+const MK=()=>S.maker, TK=()=>S.taker;
+const DEF={pair:Object.keys(PAIRS).find(k=>PAIRS[k].token)||'Practice YES',feed:'live',start:10000,feeTier:'t1',maker:0,taker:2,cbTaker:0,lat:80,maxPosUsd:300,lossLimit:50,graceMin:0,goalUsd:0,goalPct:0,autoCoin:true,coinStreak:3,autoVault:true,allowShort:false,profile:'',
   mm:{on:false,smart:true,sizeUsd:100,dipBps:15,tgtBps:20,stopBps:200,improve:true,requoteMs:150},
   of:{on:false,auto:true,sizeUsd:200,thr:0.6,holdMs:60000,coolMs:5000,tpBps:20,slBps:60},
   arb:{on:false,sizeUsd:200,minEdgeUsd:0.2},
   pr:{on:false,sizeUsd:200,zIn:2.5,zOut:0.3,stopBps:250},
   q:{on:true,kalman:true,garch:true,regime:true,as:true,bayes:true,gamma:0.02}};
-// Kraken Pro spot tiers (schedule from July 2026). Coinbase has no confirmed Canadian rate, so its starter taker is kept at the highest reported level.
-const TIERS={t1:{n:'Starter: under $2.5K traded a month',mk:0.40,tk:0.80},t2:{n:'$2.5K+ a month',mk:0.30,tk:0.60},t3:{n:'$10K+ a month',mk:0.22,tk:0.38},t4:{n:'$25K+ a month',mk:0.20,tk:0.35},t5:{n:'$50K+ a month',mk:0.15,tk:0.30}};
+// Polymarket Pro spot tiers (schedule from July 2026). Polymarket has no confirmed Canadian rate, so its starter taker is kept at the highest reported level.
+const TIERS={t1:{n:'Paper fee estimate (editable)',mk:0,tk:2}};
 const PROF={
  learner:{n:'Learner',r:1,d:'Safest start. One patient strategy, small orders, small loss limit.',
   set:{maxPosUsd:300,lossLimit:50,graceMin:0,allowShort:false,pr:{on:false},q:{on:true,gamma:0.02},mm:{on:true,smart:true,sizeUsd:100,dipBps:15,tgtBps:20,stopBps:200},of:{on:false},arb:{on:true,sizeUsd:200,minEdgeUsd:0.2}},
@@ -660,14 +663,14 @@ const PROF={
   why:'This copies real high-frequency firms: quotes right at the best price and trades held for a few seconds. They profit because they pay almost no fees. At your fees, watch how quickly the Fees paid number grows. The daily loss limit waits 60 minutes before it can stop the engine, so you get a full hour of results; it still stops at once if the balance falls by half. This is a lesson, not a money-maker.'}};
 const SNAME={mm:'Market maker',of:'Order-flow',arb:'Arbitrage',pr:'Pairs'};
 const HP=new URLSearchParams(location.hash.slice(1)),BOT=HP.get('bot');// extra Lab bots run in their own frame with their own paper account
-const KEY='tickstorm.v1'+(BOT?'.b'+BOT:'');
+const KEY='polystorm.v1'+(BOT?'.b'+BOT:'');
 const clone=o=>JSON.parse(JSON.stringify(o));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 function freshAcct(){return{cash:S.start,pos:0,avg:0,fees:0,realized:0,arbPnl:0,trips:0,wins:0,tripReal:0,tripFees:0,fills:0,orders:0,day:today(),dayStart:S.start,dayFees:0,dayTrips:0,days:[],st:{mm:{n:0,net:0,fees:0},of:{n:0,net:0,fees:0},arb:{n:0,net:0,fees:0},pr:{n:0,net:0,fees:0}},coin:{},bench:[],vault:0,vlog:[],log:[]}}
 let S=clone(DEF),A,UI={tab:'home',toured:false,bots:[]},FRESH=true;
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){FRESH=false;S=Object.assign(clone(DEF),j.S);for(const k of['mm','of','arb','pr','q'])S[k]=Object.assign(clone(DEF[k]),(j.S||{})[k]||{});A=j.A;if(j.UI)UI=Object.assign(UI,j.UI)}}catch(e){}
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.S&&!j.S.feeTier){S.feeTier='t1';S.maker=0.40;S.taker=0.80;S.cbTaker=1.20}}catch(e){}
-if(!PAIRS[S.pair])S.pair='BTC/USD';
+if(!PAIRS[S.pair])S.pair=DEF.pair;
 if(!A)A=freshAcct();
 if(!A.st){const f=freshAcct();A.st=f.st;A.days=[];A.dayFees=A.fees;A.dayTrips=A.trips}
 if(A.st&&!A.st.pr)A.st.pr={n:0,net:0,fees:0};
@@ -685,7 +688,7 @@ function rebuild(tb,ta){
     const bp=M.bidArr[0][0],ap=M.askArr[0][0],bT=tb&&tb.has(bp),aT=ta&&ta.has(ap);
     if(bT&&!aT){M.asks.delete(ap);M.askArr.shift()}else{M.bids.delete(bp);M.bidArr.shift()}}
   if(n){const t=performance.now();M.cross=(M.cross||[]).filter(x=>t-x<10000);M.cross.push(t);if(M.cross.length>=3&&M.resync){M.cross=[];M.resync()}}
-  // Kraken only keeps the client correct up to the subscribed depth: drop anything deeper
+  // Polymarket only keeps the client correct up to the subscribed depth: drop anything deeper
   for(const x of M.bidArr.splice(DEPTH))M.bids.delete(x[0]);for(const x of M.askArr.splice(DEPTH))M.asks.delete(x[0]);
   if(!M.bidArr.length||!M.askArr.length){M.ready=false;return}
   const[bp,bq]=M.bidArr[0],[ap,aq]=M.askArr[0];
@@ -693,7 +696,7 @@ function rebuild(tb,ta){
   let sb=0,sa=0;for(let i=0;i<5;i++){if(M.bidArr[i])sb+=M.bidArr[i][1];if(M.askArr[i])sa+=M.askArr[i][1]}
   M.obi=(sb-sa)/(sb+sa||1);M.ready=true;
   // safety: never trade on a book that looks broken (crossed or absurdly wide)
-  M.sane=M.spread>0&&M.spread/M.mid<0.005;
+  M.sane=M.spread>0&&M.spread/M.mid<0.05;
   if(M.sane){const t=performance.now();if(!M.anchor){M.anchor=M.mid;M.anT=t}else{const a=1-Math.exp(-(t-M.anT)/300000);M.anchor+=(M.mid-M.anchor)*a;M.anT=t}}
 }
 function decayFlow(now){const dt=now-M.flowT;if(dt>0){const f=Math.exp(-dt/2000);M.flow*=f;M.flowAbs*=f;M.flowT=now}}
@@ -743,7 +746,7 @@ function taker(side,qty,tag,cb){
     const lv=side==='buy'?M.askArr:M.bidArr;
     if(!(qty>1e-12)||!lv.length){cb&&cb(null);return}
     let left=qty,cost=0;for(const[p,q]of lv){const t=Math.min(left,q);cost+=t*p;left-=t;if(left<=1e-12)break}
-    if(left>1e-12)cost+=left*lv[lv.length-1][0];
+    if(left>1e-12){cb&&cb(null);return;}
     const px=cost/qty;fill(side,qty,px,TK(),tag);
     if(S.pair!==pair0||gen!==gen0){cb&&cb(null);return} // this fill triggered a market switch: strategies must not keep state from the old market
     cb&&cb(px);
@@ -832,12 +835,12 @@ function ofTick(now){
 }
 // Pairs / mean reversion: trade this market when it is unusually cheap or dear versus BTC (or ETH when trading BTC)
 const PR={dir:0,qty:0,entryPx:0,entryT:0,pending:false,mu:0,v:0,t:0,n:0,z:0,sd:0};
-const refSym=()=>S.pair==='BTC/USD'?'ETH/USD':'BTC/USD';
+const refSym=()=> 'Unavailable';
 function refPx(){if(S.feed==='sim')return M.simRef||0;const t=T[refSym()];return t&&Date.now()-(t.ts||0)<120000?t.last:0}
 function prUpdate(){const r=refPx();if(!r||!M.ready||!M.sane)return;const t=performance.now();if(t-PR.t<250)return;const x=Math.log(M.mid/r);
   if(!PR.n){PR.mu=x;PR.v=0;PR.t=t;PR.n=1;return}
   const a=1-Math.exp(-(t-PR.t)/600000);PR.t=t;const d=x-PR.mu;PR.mu+=a*d;PR.v=(1-a)*(PR.v+a*d*d);PR.n++;PR.sd=Math.sqrt(PR.v);PR.z=PR.sd>1e-7?(x-PR.mu)/PR.sd:0}
-function prTick(now){prUpdate();if(qOn('kalman')&&QB.pk.n>=60){PR.z=QB.pk.z;PR.n=Math.max(PR.n,240)}if(!S.pr.on||halted||PR.pending||PR.n<240)return;
+function prTick(now){return;prUpdate();if(qOn('kalman')&&QB.pk.n>=60){PR.z=QB.pk.z;PR.n=Math.max(PR.n,240)}if(!S.pr.on||halted||PR.pending||PR.n<240)return;
   const cost=2*TK()*100+10,sdb=PR.sd*1e4;
   if(PR.dir===0){let d=0;if(PR.z<=-S.pr.zIn)d=1;else if(PR.z>=S.pr.zIn&&S.allowShort)d=-1;if(!d)return;
     if(Math.abs(PR.z)*sdb*0.7<cost)return; // expected snap-back must beat fees
@@ -847,8 +850,8 @@ function prTick(now){prUpdate();if(qOn('kalman')&&QB.pk.n>=60){PR.z=QB.pk.z;PR.n
   }else{const px=PR.dir>0?M.bidArr[0][0]:M.askArr[0][0],bps=(px-PR.entryPx)/PR.entryPx*1e4*PR.dir;
     if(PR.z*PR.dir>=-S.pr.zOut||bps<=-S.pr.stopBps||now-PR.entryT>1800000){PR.pending=true;taker(PR.dir>0?'sell':'buy',PR.qty,'Pairs',()=>{PR.pending=false;PR.dir=0})}}}
 const ARB={pending:false,cool:0,seen:0,afterFee:0,best:-1e9,was:false,gap:null};
-function arbEdge(){const c=M.cb;if(!c.bid||!M.ready||!M.sane||!(c.ask>c.bid)||Math.abs((c.bid+c.ask)/2-M.mid)/M.mid>0.02||performance.now()-c.rt>3000)return null;
-  const kb=M.bidArr[0][0],ka=M.askArr[0][0],e1=kb-c.ask,e2=c.bid-ka;return e1>=e2?{e:e1,buy:'Coinbase',sell:'Kraken',bp:c.ask,sp:kb,sz:Math.min(c.as||1e9,M.bidArr[0][1])}:{e:e2,buy:'Kraken',sell:'Coinbase',bp:ka,sp:c.bid,sz:Math.min(c.bs||1e9,M.askArr[0][1])}}
+function arbEdge(){return null;const c=M.cb;if(!c.bid||!M.ready||!M.sane||!(c.ask>c.bid)||Math.abs((c.bid+c.ask)/2-M.mid)/M.mid>0.02||performance.now()-c.rt>3000)return null;
+  const kb=M.bidArr[0][0],ka=M.askArr[0][0],e1=kb-c.ask,e2=c.bid-ka;return e1>=e2?{e:e1,buy:'Polymarket',sell:'Polymarket',bp:c.ask,sp:kb,sz:Math.min(c.as||1e9,M.bidArr[0][1])}:{e:e2,buy:'Polymarket',sell:'Polymarket',bp:ka,sp:c.bid,sz:Math.min(c.bs||1e9,M.askArr[0][1])}}
 function arbTick(now){
   const x=arbEdge();ARB.gap=x;if(!x)return;
   const bps=x.e/M.mid*1e4;if(bps>ARB.best)ARB.best=bps;
@@ -861,7 +864,7 @@ function arbTick(now){
   const pair0=S.pair;
   setTimeout(()=>{ARB.pending=false;ARB.cool=performance.now()+500;if(S.pair!==pair0)return;
     const y=arbEdge();if(!y||!running||y.buy!==x.buy){addLog('Arbitrage (gap closed)','both',0,0,0,0);return}
-    const q=Math.min(qty,y.sz),f=(y.bp*q*(y.buy==='Coinbase'?S.cbTaker:TK())+y.sp*q*(y.sell==='Coinbase'?S.cbTaker:TK()))/100,net=y.e*q-f;
+    const q=Math.min(qty,y.sz),f=(y.bp*q*(y.buy==='Polymarket'?S.cbTaker:TK())+y.sp*q*(y.sell==='Polymarket'?S.cbTaker:TK()))/100,net=y.e*q-f;
     A.cash+=net;A.arbPnl+=net;A.fees+=f;A.trips++;if(net>0)A.wins++;A.st.arb.n++;A.st.arb.net+=net;A.st.arb.fees+=f;coinResult(net,'arb');
     addLog('Arbitrage '+y.buy+' → '+y.sell,'both',y.sp,q*y.sp,f,net);
   },S.lat);
@@ -870,60 +873,13 @@ function arbTick(now){
 /* ---------- feeds ---------- */
 let gen=0,simT=null;const sockets=[];const FS={kr:'',cb:''};
 function stopFeeds(){gen++;for(const w of sockets.splice(0))try{w.close()}catch(e){};clearInterval(simT);simT=null;M.bids.clear();M.asks.clear();M.bidArr=[];M.askArr=[];M.ready=false;M.cb={};M.hist=[];M.fillsDraw=[];M.flow=0;M.flowAbs=0;M.flowRef=0;M.lat=null;M.anchor=0;M.simRef=0;Object.assign(PR,{dir:0,pending:false,n:0,z:0,sd:0});FS.kr=FS.cb=''}
-function startFeeds(){stopFeeds();const g=gen;setTimeout(()=>{if(g===gen)qBootstrap()},50);M.lastBookT=0;M.cbT=0;M.krStartT=performance.now();M.stale=false;if(S.feed==='sim')return startSim(g);connectKraken(g);connectCoinbase(g)}
-let mkWs=null,mkSaveT=0;
-function connectMarkets(){
-  let ws;try{ws=new WebSocket('wss://ws.kraken.com/v2')}catch(e){return}mkWs=ws;
-  ws.onopen=()=>ws.send(JSON.stringify({method:'subscribe',params:{channel:'instrument'}}));
-  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
-    if(m.channel==='instrument'&&m.data&&m.data.pairs){
-      const got={};
-      for(const p of m.data.pairs){if(p.quote!=='USD'||(p.status&&p.status!=='online'))continue;const b=p.base,c=classify(b);
-        if(c==='crypto'&&!TOPC.includes(b))continue;
-        const tick=+p.price_increment||Math.pow(10,-(p.price_precision??2));
-        got[p.symbol]={cb:b+'-USD',tick,min:+p.qty_min||0,cls:c,base:(T[p.symbol]||{}).last||0}}
-      if(Object.keys(got).length>5){for(const k in got)PAIRS[k]=Object.assign(PAIRS[k]||{},got[k]);
-        const syms=Object.keys(got);for(let i=0;i<syms.length;i+=50)ws.send(JSON.stringify({method:'subscribe',params:{channel:'ticker',symbol:syms.slice(i,i+50)}}));
-        marketsUI()}}
-    else if(m.channel==='ticker'&&m.data){for(const d of m.data){const last=+d.last||0;if(!last)continue;
-      T[d.symbol]={ts:Date.now(),last,chg:+d.change_pct||0,volUsd:(+d.volume||0)*(+d.vwap||last),range:d.high&&d.low?(d.high-d.low)/last*1e4:0};
-      if(PAIRS[d.symbol])PAIRS[d.symbol].base=last}
-      const t=performance.now();if(t-mkSaveT>30000){mkSaveT=t;try{localStorage.setItem('tickstorm.mk',JSON.stringify({pairs:PAIRS,t:T}))}catch(e){}}}};
-  ws.onclose=()=>setTimeout(connectMarkets,15000);
-}
-// coin list grouped by market type, crypto sorted by 24h trading volume (top 100)
-function marketsUI(){const sel=document.querySelector('[data-k="pair"]');if(!sel||document.activeElement===sel)return;
-  const by={crypto:[],fx:[],gold:[],stock:[]};for(const k in PAIRS)(by[PAIRS[k].cls]||by.crypto).push(k);
-  const vol=k=>(T[k]||{}).volUsd||0;by.crypto.sort((a,b)=>vol(b)-vol(a));by.crypto=by.crypto.slice(0,100);
-  const lab=k=>{const t=T[k];return k.replace('/USD','')+(t?'  '+(t.chg>=0?'+':'')+t.chg.toFixed(1)+'%':'')};
-  sel.innerHTML=Object.keys(by).map(c=>'<optgroup label="'+CLS[c]+(c==='crypto'?' · top by 24h volume':'')+(by[c].length?'':' · not offered here')+'">'+by[c].map(k=>'<option value="'+k+'">'+lab(k)+'</option>').join('')+'</optgroup>').join('');
-  if(!PAIRS[S.pair])S.pair='BTC/USD';sel.value=S.pair;
-  const n=$('#mkCount');if(n)n.textContent=by.crypto.length+' crypto · '+by.fx.length+' forex · '+by.gold.length+' gold · '+by.stock.length+' stocks/ETFs available'}
-function connectKraken(g){
-  let ws;try{ws=new WebSocket('wss://ws.kraken.com/v2')}catch(e){FS.kr='err';return}
-  sockets.push(ws);let ping=null,dead=false;
-  const drop=()=>{if(dead)return;dead=true;clearInterval(ping);ws.onclose=ws.onmessage=ws.onerror=null;try{ws.close()}catch(e){}
-    if(g!==gen)return;FS.kr='err';M.bids.clear();M.asks.clear();M.ready=false;setTimeout(()=>{if(g===gen)connectKraken(g)},400)};
-  M.resync=()=>{M.resyncs=(M.resyncs||0)+1;drop()};
-  ws.onopen=()=>{ws.send(JSON.stringify({method:'subscribe',params:{channel:'book',symbol:[S.pair],depth:DEPTH}}));ws.send(JSON.stringify({method:'subscribe',params:{channel:'trade',symbol:[S.pair],snapshot:false}}));FS.kr='on';
-    ping=setInterval(()=>{try{if(ws.readyState===1)ws.send('{"method":"ping"}')}catch(e){}},15000)};
-  ws.onmessage=e=>{if(g!==gen)return;let m;try{m=JSON.parse(e.data)}catch(x){return}
-    if(m.channel==='book'&&m.data){const tb=new Set(),ta=new Set();for(const d of m.data){if(m.type==='snapshot'){M.bids.clear();M.asks.clear()}applyLv(M.bids,d.bids,tb);applyLv(M.asks,d.asks,ta);if(d.timestamp)M.lat=Date.now()-Date.parse(d.timestamp)}onBook(tb,ta)}
-    else if(m.channel==='trade'&&m.type==='update'&&m.data){for(const t of m.data)onTrade({side:t.side,price:+t.price,qty:+t.qty})}};
-  ws.onerror=()=>{FS.kr='err'};
-  ws.onclose=drop;
-}
-function connectCoinbase(g){
-  let ws;try{ws=new WebSocket('wss://ws-feed.exchange.coinbase.com')}catch(e){FS.cb='err';return}
-  sockets.push(ws);let dead=false;
-  const drop=()=>{if(dead)return;dead=true;ws.onclose=ws.onmessage=ws.onerror=null;try{ws.close()}catch(e){}if(g!==gen)return;FS.cb='err';setTimeout(()=>{if(g===gen)connectCoinbase(g)},1500)};
-  M.cbResync=drop;
-  ws.onopen=()=>{ws.send(JSON.stringify({type:'subscribe',product_ids:[PAIRS[S.pair].cb],channels:['ticker','heartbeat']}));FS.cb='on'};
-  ws.onmessage=e=>{if(g!==gen)return;M.cbT=performance.now();watchdog();let m;try{m=JSON.parse(e.data)}catch(x){return}
-    if(m.type==='ticker'){M.msgs++;M.cb={bid:+m.best_bid,ask:+m.best_ask,bs:+m.best_bid_size,as:+m.best_ask_size,rt:performance.now()};if(running&&M.ready)arbTick(performance.now())}};
-  ws.onerror=()=>{FS.cb='err'};
-  ws.onclose=drop;
-}
+function startFeeds(){stopFeeds();const g=gen;M.lastBookT=0;M.cbT=0;M.krStartT=performance.now();M.stale=false;M.resync=null;M.cbResync=null;setTimeout(()=>{if(g===gen)qBootstrap()},50);if(S.feed==='sim')return startSim(g);if(PAIRS[S.pair]?.token)connectPoly(g);else FS.kr='err'}
+async function connectMarkets(){try{const rows=JSON.parse(await http('https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=100&order=volume24hr&ascending=false'));let count=0;for(const m of rows){if(m.closed||m.acceptingOrders===false||m.enableOrderBook===false)continue;const arr=x=>Array.isArray(x)?x:JSON.parse(x||'[]');let ids,outs,prices;try{ids=arr(m.clobTokenIds);outs=arr(m.outcomes);prices=arr(m.outcomePrices)}catch(e){continue}for(let i=0;i<ids.length;i++){const token=String(ids[i]);if(!/^\d+$/.test(token))continue;const k=String(m.question||m.id).replace(/[<>]/g,'')+' · '+String(outs[i]||i).replace(/[<>]/g,'')+' ['+token.slice(-8)+']';PAIRS[k]={token,tick:+m.orderPriceMinTickSize||0.01,base:+prices[i]||0.5,cls:'prediction',end:m.endDate||'',min:+m.orderMinSize||5};T[k]={last:+prices[i]||0.5,volUsd:+m.volume24hr||0,range:Math.abs(+m.oneDayPriceChange||0)*10000,ts:Date.now()};count++}}if(!count)throw Error('No active markets');localStorage.setItem('polystorm.markets',JSON.stringify(PAIRS));if(S.feed==='live'&&!PAIRS[S.pair]?.token){S.pair=Object.keys(PAIRS).find(k=>PAIRS[k].token);save();startFeeds()}marketsUI();syncInputs()}catch(e){$('#mkCount').textContent='Market list unavailable: '+e.message}setTimeout(connectMarkets,60000)}
+function marketsUI(){const sel=document.querySelector('[data-k="pair"]');if(!sel)return;const keys=Object.keys(PAIRS).filter(k=>PAIRS[k].token||S.feed==='sim'||k===S.pair);for(const e of [sel,$('#nbPair')]){if(!e||document.activeElement===e)continue;const old=e===sel?S.pair:e.value;e.replaceChildren();for(const k of keys){const o=document.createElement('option');o.value=k;o.textContent=k;e.appendChild(o)}if(keys.includes(old))e.value=old}$('#mkCount').textContent=Object.values(PAIRS).filter(p=>p.token).length+' Polymarket outcomes available'}
+function connectPoly(g){const p=PAIRS[S.pair];if(!p?.token||g!==gen)return;let ws;try{ws=new WebSocket('wss://ws-subscriptions-clob.polymarket.com/ws/market')}catch(e){FS.kr='err';return} sockets.push(ws);let ping,dead=false,snapshot=false;const drop=()=>{if(dead)return;dead=true;clearInterval(ping);try{ws.close()}catch(e){}if(g!==gen)return;FS.kr='err';M.ready=false;M.bids.clear();M.asks.clear();cancelQuotes();setTimeout(()=>{if(g===gen)connectPoly(g)},1500)};M.resync=drop;ws.onopen=()=>{if(g!==gen)return drop();ws.send(JSON.stringify({assets_ids:[p.token],type:'market',custom_feature_enabled:true}));FS.kr='on';ping=setInterval(()=>{if(g!==gen)return drop();if(ws.readyState===1)ws.send('PING')},10000)};ws.onclose=drop;ws.onerror=drop;
+const lv=(a)=> (a||[]).map(x=>({price:x.price,qty:x.size})).filter(x=>+x.price>0&&+x.price<1&&+x.qty>=0);
+ws.onmessage=e=>{if(g!==gen)return;let data;try{data=JSON.parse(e.data)}catch(x){return}for(const m of Array.isArray(data)?data:[data]){if(m.event_type==='book'&&m.asset_id===p.token){M.bids.clear();M.asks.clear();applyLv(M.bids,lv(m.bids));applyLv(M.asks,lv(m.asks));snapshot=true;M.lat=Math.max(0,Date.now()-Number(m.timestamp||Date.now()));onBook()}else if(m.event_type==='price_change'&&snapshot){const tb=new Set(),ta=new Set();let changed=false;for(const x of m.price_changes||[]){if(x.asset_id!==p.token)continue;const a=lv([x]);if(a.length){applyLv(x.side==='BUY'?M.bids:M.asks,a,x.side==='BUY'?tb:ta);changed=true}}if(changed)onBook(tb,ta)}else if(m.asset_id===p.token&&m.event_type==='last_trade_price'){onTrade({side:String(m.side).toLowerCase(),price:+m.price,qty:+m.size})}else if(m.asset_id===p.token&&m.event_type==='tick_size_change'){p.tick=+m.new_tick_size||p.tick;cancelQuotes()}else if(m.event_type==='market_resolved'){if((m.assets_ids||[]).includes(p.token)){halt('Market resolved; paper settlement not supported.');drop()}}}}}
+
 function watchdog(){if(S.feed!=='live')return;const now=performance.now();
   if(M.lastBookT||M.krStartT){const age=now-(M.lastBookT||M.krStartT);
     if(age>10000){if(!M.stale){M.stale=true;M.drops=(M.drops||0)+1;cancelQuotes()}
@@ -932,10 +888,10 @@ function watchdog(){if(S.feed!=='live')return;const now=performance.now();
 addEventListener('online',()=>{if(S.feed==='live'){M.lastResync=performance.now();M.resync&&M.resync();M.cbResync&&M.cbResync()}});
 function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
 function startSim(g){
-  const P=PAIRS[S.pair],tk=P.tick,d=dec();let mid=(T[S.pair]||{}).last||P.base||1,drift=0;const r=x=>+(Math.round(x/tk)*tk).toFixed(d);
+  const P=PAIRS[S.pair],tk=P.tick,d=dec();let mid=(T[S.pair]||{}).last||P.base||1,drift=0;const r=x=>Math.max(tk,Math.min(1-tk,+(Math.round(x/tk)*tk).toFixed(d)));
   FS.kr=FS.cb='on';
   simT=setInterval(()=>{if(g!==gen)return;
-    drift=drift*0.97+gauss()*0.08;mid*=1+(drift*0.6+gauss())*0.00004;
+    drift=drift*0.97+gauss()*0.08;mid=Math.max(0.05,Math.min(0.95,mid+(drift*0.6+gauss())*0.001));
     const sp=1+Math.floor(Math.random()*3),bb=r(mid-sp*tk/2),ba=Math.max(r(mid+sp*tk/2),bb+tk);
     M.bids.clear();M.asks.clear();const base=2000/mid;
     for(let i=0;i<10;i++){const tilt=Math.max(-0.9,Math.min(0.9,drift*1.2));
@@ -958,7 +914,7 @@ function syncBg(){if(BOT||!window.Android)return;const now=performance.now();if(
 let wl=null;
 // pick the market most likely to suit the strategy: liquid, and swinging the most today
 function pickNext(from){
-  const ok=k=>k!==from&&!A.bench.includes(k)&&PAIRS[k];
+  const ok=k=>k!==from&&!A.bench.includes(k)&&PAIRS[k]&&(S.feed==='sim'||PAIRS[k].token);
   let c=Object.keys(PAIRS).filter(k=>ok(k)&&((T[k]||{}).volUsd||0)>=2e6);
   if(!c.length)c=Object.keys(PAIRS).filter(ok);
   c.sort((a,b)=>((T[b]||{}).range||0)-((T[a]||{}).range||0));return c[0]}
@@ -1001,21 +957,21 @@ $('#kill').onclick=()=>{running=false;cancelQuotes();OF.dir=0;OF.pending=false;
   halt('Kill switch used: all orders cancelled and any open position closed at market price. Tap Start engine to begin again.')};
 $('#reset').onclick=()=>confirmReset();
 const getK=k=>k.split('.').reduce((o,p)=>o[p],S);
-function setK(k,v){const p=k.split('.'),l=p.pop();p.reduce((o,x)=>o[x],S)[l]=v}
-function syncInputs(){for(const el of document.querySelectorAll('[data-k]')){const v=getK(el.dataset.k);if(el.type==='checkbox')el.checked=v;else el.value=v}}
+function setK(k,v){if(["allowShort","arb.on","pr.on"].includes(k))v=false;const p=k.split('.'),l=p.pop();p.reduce((o,x)=>o[x],S)[l]=v}
+function syncInputs(){S.allowShort=false;S.arb.on=false;S.pr.on=false;for(const el of document.querySelectorAll('[data-k]')){const v=getK(el.dataset.k);if(el.type==='checkbox')el.checked=v;else el.value=v}}
 for(const el of document.querySelectorAll('[data-k]')){
   const k=el.dataset.k;
   el.addEventListener('change',()=>{
     let v=el.type==='checkbox'?el.checked:el.type==='number'?+el.value:el.value;
     if(el.type==='number'&&(el.value===''||!isFinite(v))){el.value=getK(k);return}
-    if(k==='pair'&&A.pos!==0&&M.mid)fill(A.pos>0?'sell':'buy',Math.abs(A.pos),M.mid,TK(),'Coin switch');
+    if(k==='pair'&&A.pos!==0&&!M.ready){syncInputs();return;}if(k==='pair'&&A.pos!==0&&M.mid)fill(A.pos>0?'sell':'buy',Math.abs(A.pos),M.mid,TK(),'Coin switch');
     setK(k,v);
     if(k==='start'){fitToBalance();syncInputs();if(!A.fills){A=freshAcct();A.dayStart=S.start}}
     if(k==='feeTier'&&TIERS[v]){S.maker=TIERS[v].mk;S.taker=TIERS[v].tk;syncInputs()}
     if(k==='maker'||k==='taker'){S.feeTier='custom';$('#feeTier').value='custom'}
     if(/^(mm|of|arb|pr|q)\.|^(maxPosUsd|lossLimit|graceMin|allowShort)$/.test(k)&&S.profile!=='custom'){S.profile='custom';renderProfs()}
     save();
-    if(k==='pair'||k==='feed'){cancelQuotes();OF.dir=0;OF.pending=false;PR.dir=0;PR.pending=false;ARB.best=-1e9;ARB.seen=0;startFeeds()}
+    if(k==='pair'||k==='feed'){marketsUI();cancelQuotes();OF.dir=0;OF.pending=false;PR.dir=0;PR.pending=false;ARB.best=-1e9;ARB.seen=0;startFeeds()}
     if(k==='mm.on'&&!v)cancelQuotes();
   });
 }
@@ -1060,12 +1016,12 @@ if(BOT){UI.toured=true;const lt=document.querySelector('.tabs [data-v=lab]');if(
   (UI.bots||[]).forEach(mkFrame);
   const send=(k,cmd)=>{const f=frames.querySelector('iframe[data-k="'+k+'"]');if(f)try{f.contentWindow.postMessage({ts:'cmd',cmd},'*')}catch(e){}};
   window.labCmd=(k,cmd)=>{if(k==='1'){if(cmd==='start'&&!running)$('#go').click();if(cmd==='pause'&&running)$('#go').click();return}
-    if(cmd==='remove'){closeBot();const f=frames.querySelector('iframe[data-k="'+k+'"]');if(f)f.remove();UI.bots=UI.bots.filter(b=>b.k!==k);delete LAB[k];try{localStorage.removeItem('tickstorm.v1.b'+k)}catch(e){}save();renderLab();return}
+    if(cmd==='remove'){closeBot();const f=frames.querySelector('iframe[data-k="'+k+'"]');if(f)f.remove();UI.bots=UI.bots.filter(b=>b.k!==k);delete LAB[k];try{localStorage.removeItem('polystorm.v1.b'+k)}catch(e){}save();renderLab();return}
     send(k,cmd)};
   $('#labStart').onclick=()=>{labCmd('1','start');UI.bots.forEach(b=>send(b.k,'start'))};
   $('#labPause').onclick=()=>{labCmd('1','pause');UI.bots.forEach(b=>send(b.k,'pause'))};
   $('#nbAdd').onclick=()=>{if(UI.bots.length>=3)return;const used=UI.bots.map(b=>b.k);const k=['2','3','4'].find(x=>!used.includes(x));
-    const b={k,pair:$('#nbPair').value,style:$('#nbStyle').value};try{localStorage.removeItem('tickstorm.v1.b'+k)}catch(e){}UI.bots.push(b);save();mkFrame(b);renderLab()};
+    const b={k,pair:$('#nbPair').value,style:$('#nbStyle').value};try{localStorage.removeItem('polystorm.v1.b'+k)}catch(e){}UI.bots.push(b);save();mkFrame(b);renderLab()};
   $('#lb').addEventListener('click',e=>{const x=e.target.closest('[data-c]');if(x){labCmd(x.dataset.b,x.dataset.c);return}
     const b=e.target.closest('.bot');if(b)openBot(b.dataset.k)});
   window.openBot=k=>{if(k==='1'){tab('home');return}const f=frames.querySelector('iframe[data-k="'+k+'"]');if(!f)return;
@@ -1111,9 +1067,9 @@ const H={
  obi:['Order-book imbalance','Compares how many coins are waiting to buy versus waiting to sell near the current price. +1 means only buyers are waiting, −1 only sellers. Big imbalances often come just before small price moves.'],
  flow:['Buyer vs seller flow','Who is trading aggressively over the last couple of seconds. Positive means traders are paying up to buy now; negative means they are dumping to sell now.'],
  signal:['Order-flow signal','A blend of the imbalance, the flow and the microprice. When it crosses the yellow line (your threshold), the Order-flow strategy buys. If short selling is on, crossing the lower line makes it sell.'],
- gap:['Kraken vs Coinbase gap','How much higher one exchange\'s buyers are paying than the other exchange\'s sellers are asking, in bps. A positive gap bigger than both fees combined is a real arbitrage chance, which is rare.'],
- book:['Order book','Everyone currently waiting to buy (green, left) and sell (red, right) on Kraken, best prices at the top. Bars show how many coins wait at each price. A box marks your own paper order.'],
- fees:['Fees and delay','Fees are the % the exchange charges on every trade. Maker means your order waited in the book (cheaper); taker means it traded instantly (dearer). Pick your Kraken level from the list; it follows Kraken Pro\'s fee schedule. Coinbase is set to its highest reported starter rate; change it to match your account. Order delay is how long your phone takes to reach the exchange; the bot fills at whatever the price is after that delay.'],
+ gap:['Cross-exchange gap (unavailable)','How much higher one exchange\'s buyers are paying than the other exchange\'s sellers are asking, in bps. A positive gap bigger than both fees combined is a real arbitrage chance, which is rare.'],
+ book:['Order book','Everyone currently waiting to buy (green, left) and sell (red, right) on Polymarket, best prices at the top. Bars show how many coins wait at each price. A box marks your own paper order.'],
+ fees:['Fees and delay','Fees are the % the exchange charges on every trade. Maker means your order waited in the book (cheaper); taker means it traded instantly (dearer). Pick your Polymarket level from the list; it follows Polymarket Pro\'s fee schedule. Polymarket is set to its highest reported starter rate; change it to match your account. Order delay is how long your phone takes to reach the exchange; the bot fills at whatever the price is after that delay.'],
  risk:['Safety limits','Max position caps how much coin the bot can hold at once. The daily loss limit stops the engine automatically if today\'s loss reaches that amount. The warm-up gives a strategy that many minutes after you tap Start before the loss limit can stop it (Pro HFT demo uses 60). Whatever the settings, the engine always stops if the balance falls below half the starting money.'],
  vault:['Profit Vault','A separate savings account for profit you have already made. The bot never trades with Vault money, so a bad day later can\'t take it back. Profit moves in automatically when your daily goal is reached, or at midnight if the bot isn\'t holding coins. You can also tap Move today\'s profit whenever today is up and the bot holds no coins. Your trading balance goes back to its normal size and keeps working. All time includes the Vault.'],
  coinsw:['Switching markets','If one market keeps losing, the bot sells it, benches it for the rest of the day and moves to the market that is swinging the most today among those with plenty of trading (over $2M a day). During a warm-up it never runs out: benched markets are allowed back. It switches after a number of losing round trips in a row (your setting) or if that coin alone loses 40% of your daily loss limit. If every coin gets benched, it stops for the day. All coins are allowed again the next day.'],
@@ -1125,7 +1081,7 @@ const H={
  qa:['Avellaneda–Stoikov pricing','A classic market-making formula. It sets prices from the fair price, the volatility forecast, how busy the market is and how much the bot already holds. The more it holds, the lower it quotes, so it is less likely to buy more and more likely to sell. Your fee floor still applies to every sale.'],
  qb:['Bayesian edge','After each round trip, Bayes\' rule updates how sure the bot is that this market really beats fees, not just got lucky. It starts doubtful and needs evidence. If it drops below 15% after 6 or more round trips, the bot switches to another market.'],
  qm:['Monte Carlo','The bot simulates 1,000 possible versions of the rest of today, using the GARCH volatility and your current settings, and counts how often you reach your daily goal or hit your loss limit. It is a forecast, not a promise, and refreshes every 10 minutes.'],
- study:['Study the past','The bot downloads 1-minute prices (free, from Coinbase, or the last 12 hours from Kraken when Coinbase doesn\'t list the market). It trains on the older 70%, tries 160 Market maker settings, and judges the best one on the newest 30% it has never seen. That is called walk-forward testing; it stops the bot from fooling itself. It also checks whether the mood filter helps. Only the Market maker can be tested this way: Order-flow and Arbitrage need second-by-second order book history, which is not free.'],
+ study:['Study the past','The bot downloads 1-minute prices (free, from Polymarket, or the last 12 hours from Polymarket when Polymarket doesn\'t list the market). It trains on the older 70%, tries 160 Market maker settings, and judges the best one on the newest 30% it has never seen. That is called walk-forward testing; it stops the bot from fooling itself. It also checks whether the mood filter helps. Only the Market maker can be tested this way: Order-flow and Arbitrage need second-by-second order book history, which is not free.'],
  goal:['Daily profit goal','Set a dollar amount, a percentage of your balance, or both. As soon as today\'s profit reaches either one, the bot cancels its orders, sells any coins it holds at the market price (paying the fast-trade fee) and stops for the rest of the day. Many traders use a goal like this so a good day doesn\'t turn into a bad one. You can always tap Start engine again.'],
  nostrat:['Pick a trading style first','The engine needs at least one strategy to trade. Open Strategies and tap Learner, then come back and tap Start engine.',['Go to Strategies',()=>{closeSheet();tab('strat')}]]
 };
@@ -1146,7 +1102,7 @@ const ART=[
  '<svg viewBox="0 0 120 90"><path d="M20 28h50M86 28h14M20 62h18M54 62h46" stroke="#36c9c0" stroke-width="5" stroke-linecap="round"/><circle cx="78" cy="28" r="9" fill="none" stroke="#36c9c0" stroke-width="5"/><circle cx="46" cy="62" r="9" fill="none" stroke="#36c9c0" stroke-width="5"/></svg>',
  '<svg viewBox="0 0 120 90"><circle cx="60" cy="45" r="32" fill="none" stroke="#36c9c0" stroke-width="5"/><path d="M52 31l22 14-22 14z" fill="#36c9c0"/></svg>'];
 const TOUR=[
- ['Welcome to TickStorm','A high-frequency trading bot for crypto. It reads the live Kraken order book many times a second and decides on every change. Professional HFT works the same way, only much faster.'],
+ ['Welcome to PolyStorm','A high-frequency trading bot for prediction markets. It reads the live Polymarket order book many times a second and decides on every change. Professional HFT works the same way, only much faster.'],
  ['Practice money only','Every trade uses pretend dollars on real live prices. Nothing connects to a bank or exchange account, so you can experiment freely and see what would have happened.'],
  ['Pick a trading style','Styles set everything for you. Learner is the safest: one patient strategy that only sells for more than it paid plus fees. Move up to Balanced and Active as you learn.'],
  ['Start, watch, get better','Tap Start engine on Home and let it run. The Coach card reads your results and tells you what to change. The Guide tab and the ? buttons explain every number.']];
@@ -1166,13 +1122,62 @@ const qOn=k=>S.q.on&&(!k||S.q[k]);
 const HTTP={n:0,cb:{}};
 window.tsHttp=(id,code,body)=>{const f=HTTP.cb[id];delete HTTP.cb[id];if(f)f(code,body)};
 function http(url){if(window.__httpMock)return window.__httpMock(url);
-  if(window.Android&&window.Android.httpGet)return new Promise((res,rej)=>{const id='h'+(++HTTP.n);HTTP.cb[id]=(c,b)=>c>=200&&c<300?res(b):rej(new Error('HTTP '+c));setTimeout(()=>{if(HTTP.cb[id]){delete HTTP.cb[id];rej(new Error('timeout'))}},20000);window.Android.httpGet(url,id)});
+  if(false&&window.Android&&window.Android.httpGet)return new Promise((res,rej)=>{const id='h'+(++HTTP.n);HTTP.cb[id]=(c,b)=>c>=200&&c<300?res(b):rej(new Error('HTTP '+c));setTimeout(()=>{if(HTTP.cb[id]){delete HTTP.cb[id];rej(new Error('timeout'))}},20000);window.Android.httpGet(url,id)});
   return fetch(url).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()})}
-const krPair=p=>{let b=p.split('/')[0];if(b==='BTC')b='XBT';if(b==='DOGE')b='XDG';return b+'USD'};
-// Kraken 1-minute candles for the last 12 hours: lets the models start trained instead of learning for hours
-async function krakenCandles(pair,interval){const t=await http('https://api.kraken.com/0/public/OHLC?pair='+krPair(pair)+'&interval='+(interval||1));const j=JSON.parse(t);
-  if(j.error&&j.error.length)throw new Error(j.error[0]);const k=Object.keys(j.result).find(x=>x!=='last');
-  return j.result[k].map(r=>({t:+r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4]}))}
+/* ---------- Polymarket history (fixed) + calibration study across finished markets ---------- */
+const PM_DATA='https://data-api.polymarket.com/v2/prices-history',PM_GAMMA='https://gamma-api.polymarket.com/markets';
+// Valid requests per Polymarket's docs: 1-minute points for ≤1 day, 5-minute for a week, 10-minute for longer (that store keeps ~30 days).
+// Points are forward-filled onto a 1-minute grid so the engine's study can use them.
+async function krakenCandles(pair,interval,days=3){const p=PAIRS[pair];if(!p||!p.token)throw Error('Select a live outcome');
+  const q=days<=1?'interval=1d&bucket_seconds=60':days<=7?'interval=1w&bucket_seconds=300':'interval=max&bucket_seconds=600';
+  let pts=[],cur='';for(let page=0;page<40;page++){const j=JSON.parse(await http(PM_DATA+'?token_id='+encodeURIComponent(p.token)+'&'+q+(cur?'&cursor='+encodeURIComponent(cur):'')));
+    for(const r of (j.data||j.history||[])){const t=Number(r.timestamp??r.t),c=Number(r.price??r.p);if(Number.isFinite(t)&&c>0&&c<1)pts.push({t:t>1e12?t/1000:t,c})}
+    const pg=j.pagination||{};if(!pg.has_more||!pg.next_cursor)break;cur=pg.next_cursor}
+  pts.sort((a,b)=>a.t-b.t);if(!pts.length)return[];
+  const out=[];let i=0;for(let t=Math.floor(pts[0].t/60)*60;t<=pts[pts.length-1].t;t+=60){while(i+1<pts.length&&pts[i+1].t<=t)i++;const c=pts[i].c;out.push({t,o:c,h:c,l:c,c})}
+  return out}
+const pmArr=x=>Array.isArray(x)?x:JSON.parse(x||'[]');
+async function pmPriceAt(token,ts){
+  try{const j=JSON.parse(await http(PM_DATA+'?token_id='+token+'&as_of='+Math.floor(ts)));const d=j.data||[];if(d.length){const v=+(d[d.length-1].price);if(v>0&&v<1)return v}}catch(e){}
+  try{const j=JSON.parse(await http(PM_DATA+'?token_id='+token+'&start='+Math.floor(ts-6*3600)+'&end='+Math.floor(ts)+'&bucket_seconds=300'));const d=j.data||[];if(d.length){const v=+(d[d.length-1].price);if(v>0&&v<1)return v}}catch(e){}
+  return null}
+let calibBusy=false;
+async function calibStudy(){if(calibBusy)return;calibBusy=true;const msg=$('#cbMsg'),rep=$('#cbRep'),bar=$('#cbBar'),bw=$('#cbBarW');rep.innerHTML='';bw.style.display='';bar.style.width='0';
+  const prog=(f,t)=>{bar.style.width=(f*100).toFixed(1)+'%';msg.textContent=t};
+  try{const p=PAIRS[S.pair];if(!p||!p.token)throw new Error('Pick a live Polymarket outcome first.');
+    prog(0.02,'Looking up this market…');
+    let info=null;try{info=JSON.parse(await http(PM_GAMMA+'?clob_token_ids='+p.token))[0]}catch(e){}
+    const smt=info&&info.sportsMarketType,key=($('#cbKey').value||'').trim().toLowerCase(),hrs=+$('#cbWhen').value,want=+$('#cbN').value;
+    const found=[];
+    for(let off=0;off<5000&&found.length<want;off+=500){prog(0.05+0.15*found.length/want,'Finding finished markets like this one… '+found.length+' found');
+      const rows=JSON.parse(await http(PM_GAMMA+'?closed=true&limit=500&offset='+off+'&order=endDate&ascending=false&volume_num_min=2000'+(smt?'&sports_market_types='+encodeURIComponent(smt):'')));
+      if(!Array.isArray(rows)||!rows.length)break;
+      for(const m of rows){if(found.length>=want)break;const q=String(m.question||'');if(key&&!q.toLowerCase().includes(key))continue;
+        let ids,pr;try{ids=pmArr(m.clobTokenIds);pr=pmArr(m.outcomePrices).map(Number)}catch(e){continue}
+        const w=pr.findIndex(v=>v>=0.99);if(w<0||!ids[0]||!m.endDate)continue;const end=Date.parse(m.endDate)/1000;if(!end||end>Date.now()/1000)continue;
+        found.push({q,token:String(ids[0]),won:w===0,end})}}
+    if(found.length<20)throw new Error('Only '+found.length+' similar finished markets found. Try a shorter keyword, e.g. "win on".');
+    const rows=[];let done=0;const pool=found.slice();
+    async function worker(){while(pool.length){const f=pool.shift();const px=await pmPriceAt(f.token,f.end-hrs*3600);done++;if(px!=null)rows.push({p:px,won:f.won,q:f.q});
+      if(done%4===0)prog(0.2+0.78*done/found.length,'Reading prices '+hrs+'h before the end… '+done+' of '+found.length)}}
+    await Promise.all([worker(),worker(),worker(),worker()]);
+    if(rows.length<20)throw new Error('Price history was missing for most of these markets ('+rows.length+' usable).');
+    showCalib(rows,hrs,smt||key||'all');prog(1,'Done: '+rows.length+' finished markets studied.')}
+  catch(e){msg.textContent='Study stopped: '+(e.message||e)}
+  calibBusy=false;setTimeout(()=>{bw.style.display='none'},1500)}
+function showCalib(rows,hrs,label){const B=[...Array(10)].map(()=>({n:0,ps:0,w:0}));let brier=0,base=0,wins=0;
+  for(const r of rows){const b=Math.min(9,Math.floor(r.p*10));B[b].n++;B[b].ps+=r.p;B[b].w+=r.won?1:0;brier+=(r.p-(r.won?1:0))**2;wins+=r.won?1:0}
+  const pw=wins/rows.length;for(const r of rows)base+=(pw-(r.won?1:0))**2;brier/=rows.length;base/=rows.length;
+  const fee=p=>0.05*p*(1-p);// taker fee estimate per $1 share (Polymarket's sports rate); makers pay none
+  let best=null;const lines=B.map((b,i)=>{if(!b.n)return'';const ap=b.ps/b.n,wr=b.w/b.n,se=Math.sqrt(Math.max(wr*(1-wr),0.01)/b.n),edge=wr-ap,sig=Math.abs(edge)>2.8*se&&b.n>=20; // strict: 10 ranges tested at once, so demand more than a lucky-looking gap
+      if(sig&&(!best||Math.abs(edge)>Math.abs(best.edge)))best={i,edge,ap,wr,n:b.n};
+      return '<div class="bs"><span>'+(i*10)+'–'+(i*10+10)+'¢ <span class="mute">('+b.n+')</span></span><span class="c">'+Math.round(wr*100)+'% won</span><b class="'+(sig?(edge>0?'pos':'neg'):'')+'">'+(edge>=0?'+':'')+(edge*100).toFixed(1)+'¢'+(sig?' ●':'')+'</b></div>'}).join('');
+  const skill=base>0?1-brier/base:0;
+  const verdict=best?(best.edge>0?'Outcomes priced '+(best.i*10)+'–'+(best.i*10+10)+'¢ won '+Math.round(best.wr*100)+'% of the time, more than their '+Math.round(best.ap*100)+'¢ price. Buying them as a maker (no fee) would have earned about '+(best.edge*100).toFixed(1)+'¢ per $1 share; as a taker about '+((best.edge-fee(best.ap))*100).toFixed(1)+'¢.':'Outcomes priced '+(best.i*10)+'–'+(best.i*10+10)+'¢ won only '+Math.round(best.wr*100)+'% of the time, less than their '+Math.round(best.ap*100)+'¢ price. They were overpriced, so the other side was the better buy, by about '+(-best.edge*100).toFixed(1)+'¢ per share.'):'No price range was clearly mispriced: the market priced these outcomes about right. That is normal for busy markets, and it means there is no easy edge here.';
+  $('#cbRep').innerHTML='<div style="margin-top:12px"><b>Were prices '+hrs+'h before the end right?</b><div class="mute" style="font-size:13px">'+rows.length+' finished markets ('+label+'). "Edge" is how much more (+) or less (−) often outcomes won than their price said. ● = too big to be luck, even allowing for testing 10 ranges at once.</div></div>'+
+    '<div class="bs mute" style="font-size:12px;margin-top:8px"><span>Price range (markets)</span><span class="c">Actually won</span><b style="font-weight:500">Edge per $1</b></div>'+lines+
+    '<div class="mute" style="font-size:12.5px;margin-top:8px">'+verdict+' Market accuracy score: '+(skill*100).toFixed(0)+'% better than guessing the average (higher means the crowd was sharp). Past patterns can fade, and small samples mislead: treat this as a clue to paper-test, not a sure thing.</div>'}
+
 function synthBars(n,p0){const out=[];let px=p0,v=9;for(let i=0;i<n;i++){const u=Math.random()||1e-9,z=Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random());const r=Math.sqrt(v)*z;px*=Math.exp(r/1e4);v=0.4+0.07*r*r+0.9*v;out.push(px)}return out}
 function qFit(){const b=QB.bars;if(b.length<60)return;
   const r=[];for(let i=1;i<b.length;i++)r.push(Math.log(b[i]/b[i-1])*1e4);
@@ -1185,7 +1190,7 @@ function qBootstrap(){QB.p72=0;QB.bars=[];QB.g=QB.h=QB.kf=null;QB.ready=false;QB
   const pair=S.pair,g0=gen;QB.boot='Loading the last 12 hours…';
   if(S.feed==='sim'){setTimeout(()=>{if(gen!==g0)return;QB.bars=synthBars(720,(T[pair]||{}).last||PAIRS[pair].base||100);QB.boot='Trained on 12 hours of practice data';qFit()},300);return}
   krakenCandles(pair,15).then(c=>{if(gen!==g0||!c.length)return;const t72=Date.now()/1000-72*3600;const k=c.find(x=>x.t>=t72);if(k)QB.p72=k.c}).catch(()=>{});
-  krakenCandles(pair,1).then(c=>{if(gen!==g0)return;QB.bars=c.map(x=>x.c);QB.boot='Trained on the last '+Math.round(c.length/60)+' hours from Kraken';qFit()})
+  krakenCandles(pair,1).then(c=>{if(gen!==g0)return;QB.bars=c.map(x=>x.c);QB.boot='Trained on the last '+Math.round(c.length/60)+' hours from Polymarket';qFit()})
     .catch(()=>{if(gen!==g0)return;QB.boot='Couldn\'t load history, learning from live prices (about 1 hour)'})}
 // called every render: build 1-minute bars from live prices; update models
 function qTick(){if(!M.ready||!M.sane)return;const now=performance.now(),mid=M.mid;
@@ -1251,15 +1256,9 @@ let studying=false;
 async function studyPast(){if(studying)return;studying=true;const days=+$('#stDays').value,pair=S.pair,msg=$('#stMsg'),bw=$('#stBarW'),bar=$('#stBar');
   $('#stRep').innerHTML='';bw.style.display='';bar.style.width='0';
   const prog=(f,t)=>{bar.style.width=(f*100).toFixed(1)+'%';msg.textContent=t};
-  try{let rows=[];const cb=PAIRS[pair].cb,end0=Math.floor(Date.now()/60000)*60,need=days*1440,steps=Math.ceil(need/300);let viaCb=PAIRS[pair].cls==='crypto';
-    if(viaCb){try{for(let i=0;i<steps;i++){const end=end0-i*300*60,start=end-300*60;
-        const t=await http('https://api.exchange.coinbase.com/products/'+cb+'/candles?granularity=60&start='+new Date(start*1000).toISOString()+'&end='+new Date(end*1000).toISOString());
-        const a=JSON.parse(t);if(!Array.isArray(a))throw new Error('bad data');for(const r of a)rows.push({t:r[0],l:r[1],h:r[2],o:r[3],c:r[4]});
-        prog((i+1)/steps*0.9,'Downloading '+pair.replace('/USD','')+' history from Coinbase… '+Math.round((i+1)/steps*days)+' of '+days+' days');
-        if(i%5===4)await new Promise(r=>setTimeout(r,250))}}catch(e){if(rows.length<1440){viaCb=false;rows=[]}}}
-    if(!viaCb){prog(0.3,'Coinbase has no data for this market, so using Kraken\'s last 12 hours…');rows=await krakenCandles(pair,1)}
+  try{prog(0.3,'Downloading Polymarket outcome history…');let rows=await krakenCandles(pair,1,days);
     const m=new Map();for(const r of rows)m.set(r.t,r);rows=[...m.values()].sort((a,b)=>a.t-b.t);
-    if(rows.length<1440)throw new Error('Only '+Math.round(rows.length/60)+' hours of data were available. A study needs at least a day.');
+    if(rows.length<1440)throw new Error('This outcome only has '+Math.round(rows.length/60)+' hours of price history. One-day markets are too short for this test, so use "Study similar finished markets" below instead.');
     const c={t:rows.map(r=>r.t),o:rows.map(r=>r.o),h:rows.map(r=>r.h),l:rows.map(r=>r.l),c:rows.map(r=>r.c)};
     prog(0.93,'Training models and testing 160 settings on '+Math.round(rows.length/1440)+' days…');
     const w=qWork();if(!w)throw new Error('This device can\'t run the study in the background.');
@@ -1281,6 +1280,8 @@ function showStudy(r,pair){const pct=v=>(v>=0?'+':'')+(v*100).toFixed(2)+'%',b=r
   $('#stApply').onclick=()=>{S.mm.dipBps=b.dip;S.mm.tgtBps=b.tgt;S.mm.stopBps=b.stop;S.mm.smart=true;if(r.testG)S.q.regime=gateHelps;S.profile='custom';if(S.pair!==pair){}syncInputs();renderProfs();save();
     openSheet('<h3>Settings applied</h3><p></p><div class="sb"><span></span><button class="pr" id="sOk">OK</button></div>');$('#sheetBody p').textContent='The Market maker now uses the settings that did best in the study. Your style shows as Custom. Run the study again every few weeks: markets change.';$('#sOk').onclick=closeSheet}}
 $('#stGo').onclick=studyPast;
+$('#cbGo').onclick=calibStudy;
+setInterval(()=>{const k=$('#cbKey');if(k&&!k.value&&document.activeElement!==k){const q=String(S.pair||'');const m=q.match(/win on \d{4}-\d{2}-\d{2}/i);if(m)k.value='win on'}},3000);
 
 /* ---------- render ---------- */
 const f$=(n,s)=>(s&&n>0.004?'+':'')+(n<-0.004?'−':'')+'$'+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1336,7 +1337,7 @@ function render(){
   }
   if(UI.tab==='lab'||document.querySelector('#frames.open'))renderLab();
   syncBg();
-  if(UI.tab==='set'&&window.Android&&!BOT){let ok=false;try{ok=window.Android.batteryOk()}catch(e){}const el=$('#batSt');if(el){el.textContent=ok?'✓ Allowed: Android will not put TickStorm to sleep.':'Not allowed yet: Android may stop the bot after a while in the background.';el.className='d '+(ok?'pos':'neg');$('#batBtn').style.display=ok?'none':''}}
+  if(UI.tab==='set'&&window.Android&&!BOT){let ok=false;try{ok=window.Android.batteryOk()}catch(e){}const el=$('#batSt');if(el){el.textContent=ok?'✓ Allowed: Android will not put PolyStorm to sleep.':'Not allowed yet: Android may stop the bot after a while in the background.';el.className='d '+(ok?'pos':'neg');$('#batBtn').style.display=ok?'none':''}}
   if(UI.tab==='trades'){const net=equity()-S.start;const tn=$('#tNet');tn.textContent=f$(net,1);tone(tn,net);$('#tFees').textContent=f$(A.fees);$('#tFills').textContent=A.fills;logT();
     $('#byStrat').innerHTML='<div class="bs mute" style="font-size:12px"><span>Strategy</span><span class="c">Trips</span><b style="font-weight:500">After fees</b></div>'+['mm','of','arb','pr'].map(k=>{const z=A.st[k];return '<div class="bs"><span>'+SNAME[k]+(S[k].on?'':' <span class="mute">(off)</span>')+'</span><span class="c">'+z.n+'</span><b class="'+(z.net>0.005?'pos':z.net<-0.005?'neg':'')+'">'+f$(z.net,1)+'</b></div>'}).join('')+(A.pos?'<div class="mute" style="font-size:12px;margin-top:6px">Open position not counted yet: '+f$(A.pos*(M.mid||A.avg))+' of coin.</div>':'');
     $('#byCoin').innerHTML='<div class="bs mute" style="font-size:12px"><span>Coin</span><span class="c">Trips</span><b style="font-weight:500">After fees</b></div>'+[...new Set([S.pair,...Object.keys(A.coin),...A.bench])].map(p=>{const c=A.coin[p]||{net:0,n:0};const st=p===S.pair?' <span class="pos">● trading</span>':A.bench.includes(p)?' <span class="neg">benched today</span>':'';return '<div class="bs"><span>'+p.split('/')[0]+st+'</span><span class="c">'+c.n+'</span><b class="'+(c.net>0.005?'pos':c.net<-0.005?'neg':'')+'">'+f$(c.net,1)+'</b></div>'}).join('');
@@ -1353,7 +1354,7 @@ function coach(){
   else if(running&&!A.fills&&S.mm.on&&S.mm.smart)add('','Waiting for a dip','The Market maker\'s buy order (green dashed line on the chart) sits '+(S.mm.dipBps/100).toFixed(2)+'% below the recent average price. A normal dip fills it, often within minutes to an hour. To trade more often, lower "Buy when price dips…" or pick a livelier coin like SOL, XRP or DOGE in Settings.');
   else if(!running&&!A.fills)add('','Ready when you are','Tap Start engine. With the patient Market maker the first trade can take a few minutes: it waits for the price to come to its order.');
   const wu=S.graceMin*60000-(Date.now()-(A.runStart||0));
-  if(M.stale&&running&&S.feed==='live')add('bad','Reconnecting to Kraken','Prices stopped arriving, so the bot pulled its orders. It is reconnecting and will carry on trading by itself. Nothing for you to do.');
+  if(M.stale&&running&&S.feed==='live')add('bad','Reconnecting to Polymarket','Prices stopped arriving, so the bot pulled its orders. It is reconnecting and will carry on trading by itself. Nothing for you to do.');
   else if((M.drops||0)>0&&running)add('','Connection dropped '+M.drops+'× this session','Each time, the bot pulled its orders, reconnected and carried on by itself. Mobile networks drop idle connections, especially at night; Wi-Fi is steadier.');
   const ev=(A.events||[]).slice(-1)[0];if(ev&&Date.now()-ev.t<30*60000)add('','Switched to '+ev.to.split('/')[0],ev.from.split('/')[0]+' had '+ev.why+', so the bot sold it and moved to '+ev.to.split('/')[0]+'. '+ev.from.split('/')[0]+' is benched for the rest of today.');
   if(A.vault>0&&!running&&A.fills)add('good','Vault: '+f$(A.vault)+' saved','Profit in the Vault is never traded, so it stays safe whatever happens next.');
@@ -1365,10 +1366,10 @@ function coach(){
   if(S.profile==='pro'&&A.fills>=10)add('','Lesson from the Pro demo','Fees paid grows faster than any profit, on every market. Real HFT firms pay close to 0% fees. Switch to Learner to trade the way that suits your fees.');
   for(const k of['mm','of','arb','pr']){const z=st[k];if(z.n<5||S.profile==='pro')continue;
     const bz=qOn('bayes')?qEdge(k):null;if(bz&&bz.n>=5)add(bz.p>=0.5?'good':'bad',SNAME[k]+': '+Math.round(bz.p*100)+'% likely to beat fees',bz.p>=0.5?'After '+bz.n+' round trips on '+S.pair.replace('/USD','')+', the evidence leans profitable. Stay patient; it can still change.':'After '+bz.n+' round trips the evidence leans against it on '+S.pair.replace('/USD','')+'. Consider another market, or run Study the past in the Lab.');
-    else if(z.net<0)add('bad',SNAME[k]+' is losing',f$(z.net)+' over '+z.n+' round trips. '+(k==='mm'?(S.mm.smart?'Raise its profit target, or try BTC → ETH or SOL in Settings, which swing more.':'Turn on Fee-aware pricing: tight quotes cannot beat your fees.'):k==='of'?(S.of.auto?'Raise Signal strength needed, or turn it off on quiet days.':'Turn on "Only trade when Edge check is green".'):k==='pr'?'Raise the stretch needed to enter (z-score), so it only trades bigger gaps.':'Raise Min profit after fees.'));
+    else if(z.net<0)add('bad',SNAME[k]+' is losing',f$(z.net)+' over '+z.n+' round trips. '+(k==='mm'?(S.mm.smart?'Raise its profit target, or try another outcome in Settings, which swing more.':'Turn on Fee-aware pricing: tight quotes cannot beat your fees.'):k==='of'?(S.of.auto?'Raise Signal strength needed, or turn it off on quiet days.':'Turn on "Only trade when Edge check is green".'):k==='pr'?'Raise the stretch needed to enter (z-score), so it only trades bigger gaps.':'Raise Min profit after fees.'));
     else add('good',SNAME[k]+' is working','Up '+f$(z.net)+' over '+z.n+' round trips. Leave it be. Only raise its order size after a few green days in a row.')}
   if(running&&window.Android&&!BOT){let ok=true;try{ok=window.Android.batteryOk()}catch(e){}if(!ok)add('bad','Let it run in the background','Go to Settings → Run in the background and tap Allow. Otherwise Android may put the bot to sleep after you close the app.')}
-  if(S.start<50)add('','Small balance','With '+f$(S.start)+', each order is a few dollars, so profits are cents. Fees are a percentage, so the lesson is the same as with big money. Exchanges also have minimum order sizes, for example about $2–5 for Bitcoin on Kraken.');
+  if(S.start<50)add('','Small balance','With '+f$(S.start)+', each order is a few dollars, so profits are cents. Fees are a percentage, so the lesson is the same as with big money. Exchanges also have minimum order sizes, for example about $2–5 for some outcomes.');
   if(A.fills>=10&&A.fees>Math.abs(equity()-S.start))add('','Fees are your biggest cost','You have paid '+f$(A.fees)+' in fees, more than your overall result. Patient styles trade less and keep more.');
   if((M.en||0)>200){const g=M.eg/M.en;
     if(g>0.3&&S.profile==='learner')add('good','The market is lively','Fast trades could beat fees '+Math.round(g*100)+'% of the time this session. If Learner has been green for a few days, try Balanced.');
@@ -1380,7 +1381,7 @@ function coach(){
   [...document.querySelectorAll('#tips .tip')].forEach((el,i)=>{el.querySelector('b').textContent=t[i][1];el.querySelector('span').textContent=t[i][2]});
 }
 function book(){
-  if(!M.ready){$('#book').innerHTML='<div class="mute">'+(S.feed==='live'?'Connecting to Kraken…':'Starting practice market…')+'</div>';$('#spr').textContent='';return}
+  if(!M.ready){$('#book').innerHTML='<div class="mute">'+(S.feed==='live'?'Connecting to Polymarket…':'Starting practice market…')+'</div>';$('#spr').textContent='';return}
   const a=M.askArr.slice(0,8),b=M.bidArr.slice(0,8),mx=Math.max(...a.map(x=>x[1]),...b.map(x=>x[1]));
   const me=(k,p)=>Q[k]&&Math.abs(Q[k].px-p)<1e-9?' me':'';
   const lv=(x,k)=>'<div class="lv'+me(k,x[0])+'"><i style="width:'+(x[1]/mx*100).toFixed(1)+'%"></i><span class="p">'+fp(x[0])+'</span><span>'+x[1].toFixed(4)+'</span></div>';
@@ -1420,7 +1421,7 @@ function logT(){
   el.innerHTML=A.log.slice(0,60).map(l=>'<div class="tr"><div class="n"><span class="sd '+l.side+'">'+(l.side==='both'?'BUY+SELL':l.side.toUpperCase())+'</span><span>'+l.tag+'</span></div><div class="r '+(l.pnl>0?'pos':l.pnl<0?'neg':'')+'">'+(l.pnl==null?f$(l.usd):f$(l.pnl,1))+'</div><div class="m">'+new Date(l.t).toLocaleTimeString()+(l.px?' · @ '+fp(l.px):'')+'</div><div class="m" style="text-align:right">fee '+f$(l.fee)+'</div></div>').join('');
 }
 let resizeT;addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(render,100)});
-marketsUI();connectMarkets();setInterval(marketsUI,30000);startFeeds();tab(UI.tab||'home');applyTheme();setInterval(render,250);
+marketsUI();connectMarkets();setInterval(marketsUI,30000);startFeeds();document.querySelectorAll('[data-k="arb.on"],[data-k="pr.on"],[data-k="allowShort"],[data-k="cbTaker"]').forEach(e=>e.disabled=true);tab(UI.tab||'home');applyTheme();setInterval(render,250);
 if(!UI.toured&&!BOT)setTimeout(()=>tour(0),400);
 if(UI.wasRunning&&activeN())setTimeout(()=>{if(!running&&!halted){$('#go').click()}},3500);// resume after a restart
 window.tsVisible=()=>{try{applyTheme()}catch(e){}};

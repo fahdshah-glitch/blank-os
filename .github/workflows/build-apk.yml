@@ -1,4 +1,4 @@
-name: Build TickStorm APK
+name: Build PolyStorm APK
 on:
   push:
   workflow_dispatch:
@@ -14,9 +14,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
       - run: gradle assembleRelease --no-daemon
-      - run: cp app/build/outputs/apk/release/app-release.apk TickStorm.apk
+      - run: cp app/build/outputs/apk/release/app-release.apk PolyStorm.apk
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: tickstorm-v1.${{ github.run_number }}
-          name: TickStorm HFT v1.${{ github.run_number }}
-          files: TickStorm.apk
+          tag_name: polystorm-v1.${{ github.run_number }}
+          name: PolyStorm v1.${{ github.run_number }}
+          files: PolyStorm.apk
