@@ -14,6 +14,7 @@ button{font:inherit;font-weight:600;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .pos{color:var(--bid)}.neg{color:var(--ask)}.mute{color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.nowl{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:14px;line-height:1.4}.nowl i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--acc);margin-top:6px}.nowl i.off{background:var(--mute)}.sesg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;border-top:1px solid var(--line);padding-top:10px}.sesg b{display:block;font-size:15px}.sesg span{font-size:11.5px;color:var(--mute)}
 </style></head><body>
 
 <style>
@@ -116,6 +117,12 @@ canvas{width:100%;height:170px;display:block}
   <div class="card eng">
     <div class="coach" id="coach"><i></i><div><b id="coachT">Engine stopped</b><div class="mute" id="coachS"></div></div></div>
     <div class="btns"><button class="go" id="go">Start engine</button><button class="kill" id="kill">Kill</button></div>
+  </div>
+
+  <div class="card" id="nowCard">
+    <div class="ch"><h2>Right now</h2><button class="q" data-h="nowh">?</button></div>
+    <div id="nowList"></div>
+    <div id="nowSes" style="margin-top:10px"></div>
   </div>
 
   <div class="card">
@@ -597,7 +604,7 @@ function backtestMM(c,p,from,to){const n=to-from;if(n<10)return null;let x=Math.
   return{net:end,trips,wins,fees,dd,buys,days:n/1440,sharpe:sv>0?mm/sv*Math.sqrt(365):0,open:pos>0}}
 // grid search on the training part, then judge the winner on unseen later data (walk-forward)
 function studyMM(c,fees,kf,pDown,mom){const n=c.c.length,cut=Math.floor(n*0.7),res=[];
-  const dips=[1,1.5,2,3,4,6,9,13],tgts=[1,2,3,5,8],stops=[10,20,40,80];
+  const dips=[1,1.5,2,3,4,6,9,13,20,30,45],tgts=[1,2,3,5,8,13,20],stops=[10,20,40,80,160];
   for(const dip of dips)for(const tgt of tgts)for(const stop of stops){const p={dip,tgt,stop,mk:fees.mk,tk:fees.tk,kq:kf.q,kr:kf.r,pDown,mom,gate:false};
     const r=backtestMM(c,p,0,cut);if(!r)continue;const sc=r.net-0.5*r.dd-(r.trips<cut/1440*0.3?1:0);res.push({p,r,sc})}
   res.sort((a,b)=>b.sc-a.sc);const best=res[0];if(!best)return null;
@@ -1058,7 +1065,7 @@ syncInputs();renderProfs();
 
 /* ---------- Bot Lab ---------- */
 const LAB={};// latest stats from each extra bot
-function myStats(){const e=equity()+A.vault;return{k:BOT||'1',pair:S.pair,profile:S.profile,ret:e-S.start,pct:(e-S.start)/S.start*100,day:equity()-A.dayStart,fees:A.fees,trips:A.trips,wins:A.wins,running,halted:!!halted}}
+function myStats(){const e=equity()+A.vault;return{k:BOT||'1',pair:S.pair,profile:S.profile,ret:e-S.start,pct:(e-S.start)/S.start*100,day:equity()-A.dayStart,fees:A.fees,trips:A.trips,wins:A.wins,running,halted:!!halted,now:nowShort(),up:(A.ses||{}).run||0,run:running?Date.now()-(A.runStart||Date.now()):0}}
 if(BOT){UI.toured=true;const lt=document.querySelector('.tabs [data-v=lab]');if(lt)lt.style.display='none';document.querySelector('.tabs>div').style.gridTemplateColumns='repeat(5,minmax(0,1fr))';
   if(FRESH){const pr=HP.get('pair');if(pr){S.pair=pr}const st=HP.get('style');const fs=HP.get('fees');if(fs){const [m,t,c,tier]=fs.split(',');S.maker=+m;S.taker=+t;S.cbTaker=+c;S.feeTier=tier}if(HP.get('feed'))S.feed=HP.get('feed');const sb=+HP.get('start');if(sb){S.start=sb;A=freshAcct()}
     if(st&&PROF[st]){const P=PROF[st].set;for(const k in P){if(typeof P[k]==='object')Object.assign(S[k],clone(DEF[k]),P[k]);else S[k]=P[k]}S.profile=st;fitToBalance()}save()}
@@ -1092,7 +1099,7 @@ function renderLab(){if(BOT)return;
   const rows=[Object.assign(myStats(),{k:'1'})].concat(UI.bots.map(b=>LAB[b.k]||{k:b.k,pair:b.pair,profile:b.style,ret:0,pct:0,day:0,fees:0,trips:0,wins:0,running:false,halted:false,loading:true}));
   rows.sort((a,b)=>b.pct-a.pct);
   $('#lb').innerHTML=rows.map((r,i)=>{const nm=(PROF[r.profile]||{}).n||'Custom';
-    return '<div class="bot'+(i===0&&rows.length>1&&r.trips?' lead':'')+'" data-k="'+r.k+'"><span class="rk">'+(i+1)+'</span><div><div class="nm">Bot '+r.k+' · '+r.pair.replace('/USD','')+'</div><div class="sub">'+nm+' · '+(r.loading?'starting…':r.running?'● running':r.halted?'stopped':'paused')+' · '+r.trips+' trips · fees '+f$(r.fees)+'</div></div>'+
+    return '<div class="bot'+(i===0&&rows.length>1&&r.trips?' lead':'')+'" data-k="'+r.k+'"><span class="rk">'+(i+1)+'</span><div><div class="nm">Bot '+r.k+' · '+r.pair.replace('/USD','')+'</div><div class="sub">'+nm+' · '+(r.loading?'starting…':r.running?'● running '+durTxt(r.run):r.halted?'stopped':'paused')+' · '+r.trips+' trips · fees '+f$(r.fees)+'</div>'+(r.now?'<div class="sub" style="margin-top:3px">Now: '+r.now+'</div>':'')+'<div class="sub">Ran '+durTxt(r.up)+' in total</div></div>'+
     '<div class="rt '+(r.pct>0.005?'pos':r.pct<-0.005?'neg':'')+'">'+(r.pct>=0?'+':'')+r.pct.toFixed(2)+'%<div class="sub" style="font-weight:600">'+f$(r.ret,1)+'</div></div>'+
     '<div class="act"><button class="mini" data-b="'+r.k+'" data-c="'+(r.running?'pause':'start')+'">'+(r.running?'Pause':'Start')+'</button>'+(r.k!=='1'?'<button class="mini" data-b="'+r.k+'" data-c="remove">Remove</button>':'')+'<span class="open" style="margin-left:auto;align-self:center">'+(r.k==='1'?'Open Home ›':'See details ›')+'</span></div></div>'}).join('');
   $('#addCard').style.display=UI.bots.length>=3?'none':'';
@@ -1113,6 +1120,7 @@ for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>tab(b.dat
 
 /* help sheets */
 const H={
+ nowh:['Right now','Plain words for what each strategy is doing this second: the order it is waiting on and how far the price has to move, or why it is sitting out. The timers show how long this run has lasted, how long the bot has run in total since you first started it, how much of that it held a trade, and how long it was paused or stopped. They reset when you tap Reset money.'],
  equity:['Paper balance','Your pretend money: cash plus the current value of any currency the bot holds. It starts at $10,000 (change it in Settings). Today shows the change since midnight, and All time shows the change since your last reset.'],
  chart:['Price chart','The pair\'s middle price (halfway between best bid and best ask) over the last 2 minutes. Each dot is one of your paper trades: green when the bot bought, red when it sold.'],
  edge:['Edge check','The most important card in the app. Typical move is how far the price usually moves in 5 seconds. Patient cost is what a buy plus a sell costs with maker orders that wait in the book. Fast cost is the same with instant (taker) orders. Fast trading only makes sense when the move beats the fast cost; otherwise the patient Market maker, which waits for bigger moves, is the better tool.'],
@@ -1267,11 +1275,11 @@ async function studyPast(){if(studying)return;studying=true;const days=+$('#stDa
     const m=new Map();for(const r of rows)m.set(r.t,r);rows=[...m.values()].sort((a,b)=>a.t-b.t);
     if(rows.length<1440)throw new Error('Only '+Math.round(rows.length/60)+' hours of data were available. A study needs at least a day.');
     const c={t:rows.map(r=>r.t),o:rows.map(r=>r.o),h:rows.map(r=>r.h),l:rows.map(r=>r.l),c:rows.map(r=>r.c)};
-    prog(0.93,'Training models and testing 160 settings on '+Math.round(rows.length/1440)+' days…');
+    prog(0.93,'Training models and testing 385 settings on '+Math.round(rows.length/1440)+' days…');
     const w=qWork();if(!w)throw new Error('This device can\'t run the study in the background.');
-    const hs=M.ready&&M.mid?M.spread/M.mid/2:(PAIRS[pair].o==='EUR_USD'?0.000028:0.00006);// half the spread: paid on each side of a forex trade
+    const hs=STUDY_HS||(M.ready&&M.mid&&!fxClosed()?Math.min(M.spread/M.mid/2,0.0002):0)||(PAIRS[pair].o==='EUR_USD'?0.000028:0.00006);// half the spread: paid on each side of a forex trade
     const r=await w.call('study',{c,fees:{mk:MK()/100+hs,tk:TK()/100+hs}});if(!r||r.err)throw new Error(r&&r.err||'Study failed');
-    prog(1,'Done: '+Math.round(r.days)+' days of '+pair.replace('/USD','')+' studied.');showStudy(r,pair)}
+    prog(1,'Done: '+Math.round(r.days)+' days of '+pair.replace('/USD','')+' studied, using its typical spread of '+(hs*2*1e4).toFixed(2)+' bps.');showStudy(r,pair)}
   catch(e){msg.textContent='Study stopped: '+(e.message||e)+(String(e.message).includes('HTTP')||String(e.message).includes('Failed')?' Check your internet connection and try again.':'')}
   studying=false;setTimeout(()=>{bw.style.display='none'},1500)}
 function showStudy(r,pair){const pct=v=>(v>=0?'+':'')+(v*100).toFixed(2)+'%',b=r.best,sz=S.mm.sizeUsd,bal=S.start;
@@ -1304,7 +1312,7 @@ function render(){
   qTick();if(running&&qOn())qMC(false);
   const ok=M.ready&&FS.kr==='on';$('#dKr').className='dot'+(ok?' on':FS.kr==='err'?' err':'');
   if(M.stale&&S.feed==='live'){$('#dKr').className='dot err';$('#feedTxt').textContent='Reconnecting…'}else
-  $('#feedTxt').textContent=S.feed==='sim'?'Practice market':FS.kr==='nokey'?'Connect OANDA in Settings':FS.kr==='badkey'?'OANDA key refused':fxClosed()?'Market closed (weekend)':ok?'Live · '+Math.max(0,Math.round(M.lat||0))+' ms':FS.kr==='err'?'Offline, retrying':'Connecting';
+  $('#feedTxt').textContent=S.feed==='sim'?'Practice market':FS.kr==='nokey'?'Connect OANDA in Settings':FS.kr==='badkey'?'OANDA key refused':fxClosed()?'Market closed (weekend)':ok?((M.lat||0)>60000?'No new price for '+durTxt(M.lat)+' (break)':'Live · '+Math.max(0,Math.round(M.lat||0))+' ms'):FS.kr==='err'?'Offline, retrying':'Connecting';
   const n=activeN(),go=$('#go'),co=$('#coach'),pl=n>1?'strategies':'strategy';
   go.textContent=running?'Pause engine':'Start engine';go.classList.toggle('stop',running);
   co.className='coach'+(running?' run':halted?' halt':'');
@@ -1429,7 +1437,11 @@ function logT(){
 let resizeT;addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(render,100)});
 /* ---------- ForexStorm: OANDA connection (practice account) ---------- */
 const OA_KEY='forexstorm.oanda';
-let OA=(()=>{try{return JSON.parse(localStorage.getItem(OA_KEY)||'null')||{}}catch(e){return{}}})();
+let OA=(()=>{let o=null;try{o=JSON.parse(localStorage.getItem(OA_KEY)||'null')}catch(e){}
+  // the key is also kept in the phone's own app storage, so it survives the app being closed or its web data being cleared
+  if((!o||!o.token)&&window.Android&&window.Android.prefGet){try{o=JSON.parse(window.Android.prefGet(OA_KEY)||'null');if(o&&o.token)localStorage.setItem(OA_KEY,JSON.stringify(o))}catch(e){}}
+  return o||{}})();
+function oaSave(){const v=OA.token?JSON.stringify(OA):'';try{if(v)localStorage.setItem(OA_KEY,v);else localStorage.removeItem(OA_KEY)}catch(e){}try{window.Android&&window.Android.prefSet&&window.Android.prefSet(OA_KEY,v)}catch(e){}}
 const oaBase=()=>OA.live?'https://api-fxtrade.oanda.com':'https://api-fxpractice.oanda.com';
 const oaStreamBase=()=>OA.live?'https://stream-fxtrade.oanda.com':'https://stream-fxpractice.oanda.com';
 // authenticated request: native in the Android app, fetch elsewhere (OANDA allows browser requests with a token)
@@ -1461,10 +1473,13 @@ function oaRows(j,inv){return(j.candles||[]).filter(c=>c.complete!==false&&c.mid
 async function krakenCandles(pair,interval){const p=PAIRS[pair];if(!p||!p.o||!OA.token)throw new Error('not connected');
   const g=interval===15?'M15':'M1',n=interval===15?300:720;return oaRows(JSON.parse(await ohttp('/v3/instruments/'+p.o+'/candles?price=M&granularity='+g+'&count='+n)),p.inv)}
 async function oaHistory(pair,days,prog){const p=PAIRS[pair];if(!p||!p.o)throw new Error('Pick a market first.');if(!OA.token)throw new Error('Connect your OANDA practice account in Settings first.');
-  const now=Math.floor(Date.now()/1000);let from=now-days*86400;const rows=[];let guard=0;
-  while(from<now-120&&guard++<400){const j=JSON.parse(await ohttp('/v3/instruments/'+p.o+'/candles?price=M&granularity=M1&count=5000&from='+from));const r=oaRows(j,p.inv);
+  const now=Math.floor(Date.now()/1000);let from=now-days*86400;const rows=[],sp=[];let guard=0;
+  while(from<now-120&&guard++<400){const j=JSON.parse(await ohttp('/v3/instruments/'+p.o+'/candles?price=MBA&granularity=M1&count=5000&from='+from));const r=oaRows(j,p.inv);
+    for(const c of j.candles||[])if(c.bid&&c.ask&&c.mid&&sp.length<400000)sp.push((c.ask.c-c.bid.c)/c.mid.c);
     if(!r.length){from+=5000*60;continue}rows.push(...r);from=r[r.length-1].t+60;prog&&prog(Math.min(0.9,(from-(now-days*86400))/(days*86400)*0.9),'Downloading '+pair+' history from OANDA… '+Math.round((from-(now-days*86400))/86400)+' of '+days+' days')}
+  sp.sort((a,b)=>a-b);STUDY_HS=sp.length>100?sp[Math.floor(sp.length/2)]/2:0;// typical half-spread over the whole period (not the spread right now)
   return rows}
+let STUDY_HS=0;
 // live prices: OANDA's streaming feed (native in the app), or polling once a second as a fallback
 const ST={id:0,live:null};
 window.tsStream=(id,line)=>{if(ST.live&&ST.live.id===id)ST.live.onLine(line)};
@@ -1496,11 +1511,11 @@ function connectCoinbase(g){}
 async function oaConnect(){const tok=($('#oaTok').value||'').trim(),live=$('#oaLive').checked,msg=$('#oaMsg');if(!tok){msg.textContent='Paste your API key first.';return}
   msg.textContent='Checking your key…';const prev=OA;OA={token:tok,live};
   try{const j=JSON.parse(await ohttp('/v3/accounts',tok));const a=(j.accounts||[])[0];if(!a)throw new Error('No accounts found for this key.');
-    OA.acct=a.id;try{localStorage.setItem(OA_KEY,JSON.stringify(OA))}catch(e){}
+    OA.acct=a.id;oaSave();
     msg.textContent='Connected to '+(live?'live':'practice')+' account '+a.id+'. Loading markets…';$('#oaTok').value='';
     await oaLoadMarkets();startFeeds();msg.textContent='Connected to '+(live?'live':'practice')+' account '+a.id+'. Prices are streaming.';oaUI()}
   catch(e){OA=prev;msg.textContent='Could not connect: '+(e.message||e)+'. Check that you copied the whole key and picked the right account type.'}}
-function oaUI(){const c=$('#oaState');if(c)c.textContent=OA.acct?'Connected · '+(OA.live?'live':'practice')+' account '+OA.acct:'Not connected';const d=$('#oaOff');if(d)d.style.display=OA.acct?'':'none'}
+function oaUI(){const t=$('#oaTok');if(t)t.placeholder=OA.token?'Key saved on this phone ('+OA.token.slice(0,4)+'…'+OA.token.slice(-4)+'). No need to enter it again.':'Paste your OANDA API key';const c=$('#oaState');if(c)c.textContent=OA.acct?'Connected · '+(OA.live?'live':'practice')+' account '+OA.acct:'Not connected';const d=$('#oaOff');if(d)d.style.display=OA.acct?'':'none'}
 
 function fxClosed(){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',hour12:false}).formatToParts(new Date());
   const d=p.find(x=>x.type==='weekday').value,h=+p.find(x=>x.type==='hour').value%24;return d==='Sat'||(d==='Fri'&&h>=17)||(d==='Sun'&&h<17)}catch(e){return false}}
@@ -1513,7 +1528,38 @@ else addEventListener('message',e=>{const d=e.data;if(d&&d.tsFwd&&typeof window[
 const NID=()=>BOT?'b'+BOT+':':'';
 for(const k of['arb.on','of.on']){const el=document.querySelector('[data-k="'+k+'"]');const c=el&&el.closest('.card');if(c)c.style.display='none';S[k.split('.')[0]].on=false}
 {const el=document.querySelector('[data-k="mm.on"]');const c=el&&el.closest('.card');const h=c&&c.querySelector('h3');if(h&&h.firstChild)h.firstChild.textContent='Limit-order trader';}
-window.__fx={get Q(){return Q},qDown:()=>qDown(),qDip:()=>qDip(),get QB(){return QB},get S(){return S},get A(){return A},get M(){return M},PAIRS};$('#oaGo').onclick=oaConnect;$('#oaOff').onclick=()=>{OA={};try{localStorage.removeItem(OA_KEY)}catch(e){}oaUI();$('#oaMsg').textContent='Disconnected. Your key was removed from this phone.';startFeeds()};oaUI();
+window.__fx={get Q(){return Q},qDown:()=>qDown(),qDip:()=>qDip(),get QB(){return QB},get S(){return S},get A(){return A},get M(){return M},PAIRS};$('#oaGo').onclick=oaConnect;$('#oaOff').onclick=()=>{OA={};oaSave();oaUI();$('#oaMsg').textContent='Disconnected. Your key was removed from this phone.';startFeeds()};oaUI();
+/* ---------- "Right now" card + session timer ---------- */
+const IS_PM=typeof calibStudy==='function';
+function durTxt(ms){ms=Math.max(0,ms||0);const m=Math.floor(ms/60000),h=Math.floor(m/60),d=Math.floor(h/24);return d?d+'d '+(h%24)+'h':h?h+'h '+(m%60)+'m':m?m+'m':Math.floor(ms/1000)+'s'}
+function gapTxt(a,b){if(!a||!b)return'';return IS_PM?Math.abs((a-b)*100).toFixed(1)+'¢':(Math.abs(a-b)/b*1e4).toFixed(1)+' bps'}
+function sesTick(){if(!A.ses)A.ses={t0:0,run:0,trade:0,off:0,last:Date.now()};const s=A.ses,now=Date.now(),dt=Math.min(now-(s.last||now),5000);s.last=now;
+  if(running&&!s.t0)s.t0=now;if(!s.t0)return;if(running){s.run+=dt;if(Math.abs(A.pos)*(M.mid||0)>=1)s.trade+=dt}else s.off+=dt}
+function nowLines(){const L=[];const mid=M.mid,unit=IS_PM?'shares':typeof oaConnect==='function'?'units':'coins';
+  if(!running){L.push(['off',halted?'Stopped by safety: '+halted:'Paused. Nothing is being bought or sold. Tap Start engine.']);
+    if(A.pos&&mid)L.push(['hold','Still holding '+Math.abs(A.pos).toFixed(IS_PM?0:4)+' '+unit+' bought at '+fp(A.avg)+' (now '+fp(mid)+'). They stay until you start again or tap Kill.']);return L}
+  if(!M.ready){L.push(['wait','Waiting for prices from the market…']);return L}
+  if(S.mm&&S.mm.on){const nm=SNAME.mm;let t;
+    if(MMs.stopping)t='Selling everything at the stop loss.';
+    else if(A.pos>0&&Q.ask)t='Holding '+Math.abs(A.pos).toFixed(IS_PM?0:4)+' '+unit+' bought at '+fp(A.avg)+'. Sell order waiting at '+fp(Q.ask.px)+', the price must rise '+gapTxt(Q.ask.px,mid)+' more.'+(Q.bid?' Also a buy-more order at '+fp(Q.bid.px)+'.':'');
+    else if(A.pos<0&&Q.bid)t='Short '+Math.abs(A.pos).toFixed(4)+' '+unit+' sold at '+fp(A.avg)+'. Buy-back order at '+fp(Q.bid.px)+'.';
+    else if(Q.bid)t='Buy order waiting at '+fp(Q.bid.px)+'. Price is '+fp(mid)+', so it must dip '+gapTxt(mid,Q.bid.px)+' to fill.';
+    else if(IS_PM&&(mid>0.9||mid<0.1))t='Not buying: this outcome is nearly decided ('+fp(mid)+'), so a buy risks a lot to win a little.';
+    else if(typeof qDown==='function'&&qDown())t='Not buying: the price is trending down, so it waits for the slide to stop.';
+    else if(M.fl<-0.7)t='Orders pulled for a moment: heavy selling right now.';
+    else t='Working out its next order…';L.push(['mm',nm+': '+t])}
+  if(S.of&&S.of.on){let t;if(OF.pending)t='Sending a fast order…';else if(OF.dir)t=(OF.dir>0?'In a fast buy':'In a fast sell')+' from '+fp(OF.entryPx)+' for '+durTxt(performance.now()-OF.entryT)+'. Exits at its target, stop or time limit.';
+    else if(S.of.auto&&!(M.moveBps>2*TK()*100))t='Sitting out: prices are moving less than the cost of a fast trade.';else t='Watching for a burst of buyers or sellers.';L.push(['of','Order-flow: '+t])}
+  if(S.pr&&S.pr.on&&!IS_PM){let t;if(PR.dir)t='In a pairs trade from '+fp(PR.entryPx)+', waiting for the price to snap back.';else if(PR.n<240)t='Still learning the normal ratio to '+refSym()+'.';else t='Stretch is '+(PR.z>=0?'+':'')+PR.z.toFixed(2)+'. It trades at ±'+S.pr.zIn+'.';L.push(['pr','Pairs: '+t])}
+  if(S.arb&&S.arb.on&&!IS_PM&&typeof oaConnect!=='function')L.push(['arb','Arbitrage: comparing Kraken and Coinbase prices; trades only when a gap beats both fees.']);
+  if(!L.length)L.push(['off','No strategy is turned on. Open Strategies and pick a style.']);return L}
+function nowShort(){const L=nowLines();return L[0][1].replace(/^[^:]{0,22}: /,'').slice(0,90)}
+function renderNow(){const el=$('#nowList');if(!el)return;sesTick();const s=A.ses||{},last=A.log[0];
+  el.innerHTML=nowLines().map(x=>'<div class="nowl"><i class="'+(x[0]==='off'?'off':'')+'"></i><span>'+x[1]+'</span></div>').join('');
+  $('#nowSes').innerHTML=!s.t0?'Starts timing when you tap Start engine.':
+    '<div class="sesg"><div><b>'+(running?durTxt(Date.now()-(A.runStart||Date.now())):'–')+'</b><span>This run</span></div><div><b>'+durTxt(s.run)+'</b><span>Running in total</span></div><div><b>'+durTxt(s.trade)+'</b><span>Holding a trade</span></div><div><b>'+durTxt(s.off)+'</b><span>Paused / stopped</span></div></div>'+
+    '<div class="mute" style="font-size:12.5px;margin-top:6px">Since '+new Date(s.t0).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'})+' · last trade '+(last?durTxt(Date.now()-last.t)+' ago':'none yet')+' · '+A.trips+' round trips</div>'}
+setInterval(()=>{sesTick();if(!document.hidden)renderNow()},1000);
 marketsUI();connectMarkets();setInterval(marketsUI,30000);startFeeds();tab(UI.tab||'home');applyTheme();setInterval(render,250);
 if(!UI.toured&&!BOT)setTimeout(()=>tour(0),400);
 if(UI.wasRunning&&activeN())setTimeout(()=>{if(!running&&!halted){$('#go').click()}},3500);// resume after a restart

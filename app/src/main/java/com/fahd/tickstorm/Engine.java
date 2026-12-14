@@ -182,6 +182,14 @@ public final class Engine {
             if (c != null) new Thread(() -> { try { c.disconnect(); } catch (Exception ignored) {} }).start();
         }
 
+        /** Small private store in the app's own storage (used to remember the OANDA key). */
+        @JavascriptInterface public String prefGet(String k) {
+            return app.getSharedPreferences("forexstorm", Context.MODE_PRIVATE).getString(k, "");
+        }
+        @JavascriptInterface public void prefSet(String k, String v) {
+            app.getSharedPreferences("forexstorm", Context.MODE_PRIVATE).edit().putString(k, v == null ? "" : v).apply();
+        }
+
         @JavascriptInterface public void status(String text) {
             status = text;
             BotService.refresh(app);
