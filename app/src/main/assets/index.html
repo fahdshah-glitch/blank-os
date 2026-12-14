@@ -119,7 +119,7 @@ canvas{width:100%;height:170px;display:block}
   <div class="card">
     <div class="ch"><h2 id="chT">BTC/USD</h2><span class="lbl"><span id="midTxt">–</span><button class="q" data-h="chart">?</button></span></div>
     <canvas id="ch"></canvas>
-    <div class="mute" style="font-size:12px;margin-top:6px">Last 2 minutes · dots are your paper trades (green buy, red sell)</div>
+    <div class="mute" style="font-size:12px;margin-top:6px">Last 2 minutes · dots are your paper trades · dashed lines are your waiting orders</div>
   </div>
 
   <div class="card">
@@ -185,11 +185,12 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
   <div class="mute" style="font-size:12.5px;padding:0 4px">Or fine-tune each strategy yourself below. Any change switches your style to Custom.</div>
   <div class="card st">
     <div class="ch" style="margin:0"><h3>Market maker<span class="badge">Beginner</span></h3><input type="checkbox" class="sw" data-k="mm.on" aria-label="Market maker on"></div>
-    <p>Like a shop: it sets a buy order a bit below the price and a sell order a bit above, then waits for others to trade with it. It always pays the cheaper maker fee.</p>
+    <p>Like a shop: it leaves a buy order just below the coin's recent average price. When a dip fills it, it puts up a sell order above what it paid plus both fees plus your profit. It always pays the cheaper maker fee.</p>
     <div class="stt" id="sMm">Off</div>
     <div class="row" style="margin-top:6px"><div><div class="t">Fee-aware pricing</div><div class="d">Recommended. Never sells for less than it paid plus both fees plus your profit target.</div></div><input type="checkbox" class="sw" data-k="mm.smart"></div>
     <details><summary>Advanced settings</summary><div class="f">
       <label>Order size (USD)<input type="number" data-k="mm.sizeUsd" min="10" step="10"></label>
+      <label>Buy when price dips below its recent average by (bps)<input type="number" data-k="mm.dipBps" min="1" step="1"></label>
       <label>Profit target after fees (bps)<input type="number" data-k="mm.tgtBps" min="1" step="1"></label>
       <label>Stop loss (bps)<input type="number" data-k="mm.stopBps" min="20" step="10"></label>
       <label>Min time between price changes (ms)<input type="number" data-k="mm.requoteMs" min="20" step="10"></label>
@@ -257,7 +258,7 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
   <div class="card">
     <h2 style="margin-bottom:6px">Market</h2>
     <div class="f">
-      <label>Coin<select data-k="pair"><option>BTC/USD</option><option>ETH/USD</option><option>SOL/USD</option></select></label>
+      <label>Coin<select data-k="pair"><option>BTC/USD</option><option>ETH/USD</option><option>SOL/USD</option><option>XRP/USD</option><option>DOGE/USD</option></select></label>
       <label>Price data<select data-k="feed"><option value="live">Live (Kraken + Coinbase)</option><option value="sim">Practice market (fake prices)</option></select></label>
     </div>
   </div>
@@ -376,23 +377,23 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
 <script>
 {
 const $=s=>document.querySelector(s);
-const PAIRS={'BTC/USD':{cb:'BTC-USD',tick:0.1,base:47500},'ETH/USD':{cb:'ETH-USD',tick:0.01,base:3600},'SOL/USD':{cb:'SOL-USD',tick:0.01,base:190}};
+const PAIRS={'BTC/USD':{cb:'BTC-USD',tick:0.1,base:47500},'ETH/USD':{cb:'ETH-USD',tick:0.01,base:3600},'SOL/USD':{cb:'SOL-USD',tick:0.01,base:190},'XRP/USD':{cb:'XRP-USD',tick:0.00001,base:2},'DOGE/USD':{cb:'DOGE-USD',tick:0.000001,base:0.3}};
 const DEPTH=10;
 const DEF={pair:'BTC/USD',feed:'live',start:10000,feeTier:'t1',maker:0.40,taker:0.80,cbTaker:1.20,lat:80,maxPosUsd:300,lossLimit:50,allowShort:false,profile:'',
-  mm:{on:false,smart:true,sizeUsd:100,tgtBps:20,stopBps:200,improve:true,requoteMs:150},
+  mm:{on:false,smart:true,sizeUsd:100,dipBps:15,tgtBps:20,stopBps:200,improve:true,requoteMs:150},
   of:{on:false,auto:true,sizeUsd:200,thr:0.6,holdMs:60000,coolMs:5000,tpBps:20,slBps:60},
   arb:{on:false,sizeUsd:200,minEdgeUsd:0.2}};
 // Kraken Pro spot tiers (schedule from July 2026). Coinbase has no confirmed Canadian rate, so its starter taker is kept at the highest reported level.
 const TIERS={t1:{n:'Starter: under $2.5K traded a month',mk:0.40,tk:0.80},t2:{n:'$2.5K+ a month',mk:0.30,tk:0.60},t3:{n:'$10K+ a month',mk:0.22,tk:0.38},t4:{n:'$25K+ a month',mk:0.20,tk:0.35},t5:{n:'$50K+ a month',mk:0.15,tk:0.30}};
 const PROF={
  learner:{n:'Learner',r:1,d:'Safest start. One patient strategy, small orders, small loss limit.',
-  set:{maxPosUsd:300,lossLimit:50,allowShort:false,mm:{on:true,smart:true,sizeUsd:100,tgtBps:20,stopBps:200},of:{on:false},arb:{on:true,sizeUsd:200,minEdgeUsd:0.2}},
+  set:{maxPosUsd:300,lossLimit:50,allowShort:false,mm:{on:true,smart:true,sizeUsd:100,dipBps:15,tgtBps:20,stopBps:200},of:{on:false},arb:{on:true,sizeUsd:200,minEdgeUsd:0.2}},
   why:'Only the fee-aware Market maker trades, with $100 orders. It sets a buy order below the price and only sells once it can cover both fees plus a 0.20% profit. The Arbitrage scanner also watches, but it only trades a price gap that still pays after fees. Expect few trades, slow progress and small losses on days the price only falls.'},
  balanced:{n:'Balanced',r:2,d:'Bigger orders. Order-flow joins in, but only when the market is moving enough to beat fees.',
-  set:{maxPosUsd:1000,lossLimit:150,allowShort:false,mm:{on:true,smart:true,sizeUsd:250,tgtBps:15,stopBps:180},of:{on:true,auto:true,sizeUsd:300,thr:0.6,tpBps:20,slBps:60,holdMs:60000,coolMs:5000},arb:{on:true,sizeUsd:400,minEdgeUsd:0.3}},
+  set:{maxPosUsd:1000,lossLimit:150,allowShort:false,mm:{on:true,smart:true,sizeUsd:250,dipBps:10,tgtBps:15,stopBps:180},of:{on:true,auto:true,sizeUsd:300,thr:0.6,tpBps:20,slBps:60,holdMs:60000,coolMs:5000},arb:{on:true,sizeUsd:400,minEdgeUsd:0.3}},
   why:'Same patient Market maker with $250 orders, plus Order-flow, which only trades while the Edge check card is green. Its profit target always sits above the round-trip fees. Try this after a few days on Learner, once you understand the Trades tab.'},
  active:{n:'Active',r:3,d:'Largest orders, smaller profit targets, short selling on. For experienced users.',
-  set:{maxPosUsd:2500,lossLimit:400,allowShort:true,mm:{on:true,smart:true,sizeUsd:500,tgtBps:10,stopBps:150},of:{on:true,auto:true,sizeUsd:600,thr:0.55,tpBps:15,slBps:50,holdMs:45000,coolMs:3000},arb:{on:true,sizeUsd:800,minEdgeUsd:0.3}},
+  set:{maxPosUsd:2500,lossLimit:400,allowShort:true,mm:{on:true,smart:true,sizeUsd:500,dipBps:7,tgtBps:10,stopBps:150},of:{on:true,auto:true,sizeUsd:600,thr:0.55,tpBps:15,slBps:50,holdMs:45000,coolMs:3000},arb:{on:true,sizeUsd:800,minEdgeUsd:0.3}},
   why:'More money per trade and smaller profit targets, so more trades happen and both wins and losses come faster. Short selling lets it profit from falling prices too. Only use this once Balanced has had several green days.'},
  pro:{n:'Pro HFT demo',r:3,d:'How big HFT firms trade: tight quotes, in and out in seconds. Loses at your fees. Use it to learn why.',
   set:{maxPosUsd:2000,lossLimit:200,allowShort:true,mm:{on:true,smart:false,sizeUsd:200},of:{on:true,auto:false,sizeUsd:500,thr:0.5,tpBps:2,slBps:8,holdMs:4000,coolMs:1000},arb:{on:true,sizeUsd:500,minEdgeUsd:0.5}},
@@ -429,6 +430,7 @@ function rebuild(tb,ta){
   M.obi=(sb-sa)/(sb+sa||1);M.ready=true;
   // safety: never trade on a book that looks broken (crossed or absurdly wide)
   M.sane=M.spread>0&&M.spread/M.mid<0.005;
+  if(M.sane){const t=performance.now();if(!M.anchor){M.anchor=M.mid;M.anT=t}else{const a=1-Math.exp(-(t-M.anT)/300000);M.anchor+=(M.mid-M.anchor)*a;M.anT=t}}
 }
 function decayFlow(now){const dt=now-M.flowT;if(dt>0){const f=Math.exp(-dt/2000);M.flow*=f;M.flowAbs*=f;M.flowT=now}}
 function score(){decayFlow(performance.now());
@@ -474,10 +476,16 @@ function taker(side,qty,tag,cb){
 const Q={bid:null,ask:null},MMs={last:0};
 function cancelQuotes(){Q.bid=Q.ask=null}
 function levelQty(arr,p){const l=arr.find(x=>Math.abs(x[0]-p)<1e-9);return l?l[1]:0}
-function place(k,px,qty){const o=Q[k];if(o&&Math.abs(o.px-px)<1e-9){o.left=Math.min(o.left,qty)||qty;return}
+function place(k,px,qty){const o=Q[k];if(o&&Math.abs(o.px-px)<1e-12){o.left=qty;return}
   Q[k]={px,qty,left:qty,queue:levelQty(k==='bid'?M.bidArr:M.askArr,px)};A.orders++}
+function mmCrossFill(){
+  const ba=M.askArr[0][0],bb=M.bidArr[0][0];
+  if(Q.bid&&ba<=Q.bid.px)mmFill('bid',Q.bid.left);
+  if(Q.ask&&bb>=Q.ask.px)mmFill('ask',Q.ask.left);
+}
 function mmTick(now){
   if(!S.mm.on||halted){cancelQuotes();return}
+  mmCrossFill();
   if(now-MMs.last<S.mm.requoteMs)return;MMs.last=now;
   if(S.mm.smart)return mmSmart();
   const tk=PAIRS[S.pair].tick,bb=M.bidArr[0][0],ba=M.askArr[0][0];
@@ -491,22 +499,26 @@ function mmTick(now){
   const aq=S.allowShort?qty:Math.min(qty,A.pos);
   if(aq*M.mid>=1&&(S.allowShort?-posUsd+S.mm.sizeUsd<=S.maxPosUsd:true))place('ask',pa,aq);else Q.ask=null;
 }
-// Fee-aware maker: buys below the price, only sells above cost + both maker fees + target, with a stop loss.
+// Fee-aware maker: rests a buy below the recent average (it does not chase the price), sells only above cost + both fees + target.
 function mmSmart(){
-  const tk=PAIRS[S.pair].tick,d=dec(),bb=M.bidArr[0][0],ba=M.askArr[0][0],fee=S.maker/100,tgt=S.mm.tgtBps/1e4,h=fee+tgt/2;
+  const tk=PAIRS[S.pair].tick,d=dec(),bb=M.bidArr[0][0],ba=M.askArr[0][0],fee=S.maker/100,tgt=S.mm.tgtBps/1e4,dip=S.mm.dipBps/1e4,an=M.anchor||M.mid;
   if(A.pos&&!MMs.stopping){const lossBps=(A.pos>0?(bb-A.avg):(A.avg-ba))/A.avg*1e4;
-    if(lossBps<=-S.mm.stopBps){MMs.stopping=true;cancelQuotes();taker(A.pos>0?'sell':'buy',Math.abs(A.pos),'Market maker stop',()=>{MMs.stopping=false});return}}
+    if(lossBps<=-S.mm.stopBps){MMs.stopping=true;cancelQuotes();taker(A.pos>0?'sell':'buy',Math.abs(A.pos),'Market maker stop',()=>{MMs.stopping=false;M.anchor=M.mid});return}}
   if(MMs.stopping)return;
-  const posUsd=A.pos*M.mid,sk=Math.max(-1,Math.min(1,posUsd/S.maxPosUsd));
-  let pb=M.mid*(1-h-sk*h*0.5),pa=M.mid*(1+h-sk*h*0.5);
-  if(A.pos>0)pa=Math.max(pa,A.avg*(1+2*fee+tgt));
-  if(A.pos<0)pb=Math.min(pb,A.avg*(1-2*fee-tgt));
-  pb=Math.min(Math.floor(pb/tk)*tk,ba-tk);pa=Math.max(Math.ceil(pa/tk)*tk,bb+tk);
-  pb=+pb.toFixed(d);pa=+pa.toFixed(d);
-  const qty=S.mm.sizeUsd/M.mid;
-  if(posUsd+S.mm.sizeUsd<=S.maxPosUsd)place('bid',pb,qty);else Q.bid=null;
-  const aq=S.allowShort?(A.pos>0?Math.min(qty,A.pos):qty):Math.min(qty,Math.max(0,A.pos));
-  if(aq*M.mid>=1&&(A.pos>0||(S.allowShort&&-posUsd+S.mm.sizeUsd<=S.maxPosUsd)))place('ask',pa,aq);else Q.ask=null;
+  const posUsd=A.pos*M.mid,size=S.mm.sizeUsd/M.mid;
+  let pb=null,bq=0,pa=null,aq=0;
+  if(A.pos>0){ // holding coins: sell all at a profit; add more only well below average cost
+    pa=A.avg*(1+2*fee+tgt);aq=A.pos;
+    if(posUsd+S.mm.sizeUsd<=S.maxPosUsd){pb=Math.min(an*(1-dip),A.avg*(1-2*dip));bq=size}
+  }else if(A.pos<0){ // short: buy back at a profit; add more only well above average
+    pb=A.avg*(1-2*fee-tgt);bq=-A.pos;
+    if(-posUsd+S.mm.sizeUsd<=S.maxPosUsd){pa=Math.max(an*(1+dip),A.avg*(1+2*dip));aq=size}
+  }else{
+    pb=an*(1-dip);bq=size;
+    if(S.allowShort){pa=an*(1+dip);aq=size}
+  }
+  if(pb!=null){pb=+Math.min(Math.floor(pb/tk)*tk,ba-tk).toFixed(d);place('bid',pb,bq)}else Q.bid=null;
+  if(pa!=null&&aq*M.mid>=1){pa=+Math.max(Math.ceil(pa/tk)*tk,bb+tk).toFixed(d);place('ask',pa,aq)}else Q.ask=null;
 }
 function mmFill(k,q){const o=Q[k];fill(k==='bid'?'buy':'sell',q,o.px,S.maker,'Market maker');o.left-=q;if(o.left<=1e-12)Q[k]=null}
 function mmOnTrade(t){
@@ -555,7 +567,7 @@ function arbTick(now){
 
 /* ---------- feeds ---------- */
 let gen=0,simT=null;const sockets=[];const FS={kr:'',cb:''};
-function stopFeeds(){gen++;for(const w of sockets.splice(0))try{w.close()}catch(e){};clearInterval(simT);simT=null;M.bids.clear();M.asks.clear();M.bidArr=[];M.askArr=[];M.ready=false;M.cb={};M.hist=[];M.fillsDraw=[];M.flow=0;M.flowAbs=0;M.flowRef=0;M.lat=null;FS.kr=FS.cb=''}
+function stopFeeds(){gen++;for(const w of sockets.splice(0))try{w.close()}catch(e){};clearInterval(simT);simT=null;M.bids.clear();M.asks.clear();M.bidArr=[];M.askArr=[];M.ready=false;M.cb={};M.hist=[];M.fillsDraw=[];M.flow=0;M.flowAbs=0;M.flowRef=0;M.lat=null;M.anchor=0;FS.kr=FS.cb=''}
 function startFeeds(){stopFeeds();const g=gen;if(S.feed==='sim')return startSim(g);connectKraken(g);connectCoinbase(g)}
 function connectKraken(g){
   let ws;try{ws=new WebSocket('wss://ws.kraken.com/v2')}catch(e){FS.kr='err';return}
@@ -755,7 +767,7 @@ function coach(){
   const add=(k,a,b)=>t.push([k,a,b]);
   if(!S.profile)add('','Pick a trading style','Go to Strategies and tap Learner. It is the safest way to start and sets everything for you.');
   else if(!n)add('','No strategy is on','Your settings have every strategy switched off. Pick a style in Strategies to turn the right ones on.');
-  else if(running&&!A.fills&&S.mm.on&&S.mm.smart)add('','Waiting patiently','The Market maker has a buy order sitting below the price. It only fills when the price dips to it, which can take minutes or longer. That waiting is what keeps fees from eating your money.');
+  else if(running&&!A.fills&&S.mm.on&&S.mm.smart)add('','Waiting for a dip','The Market maker\'s buy order (green dashed line on the chart) sits '+(S.mm.dipBps/100).toFixed(2)+'% below the recent average price. A normal dip fills it, often within minutes to an hour. To trade more often, lower "Buy when price dips…" or pick a livelier coin like SOL, XRP or DOGE in Settings.');
   else if(!running&&!A.fills)add('','Ready when you are','Tap Start engine. With the patient Market maker the first trade can take a few minutes: it waits for the price to come to its order.');
   if(running&&dayLoss>0.7*S.lossLimit)add('bad','Close to today\'s loss limit','You are down '+f$(dayLoss)+' of your '+f$(S.lossLimit)+' limit. The engine will stop itself at the limit. That is normal protection, not a fault.');
   if(A.pos&&M.mid){const l=(M.mid-A.avg)/A.avg*1e4*Math.sign(A.pos);if(l<-30)add('','Holding coins bought at a higher price','The bot bought at $'+fp(A.avg)+'. '+(S.mm.smart?'The fee-aware Market maker waits to sell above that price plus fees. If the price keeps falling, the stop loss sells at −'+(S.mm.stopBps/100).toFixed(1)+'%.':'It will sell when its strategy says so.'))}
@@ -789,6 +801,8 @@ function chart(){
   const c=cv.getContext('2d');c.setTransform(dp,0,0,dp,0,0);c.clearRect(0,0,w,h);
   const H=M.hist;if(H.length<2)return;
   const t0=Date.now()-120000;let lo=Infinity,hi=-Infinity;for(const p of H){lo=Math.min(lo,p.m);hi=Math.max(hi,p.m)}
+  const marks=[];if(Q.bid)marks.push([Q.bid.px,'--bid','Your buy']);if(Q.ask)marks.push([Q.ask.px,'--ask','Your sell']);
+  for(const m of marks){lo=Math.min(lo,m[0]);hi=Math.max(hi,m[0])}
   const pad=(hi-lo)*0.12||M.mid*0.0002;lo-=pad;hi+=pad;const R=62;
   const X=t=>(t-t0)/120000*(w-R),Y=v=>h-10-(v-lo)/(hi-lo)*(h-20);
   c.strokeStyle=col('--line');c.fillStyle=col('--mute');c.font='11px Inter,sans-serif';c.lineWidth=1;
@@ -800,6 +814,9 @@ function chart(){
   const bid=col('--bid'),ask=col('--ask'),cd=col('--card');
   for(const f of M.fillsDraw){if(f.t<t0)continue;c.fillStyle=f.side==='buy'?bid:ask;c.strokeStyle=cd;c.lineWidth=2;c.beginPath();c.arc(X(f.t),Y(f.px),4.5,0,7);c.fill();c.stroke()}
   const last=H[H.length-1];c.fillStyle=acc;c.beginPath();c.arc(X(last.t),Y(last.m),3.5,0,7);c.fill();
+  c.setLineDash([5,4]);c.lineWidth=1.5;c.font='600 11px Inter,sans-serif';
+  for(const m of marks){const y=Y(m[0]),cl=col(m[1]);c.strokeStyle=cl;c.beginPath();c.moveTo(0,y);c.lineTo(w-R,y);c.stroke();c.fillStyle=cl;c.fillText(m[2],4,y+(m[1]==='--bid'?14:-5))}
+  c.setLineDash([]);
 }
 let logN=-1,logTop=0;
 function logT(){
