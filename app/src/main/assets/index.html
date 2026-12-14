@@ -782,10 +782,12 @@ function mmTick(now){
 }
 // Fee-aware maker: rests a buy below the recent average (it does not chase the price), sells only above cost + both fees + target.
 function mmSmart(){
-  const tk=PAIRS[S.pair].tick,d=dec(),bb=M.bidArr[0][0],ba=M.askArr[0][0],fee=MK()/100,tgt=S.mm.tgtBps/1e4,dip=qDip()/1e4;
+  const tk=PAIRS[S.pair].tick,d=dec(),bb=M.bidArr[0][0],ba=M.askArr[0][0],fee=MK()/100,tgt=S.mm.tgtBps/1e4;let dip=qDip()/1e4;
   let an=qOn('kalman')&&QB.fair?QB.fair:(M.anchor||M.mid);
-  const as=qAS();if(as)an*=1-as.skew/1e4; // Avellaneda–Stoikov: lean prices away from what we already hold
-  const asHalf=as?as.half/1e4:0;
+  const as=qAS();if(as)an*=1-Math.max(-300,Math.min(300,as.skew))/1e4; // Avellaneda–Stoikov: lean prices away from what we already hold (capped)
+  // in a live match the volatility models can explode (a goal moves the price 20+ cents); keep quotes within 5 cents of fair, never off the 1¢–99¢ board
+  const cap=x=>Math.max(0,Math.min(x,0.05/Math.max(an,0.01)));
+  const asHalf=as?cap(as.half/1e4):0;dip=cap(dip);
   if(A.pos&&!MMs.stopping){const lossBps=(A.pos>0?(bb-A.avg):(A.avg-ba))/A.avg*1e4;
     if(lossBps<=-qStop()){MMs.stopping=true;cancelQuotes();taker(A.pos>0?'sell':'buy',Math.abs(A.pos),'Market maker stop',()=>{MMs.stopping=false;M.anchor=M.mid});return}}
   if(MMs.stopping)return;
@@ -803,6 +805,8 @@ function mmSmart(){
     if(S.allowShort){pa=an*(1+Math.max(dip,asHalf));aq=size}
   }
   if(pb!=null&&bq*M.mid<1)pb=null;
+  if(A.pos<=0&&(M.mid>0.9||M.mid<0.1))pb=null; // nearly decided: a buy here risks ~all of it to win a few cents
+  if(pb!=null&&pb<tk)pb=null;if(pa!=null)pa=Math.min(pa,1-tk);
   if(dumping&&A.pos>=0)pb=null;if(pumping&&A.pos<=0)pa=null;
   if(A.pos>=0&&qDown())pb=null; // no new buys in a downtrend (HMM mood or 12-hour momentum)
   if(pb!=null){pb=+Math.min(Math.floor(pb/tk)*tk,ba-tk).toFixed(d);place('bid',pb,bq)}else Q.bid=null;
@@ -1241,7 +1245,7 @@ function qMC(force){if(!QB.g||!QB.kf||QB.mcBusy)return;const now=performance.now
     goal:goal>0?Math.max(0.01,goal-dayPnl):0,loss:Math.max(0.01,S.lossLimit+dayPnl),pos:A.pos?A.pos*M.mid/1:0,avg:A.pos?A.avg/M.mid:1}).then(r=>{QB.mcBusy=false;if(r&&!r.err)QB.mc=Object.assign(r,{at:Date.now(),dayPnl})})}
 // effective distances used by the Market maker
 function qDip(){let d=S.mm.dipBps;if(qOn('garch')&&QB.g)d=Math.max(d,0.8*qVol(5));if(qOn('regime')&&qMood('wild')>0.6)d*=1.5;return d}
-function qStop(){let s=S.mm.stopBps;if(qOn('garch')&&QB.g)s=Math.max(s,3*qVol(60));return s}
+function qStop(){let s=S.mm.stopBps;if(qOn('garch')&&QB.g)s=Math.max(s,Math.min(1500,3*qVol(60)));return s}
 
 /* ---------- quant UI ---------- */
 const MOODN={calm:'Calm',up:'Trending up',down:'Trending down',wild:'Wild'},MOODC={calm:'var(--acc)',up:'var(--bid)',down:'var(--ask)',wild:'var(--warn)'};
@@ -1253,7 +1257,7 @@ function qRender(){const c=$('#qCard');if(!c)return;c.style.display=S.q.on?'':'n
     const mz=qMom();$('#qMood').textContent=MOODN[top]+' '+Math.round(Math.max(...pr)*100)+'% · '+Math.round(hmmFlip(QB.h,12)*100)+'% chance it changes within an hour'+(QB.bars.length>720?' · trend '+(mz>=0?'+':'')+mz.toFixed(1)+'σ':'')+(qDown()?' · buying paused':'');
     $('#qMoodBar').innerHTML=tags.map((t,i)=>pr[i]>0.005?'<i style="width:'+(pr[i]*100).toFixed(1)+'%;background:'+MOODC[t]+'" title="'+MOODN[t]+'"></i>':'').join('')}
   else{$('#qMood').textContent='–';$('#qMoodBar').innerHTML=''}
-  const as=qAS();$('#qAS').textContent=as?(as.inv?'holding '+as.inv.toFixed(1)+' orders → lean '+(-as.skew).toFixed(1)+' bps':'flat · half-spread '+as.half.toFixed(1)+' bps')+' · buy dip '+qDip().toFixed(0)+' bps':(S.q.as?'–':'off');
+  const ct=b=>(Math.min(b/1e4*(M.mid||0.5),0.05)*100).toFixed(1)+'¢';  const as=qAS();$('#qAS').textContent=as?(as.inv?'holding '+as.inv.toFixed(1)+' orders → lean '+(-Math.max(-300,Math.min(300,as.skew))).toFixed(0)+' bps':'flat · half-spread '+ct(as.half))+' · buy dip '+ct(qDip()):(S.q.as?'–':'off');
   const be=qEdge('all');$('#qBay').textContent=be?Math.round(be.p*100)+'% over '+be.n+' round trips':'needs 2+ round trips';$('#qBay').className=be?(be.p>0.6?'pos':be.p<0.3?'neg':''):'';
   const mc=QB.mc;$('#qMC').textContent=mc?(S.goalUsd||S.goalPct?Math.round(mc.pGoal*100)+'% goal · ':'')+Math.round(mc.pLoss*100)+'% loss limit · middle '+f$(mc.median,1):(running?'running…':'starts with the engine')}
 // Study the past: download 1-minute candles, then train + walk-forward test in the worker
@@ -1427,6 +1431,7 @@ function logT(){
   el.innerHTML=A.log.slice(0,60).map(l=>'<div class="tr"><div class="n"><span class="sd '+l.side+'">'+(l.side==='both'?'BUY+SELL':l.side.toUpperCase())+'</span><span>'+l.tag+'</span></div><div class="r '+(l.pnl>0?'pos':l.pnl<0?'neg':'')+'">'+(l.pnl==null?f$(l.usd):f$(l.pnl,1))+'</div><div class="m">'+new Date(l.t).toLocaleTimeString()+(l.px?' · @ '+fp(l.px):'')+'</div><div class="m" style="text-align:right">fee '+f$(l.fee)+'</div></div>').join('');
 }
 let resizeT;addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(render,100)});
+window.__fx={get Q(){return Q},qDown:()=>qDown(),get QB(){return QB},get S(){return S},get A(){return A},get M(){return M}};
 marketsUI();connectMarkets();setInterval(marketsUI,30000);startFeeds();document.querySelectorAll('[data-k="arb.on"],[data-k="pr.on"],[data-k="allowShort"],[data-k="cbTaker"]').forEach(e=>e.disabled=true);tab(UI.tab||'home');applyTheme();setInterval(render,250);
 if(!UI.toured&&!BOT)setTimeout(()=>tour(0),400);
 if(UI.wasRunning&&activeN())setTimeout(()=>{if(!running&&!halted){$('#go').click()}},3500);// resume after a restart
