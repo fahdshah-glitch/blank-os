@@ -302,6 +302,13 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
 .bot .act{grid-column:2/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
 #frames{position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;overflow:hidden}
 #frames iframe{width:360px;height:640px;border:0}
+#frames.open{inset:0;width:auto;height:auto;opacity:1;pointer-events:auto;z-index:70;background:var(--bg)}
+#frames.open iframe{position:absolute;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
+#frames.open iframe.show{top:calc(56px + env(safe-area-inset-top));width:100%;height:calc(100% - 56px - env(safe-area-inset-top));opacity:1;pointer-events:auto}
+#fbar{display:none;position:absolute;left:0;right:0;top:0;height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;align-items:center;gap:10px;background:var(--card);border-bottom:1px solid var(--line)}
+#frames.open #fbar{display:flex}
+#fbar b{font-size:16px}
+.bot{cursor:pointer}.bot .open{font-size:12.5px;color:var(--acc);font-weight:600}
 </style>
 <section class="view" id="v-lab">
   <div class="card">
@@ -330,7 +337,7 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
     <div class="mute" style="font-size:12.5px;margin-top:8px">Each new bot starts with the same paper balance and fees as Bot 1. Every bot uses battery and data, so remove the ones you don't need.</div>
   </div>
 </section>
-<div id="frames" aria-hidden="true"></div>
+<div id="frames" aria-hidden="true"><div id="fbar"><button class="mini" id="fBack">‹ Back to Lab</button><b id="fTitle"></b></div></div>
 
 <!-- ============ SETTINGS ============ -->
 <section class="view" id="v-set">
@@ -1040,35 +1047,42 @@ syncInputs();renderProfs();
 /* ---------- Bot Lab ---------- */
 const LAB={};// latest stats from each extra bot
 function myStats(){const e=equity()+A.vault;return{k:BOT||'1',pair:S.pair,profile:S.profile,ret:e-S.start,pct:(e-S.start)/S.start*100,day:equity()-A.dayStart,fees:A.fees,trips:A.trips,wins:A.wins,running,halted:!!halted}}
-if(BOT){UI.toured=true;
+if(BOT){UI.toured=true;const lt=document.querySelector('.tabs [data-v=lab]');if(lt)lt.style.display='none';document.querySelector('.tabs>div').style.gridTemplateColumns='repeat(5,minmax(0,1fr))';
   if(FRESH){const pr=HP.get('pair');if(pr){S.pair=pr}const st=HP.get('style');const fs=HP.get('fees');if(fs){const [m,t,c,tier]=fs.split(',');S.maker=+m;S.taker=+t;S.cbTaker=+c;S.feeTier=tier}if(HP.get('feed'))S.feed=HP.get('feed');const sb=+HP.get('start');if(sb){S.start=sb;A=freshAcct()}
     if(st&&PROF[st]){const P=PROF[st].set;for(const k in P){if(typeof P[k]==='object')Object.assign(S[k],clone(DEF[k]),P[k]);else S[k]=P[k]}S.profile=st;fitToBalance()}save()}
   setInterval(()=>{try{parent.postMessage({ts:'bot',s:myStats()},'*')}catch(e){}},2000);
-  addEventListener('message',e=>{const m=e.data||{};if(m.ts!=='cmd')return;if(m.cmd==='start'&&!running)$('#go').click();if(m.cmd==='pause'&&running)$('#go').click()});
+  addEventListener('message',e=>{const m=e.data||{};if(m.ts!=='cmd')return;if(m.cmd==='start'&&!running)$('#go').click();if(m.cmd==='pause'&&running)$('#go').click();if(m.cmd==='home')tab('home')});
 }else{
   addEventListener('message',e=>{const m=e.data||{};if(m.ts==='bot'&&m.s)LAB[m.s.k]=m.s});
   const frames=$('#frames');
-  const mkFrame=b=>{if(frames.querySelector('[data-k="'+b.k+'"]'))return;const f=document.createElement('iframe');f.dataset.k=b.k;
+  const mkFrame=b=>{if(frames.querySelector('iframe[data-k="'+b.k+'"]'))return;const f=document.createElement('iframe');f.dataset.k=b.k;
     f.src=location.pathname.split('/').pop()+'#bot='+b.k+'&pair='+encodeURIComponent(b.pair)+'&style='+b.style+'&start='+S.start+'&fees='+[S.maker,S.taker,S.cbTaker,S.feeTier].join(',')+'&feed='+S.feed;frames.appendChild(f)};
   (UI.bots||[]).forEach(mkFrame);
-  const send=(k,cmd)=>{const f=frames.querySelector('[data-k="'+k+'"]');if(f)try{f.contentWindow.postMessage({ts:'cmd',cmd},'*')}catch(e){}};
+  const send=(k,cmd)=>{const f=frames.querySelector('iframe[data-k="'+k+'"]');if(f)try{f.contentWindow.postMessage({ts:'cmd',cmd},'*')}catch(e){}};
   window.labCmd=(k,cmd)=>{if(k==='1'){if(cmd==='start'&&!running)$('#go').click();if(cmd==='pause'&&running)$('#go').click();return}
-    if(cmd==='remove'){const f=frames.querySelector('[data-k="'+k+'"]');if(f)f.remove();UI.bots=UI.bots.filter(b=>b.k!==k);delete LAB[k];try{localStorage.removeItem('tickstorm.v1.b'+k)}catch(e){}save();renderLab();return}
+    if(cmd==='remove'){closeBot();const f=frames.querySelector('iframe[data-k="'+k+'"]');if(f)f.remove();UI.bots=UI.bots.filter(b=>b.k!==k);delete LAB[k];try{localStorage.removeItem('tickstorm.v1.b'+k)}catch(e){}save();renderLab();return}
     send(k,cmd)};
   $('#labStart').onclick=()=>{labCmd('1','start');UI.bots.forEach(b=>send(b.k,'start'))};
   $('#labPause').onclick=()=>{labCmd('1','pause');UI.bots.forEach(b=>send(b.k,'pause'))};
   $('#nbAdd').onclick=()=>{if(UI.bots.length>=3)return;const used=UI.bots.map(b=>b.k);const k=['2','3','4'].find(x=>!used.includes(x));
     const b={k,pair:$('#nbPair').value,style:$('#nbStyle').value};try{localStorage.removeItem('tickstorm.v1.b'+k)}catch(e){}UI.bots.push(b);save();mkFrame(b);renderLab()};
-  $('#lb').addEventListener('click',e=>{const x=e.target.closest('[data-c]');if(x)labCmd(x.dataset.b,x.dataset.c)});
+  $('#lb').addEventListener('click',e=>{const x=e.target.closest('[data-c]');if(x){labCmd(x.dataset.b,x.dataset.c);return}
+    const b=e.target.closest('.bot');if(b)openBot(b.dataset.k)});
+  window.openBot=k=>{if(k==='1'){tab('home');return}const f=frames.querySelector('iframe[data-k="'+k+'"]');if(!f)return;
+    for(const x of frames.querySelectorAll('iframe'))x.classList.toggle('show',x===f);const r=LAB[k]||{};
+    $('#fTitle').textContent='Bot '+k+' · '+(r.pair||'').replace('/USD','')+' · '+((PROF[r.profile]||{}).n||'Custom');frames.classList.add('open');frames.removeAttribute('aria-hidden');try{f.contentWindow.postMessage({ts:'cmd',cmd:'home'},'*')}catch(e){}};
+  window.closeBot=()=>{frames.classList.remove('open');frames.setAttribute('aria-hidden','true');for(const x of frames.querySelectorAll('iframe'))x.classList.remove('show')};
+  $('#fBack').onclick=()=>closeBot();
 }
 function renderLab(){if(BOT)return;
+  const fs=document.querySelector('#frames iframe.show');if(fs){const r=LAB[fs.dataset.k]||{};$('#fTitle').textContent='Bot '+fs.dataset.k+' · '+(r.pair||'').replace('/USD','')+' · '+((PROF[r.profile]||{}).n||'Custom')}
   const sel=$('#nbPair');if(document.activeElement!==sel){const v=sel.value;sel.innerHTML=document.querySelector('[data-k="pair"]').innerHTML;sel.value=v||'SOL/USD';if(!sel.value)sel.selectedIndex=0}
   const rows=[Object.assign(myStats(),{k:'1'})].concat(UI.bots.map(b=>LAB[b.k]||{k:b.k,pair:b.pair,profile:b.style,ret:0,pct:0,day:0,fees:0,trips:0,wins:0,running:false,halted:false,loading:true}));
   rows.sort((a,b)=>b.pct-a.pct);
   $('#lb').innerHTML=rows.map((r,i)=>{const nm=(PROF[r.profile]||{}).n||'Custom';
-    return '<div class="bot'+(i===0&&rows.length>1&&r.trips?' lead':'')+'"><span class="rk">'+(i+1)+'</span><div><div class="nm">Bot '+r.k+' · '+r.pair.replace('/USD','')+'</div><div class="sub">'+nm+' · '+(r.loading?'starting…':r.running?'● running':r.halted?'stopped':'paused')+' · '+r.trips+' trips · fees '+f$(r.fees)+'</div></div>'+
+    return '<div class="bot'+(i===0&&rows.length>1&&r.trips?' lead':'')+'" data-k="'+r.k+'"><span class="rk">'+(i+1)+'</span><div><div class="nm">Bot '+r.k+' · '+r.pair.replace('/USD','')+'</div><div class="sub">'+nm+' · '+(r.loading?'starting…':r.running?'● running':r.halted?'stopped':'paused')+' · '+r.trips+' trips · fees '+f$(r.fees)+'</div></div>'+
     '<div class="rt '+(r.pct>0.005?'pos':r.pct<-0.005?'neg':'')+'">'+(r.pct>=0?'+':'')+r.pct.toFixed(2)+'%<div class="sub" style="font-weight:600">'+f$(r.ret,1)+'</div></div>'+
-    '<div class="act"><button class="mini" data-b="'+r.k+'" data-c="'+(r.running?'pause':'start')+'">'+(r.running?'Pause':'Start')+'</button>'+(r.k!=='1'?'<button class="mini" data-b="'+r.k+'" data-c="remove">Remove</button>':'')+'</div></div>'}).join('');
+    '<div class="act"><button class="mini" data-b="'+r.k+'" data-c="'+(r.running?'pause':'start')+'">'+(r.running?'Pause':'Start')+'</button>'+(r.k!=='1'?'<button class="mini" data-b="'+r.k+'" data-c="remove">Remove</button>':'')+'<span class="open" style="margin-left:auto;align-self:center">'+(r.k==='1'?'Open Home ›':'See details ›')+'</span></div></div>'}).join('');
   $('#addCard').style.display=UI.bots.length>=3?'none':'';
   const lead=rows[0];$('#labTip').textContent=rows.length<2?'Add a bot below to start comparing.':!rows.some(r=>r.trips)?'No trades yet. Give the bots time; patient styles can take a while to trade.':'Bot '+lead.k+' ('+((PROF[lead.profile]||{}).n||'Custom')+' on '+lead.pair.replace('/USD','')+') leads so far. Judge over several days, not minutes: a lead after a handful of trades is mostly luck.'}
 /* theme */
@@ -1118,7 +1132,7 @@ const H={
 const scrim=$('#scrim');
 function openSheet(html){$('#sheetBody').innerHTML=html;scrim.classList.add('on')}
 function closeSheet(){scrim.classList.remove('on')}
-window.tsCloseSheet=()=>{if(scrim.classList.contains('on')){closeSheet();return 1}if(UI.tab!=='home'){tab('home');return 1}return 0};
+window.tsCloseSheet=()=>{const fr=document.getElementById('frames');if(fr&&fr.classList.contains('open')){window.closeBot&&window.closeBot();return 1}if(scrim.classList.contains('on')){closeSheet();return 1}if(UI.tab!=='home'){tab('home');return 1}return 0};
 scrim.addEventListener('click',e=>{if(e.target===scrim)closeSheet()});
 function showHelp(k){const h=H[k];openSheet('<h3></h3><p></p><div class="sb"><button id="sClose">Close</button>'+(h[2]?'<button class="pr" id="sAct"></button>':'<span></span>')+'</div>');
   $('#sheetBody h3').textContent=h[0];$('#sheetBody p').textContent=h[1];$('#sClose').onclick=closeSheet;if(h[2]){$('#sAct').textContent=h[2][0];$('#sAct').onclick=h[2][1]}}
@@ -1320,7 +1334,7 @@ function render(){
     st('#sArb',S.arb.on,running?'Hunting for price gaps':'On, waiting for Start');
     $('#arbStat').textContent='Gaps seen this session: '+ARB.seen+' · big enough after fees: '+ARB.afterFee+(ARB.best>-1e8?' · biggest '+ARB.best.toFixed(2)+' bps':'');
   }
-  if(UI.tab==='lab')renderLab();
+  if(UI.tab==='lab'||document.querySelector('#frames.open'))renderLab();
   syncBg();
   if(UI.tab==='set'&&window.Android&&!BOT){let ok=false;try{ok=window.Android.batteryOk()}catch(e){}const el=$('#batSt');if(el){el.textContent=ok?'✓ Allowed: Android will not put TickStorm to sleep.':'Not allowed yet: Android may stop the bot after a while in the background.';el.className='d '+(ok?'pos':'neg');$('#batBtn').style.display=ok?'none':''}}
   if(UI.tab==='trades'){const net=equity()-S.start;const tn=$('#tNet');tn.textContent=f$(net,1);tone(tn,net);$('#tFees').textContent=f$(A.fees);$('#tFills').textContent=A.fills;logT();
