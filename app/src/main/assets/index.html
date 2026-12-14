@@ -1165,8 +1165,11 @@ const qOn=k=>S.q.on&&(!k||S.q[k]);
 // one shared HTTP helper: the Android app fetches natively (no browser restrictions); otherwise use fetch
 const HTTP={n:0,cb:{}};
 window.tsHttp=(id,code,body)=>{const f=HTTP.cb[id];delete HTTP.cb[id];if(f)f(code,body)};
+// Lab bots run in their own frames; the phone answers the main frame, so pass each answer on to the bot that asked
+if(!BOT){const own=window.tsHttp;window.tsHttp=(id,code,body)=>{const m=/^b(\w+):/.exec(String(id));if(m){const f=document.querySelector('iframe[data-k="'+m[1]+'"]');if(f&&f.contentWindow)f.contentWindow.postMessage({tsFwd:'tsHttp',a:[id,code,body]},'*');return}own(id,code,body)}}
+else addEventListener('message',e=>{const d=e.data;if(d&&d.tsFwd==='tsHttp')window.tsHttp(...d.a)});
 function http(url){if(window.__httpMock)return window.__httpMock(url);
-  if(window.Android&&window.Android.httpGet)return new Promise((res,rej)=>{const id='h'+(++HTTP.n);HTTP.cb[id]=(c,b)=>c>=200&&c<300?res(b):rej(new Error('HTTP '+c));setTimeout(()=>{if(HTTP.cb[id]){delete HTTP.cb[id];rej(new Error('timeout'))}},20000);window.Android.httpGet(url,id)});
+  if(window.Android&&window.Android.httpGet)return new Promise((res,rej)=>{const id=(BOT?'b'+BOT+':':'')+'h'+(++HTTP.n);HTTP.cb[id]=(c,b)=>c>=200&&c<300?res(b):rej(new Error('HTTP '+c));setTimeout(()=>{if(HTTP.cb[id]){delete HTTP.cb[id];rej(new Error('timeout'))}},20000);window.Android.httpGet(url,id)});
   return fetch(url).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()})}
 const krPair=p=>{let b=p.split('/')[0];if(b==='BTC')b='XBT';if(b==='DOGE')b='XDG';return b+'USD'};
 // Kraken 1-minute candles for the last 12 hours: lets the models start trained instead of learning for hours
@@ -1248,15 +1251,16 @@ function qRender(){const c=$('#qCard');if(!c)return;c.style.display=S.q.on?'':'n
   const mc=QB.mc;$('#qMC').textContent=mc?(S.goalUsd||S.goalPct?Math.round(mc.pGoal*100)+'% goal · ':'')+Math.round(mc.pLoss*100)+'% loss limit · middle '+f$(mc.median,1):(running?'running…':'starts with the engine')}
 // Study the past: download 1-minute candles, then train + walk-forward test in the worker
 let studying=false;
-async function studyPast(){if(studying)return;studying=true;const days=+$('#stDays').value,pair=S.pair,msg=$('#stMsg'),bw=$('#stBarW'),bar=$('#stBar');
+let studyNote='';async function studyPast(){if(studying)return;studying=true;studyNote='';const days=+$('#stDays').value,pair=S.pair,msg=$('#stMsg'),bw=$('#stBarW'),bar=$('#stBar');
   $('#stRep').innerHTML='';bw.style.display='';bar.style.width='0';
   const prog=(f,t)=>{bar.style.width=(f*100).toFixed(1)+'%';msg.textContent=t};
   try{let rows=[];const cb=PAIRS[pair].cb,end0=Math.floor(Date.now()/60000)*60,need=days*1440,steps=Math.ceil(need/300);let viaCb=PAIRS[pair].cls==='crypto';
     if(viaCb){try{for(let i=0;i<steps;i++){const end=end0-i*300*60,start=end-300*60;
-        const t=await http('https://api.exchange.coinbase.com/products/'+cb+'/candles?granularity=60&start='+new Date(start*1000).toISOString()+'&end='+new Date(end*1000).toISOString());
+        let t;for(let tr=0;;tr++){try{t=await http('https://api.exchange.coinbase.com/products/'+cb+'/candles?granularity=60&start='+new Date(start*1000).toISOString()+'&end='+new Date(end*1000).toISOString());break}
+          catch(er){if(tr>=5)throw er;prog(i/steps*0.9,'Coinbase asked us to slow down, waiting… '+Math.round(i/steps*days)+' of '+days+' days');await new Promise(r=>setTimeout(r,1500*(tr+1)))}}
         const a=JSON.parse(t);if(!Array.isArray(a))throw new Error('bad data');for(const r of a)rows.push({t:r[0],l:r[1],h:r[2],o:r[3],c:r[4]});
         prog((i+1)/steps*0.9,'Downloading '+pair.replace('/USD','')+' history from Coinbase… '+Math.round((i+1)/steps*days)+' of '+days+' days');
-        if(i%5===4)await new Promise(r=>setTimeout(r,250))}}catch(e){if(rows.length<1440){viaCb=false;rows=[]}}}
+        await new Promise(r=>setTimeout(r,i%5===4?400:120))}}catch(e){if(rows.length<1440){viaCb=false;rows=[]}else{studyNote='Coinbase stopped answering after '+Math.round(rows.length/1440)+' days, so the study uses those.'}}}
     if(!viaCb){prog(0.3,'Coinbase has no data for this market, so using Kraken\'s last 12 hours…');rows=await krakenCandles(pair,1)}
     const m=new Map();for(const r of rows)m.set(r.t,r);rows=[...m.values()].sort((a,b)=>a.t-b.t);
     if(rows.length<1440)throw new Error('Only '+Math.round(rows.length/60)+' hours of data were available. A study needs at least a day.');
@@ -1264,7 +1268,7 @@ async function studyPast(){if(studying)return;studying=true;const days=+$('#stDa
     prog(0.93,'Training models and testing 160 settings on '+Math.round(rows.length/1440)+' days…');
     const w=qWork();if(!w)throw new Error('This device can\'t run the study in the background.');
     const r=await w.call('study',{c,fees:{mk:MK()/100,tk:TK()/100}});if(!r||r.err)throw new Error(r&&r.err||'Study failed');
-    prog(1,'Done: '+Math.round(r.days)+' days of '+pair.replace('/USD','')+' studied.');showStudy(r,pair)}
+    prog(1,'Done: '+Math.round(r.days)+' days of '+pair.replace('/USD','')+' studied.'+(studyNote?' '+studyNote:''));showStudy(r,pair)}
   catch(e){msg.textContent='Study stopped: '+(e.message||e)+(String(e.message).includes('HTTP')||String(e.message).includes('Failed')?' Check your internet connection and try again.':'')}
   studying=false;setTimeout(()=>{bw.style.display='none'},1500)}
 function showStudy(r,pair){const pct=v=>(v>=0?'+':'')+(v*100).toFixed(2)+'%',b=r.best,sz=S.mm.sizeUsd,bal=S.start;
