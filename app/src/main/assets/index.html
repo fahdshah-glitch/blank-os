@@ -382,7 +382,7 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
     <div class="row"><div><div class="t">Use the quant brain</div><div class="d">Lets the models below steer the Market maker and Pairs trading.</div></div><input type="checkbox" class="sw" data-k="q.on"></div>
     <div class="row"><div><div class="t">Kalman fair price</div><div class="d">Buy below a noise-filtered price; self-adjusting ratio for Pairs.</div></div><input type="checkbox" class="sw" data-k="q.kalman"></div>
     <div class="row"><div><div class="t">GARCH volatility</div><div class="d">Wider buy distance and stop when a storm is forecast.</div></div><input type="checkbox" class="sw" data-k="q.garch"></div>
-    <div class="row"><div><div class="t">HMM mood filter</div><div class="d">No new buys while the market is in a downtrend mood.</div></div><input type="checkbox" class="sw" data-k="q.regime"></div>
+    <div class="row"><div><div class="t">HMM mood filter</div><div class="d">No new buys in a downtrend: the HMM mood, or the last 12 hours or 3 days falling more than normal.</div></div><input type="checkbox" class="sw" data-k="q.regime"></div>
     <div class="row"><div><div class="t">Avellaneda–Stoikov pricing</div><div class="d">Lean prices away from what the bot already holds.</div></div><input type="checkbox" class="sw" data-k="q.as"></div>
     <div class="row"><div><div class="t">Bayesian market switching</div><div class="d">Leave a market once it is unlikely to beat fees.</div></div><input type="checkbox" class="sw" data-k="q.bayes"></div>
     <div class="f"><label>Inventory caution (Avellaneda–Stoikov γ)<input type="number" data-k="q.gamma" min="0.001" step="0.005"></label></div>
@@ -533,8 +533,11 @@ function hmmFit(x,it){const n=x.length,K=3;if(n<30)return null;const ab=Array.fr
   const p=[al[(n-1)*K],al[(n-1)*K+1],al[(n-1)*K+2]];
   return hmmLabel({mu,sd,A,p})}
 // name each state from its behaviour: drift relative to noise and volatility rank
-function hmmLabel(h){const rank=[0,1,2].sort((i,j)=>h.sd[i]-h.sd[j]);h.tag=[0,0,0].map((_,k)=>{const d=h.mu[k]/h.sd[k];
-    if(d<-0.12)return'down';if(d>0.12)return'up';return rank[2]===k?'wild':'calm'});return h}
+function hmmLabel(h){const d=h.mu.map((m,k)=>m/h.sd[k]),lo=d.indexOf(Math.min(...d)),hi=d.indexOf(Math.max(...d)),vr=[0,1,2].sort((i,j)=>h.sd[i]-h.sd[j]);
+  h.tag=[0,1,2].map(k=>k===lo&&d[k]<-0.03?'down':k===hi&&d[k]>0.03?'up':vr[2]===k?'wild':'calm');return h}
+// time-series momentum: last 12 hours' move in units of normal 12-hour noise (below -1 = a real downtrend)
+function momSeries(c,sd1){const n=c.length,out=new Float64Array(n),W=[720,4320];// worst of the 12-hour and 3-day trend, in noise units
+  for(let i=720;i<n;i++){let z=1e9;for(const w of W)if(i>=w)z=Math.min(z,Math.log(c[i]/c[i-w])*1e4/(sd1*Math.sqrt(w)));out[i]=z}return out}
 function hmmStep(h,x){const K=3,p=[0,0,0];let s=0;for(let k=0;k<K;k++){let a=0;for(let j=0;j<K;j++)a+=h.p[j]*h.A[j][k];a*=qG(x,h.mu[k],h.sd[k]);p[k]=a;s+=a}for(let k=0;k<K;k++)p[k]/=s;h.p=p;return p}
 function hmmProb(h,tag){let s=0;for(let k=0;k<3;k++)if(h.tag[k]===tag)s+=h.p[k];return s}
 // filtered P(downtrend) for every point of a series (used by the backtest so it never sees the future)
@@ -562,7 +565,7 @@ function bayesEdge(v,cost){const x=v.concat([-cost,-cost]);const n=x.length;let 
 function backtestMM(c,p,from,to){const n=to-from;if(n<10)return null;let x=Math.log(c.c[from]),P=p.kr,pos=0,avg=0,eq=0,peak=0,dd=0,trips=0,wins=0,fees=0,buys=0;
   const day=new Map();const dip=p.dip/1e4,tgt=p.tgt/1e4,stop=p.stop/1e4,size=1;let bought=-1;
   for(let i=from;i<to;i++){const fair=Math.exp(x);let pnlNow=0;
-    if(pos===0){const bid=fair*(1-dip);const blocked=p.gate&&p.pDown&&p.pDown[i]>=0.5;
+    if(pos===0){const bid=fair*(1-dip);const blocked=p.gate&&((p.pDown&&p.pDown[i]>=0.5)||(p.mom&&p.mom[i]<-1));
       if(!blocked&&c.l[i]<=bid){pos=size/bid;avg=bid;const f=size*p.mk;fees+=f;eq-=f;bought=i;buys++}}
     else if(i>bought){const ask=avg*(1+2*p.mk+tgt),sp=avg*(1-stop);
       if(c.l[i]<=sp){const px=Math.min(c.o[i],sp)*(1-0.0005);const g=pos*(px-avg),f=pos*px*p.tk;eq+=g-f;fees+=f;pnlNow=g-f-size*p.mk;trips++;if(pnlNow>0)wins++;pos=0}
@@ -574,9 +577,9 @@ function backtestMM(c,p,from,to){const n=to-from;if(n<10)return null;let x=Math.
   const end=eq+(pos?pos*(c.c[to-1]-avg):0);
   return{net:end,trips,wins,fees,dd,buys,days:n/1440,sharpe:sv>0?mm/sv*Math.sqrt(365):0,open:pos>0}}
 // grid search on the training part, then judge the winner on unseen later data (walk-forward)
-function studyMM(c,fees,kf,pDown){const n=c.c.length,cut=Math.floor(n*0.7),res=[];
+function studyMM(c,fees,kf,pDown,mom){const n=c.c.length,cut=Math.floor(n*0.7),res=[];
   const dips=[5,10,15,25,40,60,90,130],tgts=[5,10,20,40,80],stops=[100,200,400,800];
-  for(const dip of dips)for(const tgt of tgts)for(const stop of stops){const p={dip,tgt,stop,mk:fees.mk,tk:fees.tk,kq:kf.q,kr:kf.r,pDown,gate:false};
+  for(const dip of dips)for(const tgt of tgts)for(const stop of stops){const p={dip,tgt,stop,mk:fees.mk,tk:fees.tk,kq:kf.q,kr:kf.r,pDown,mom,gate:false};
     const r=backtestMM(c,p,0,cut);if(!r)continue;const sc=r.net-0.5*r.dd-(r.trips<cut/1440*0.3?1:0);res.push({p,r,sc})}
   res.sort((a,b)=>b.sc-a.sc);const best=res[0];if(!best)return null;
   const test=backtestMM(c,best.p,cut,n),testG=backtestMM(c,Object.assign({},best.p,{gate:true}),cut,n),trainG=backtestMM(c,Object.assign({},best.p,{gate:true}),0,cut);
@@ -604,7 +607,9 @@ function qStudy(o){const c=o.c,n=c.c.length;if(n<1440)return{err:'Not enough his
   const r5=[],idx=[];for(let i=5;i<n;i+=5){r5.push(Math.log(c.c[i]/c.c[i-5])*1e4);idx.push(i)}
   const ntr=Math.floor(cut/5),h=hmmFit(r5.slice(Math.max(0,ntr-6000),ntr),30);
   let pDown=null;if(h){const f=hmmFilterSeries(h,r5);pDown=new Float64Array(n);let j=0;for(let i=0;i<n;i++){while(j+1<idx.length&&idx[j+1]<=i)j++;pDown[i]=idx[j]<=i?f[j]:0.33}}
-  const st=studyMM(c,o.fees,kf,pDown);if(!st)return{err:'Study failed'};
+  const mom=momSeries(c.c,Math.sqrt(g.uncond));
+  let gated=0;for(let i=cut;i<n;i++)if((pDown&&pDown[i]>=0.5)||mom[i]<-1)gated++;
+  const st=studyMM(c,o.fees,kf,pDown,mom);if(st)st.gatedPct=gated/Math.max(1,n-cut);if(!st)return{err:'Study failed'};
   const moods=h?h.tag.map((t,k)=>({tag:t,mu:h.mu[k],sd:h.sd[k]})):[];
   return Object.assign(st,{kf,g:{w:g.w,a:g.a,b:g.b},moods,days:n/1440,from:c.t[0],to:c.t[n-1]})}
 function hmmFlip(h,steps){let p=h.p.slice();const k0=p.indexOf(Math.max(...p));for(let s=0;s<steps;s++){const n=[0,0,0];for(let j=0;j<3;j++)for(let k=0;k<3;k++)n[k]+=p[j]*h.A[j][k];p=n}return 1-p[k0]}
@@ -788,7 +793,7 @@ function mmSmart(){
   }
   if(pb!=null&&bq*M.mid<1)pb=null;
   if(dumping&&A.pos>=0)pb=null;if(pumping&&A.pos<=0)pa=null;
-  if(qOn('regime')&&QB.h&&A.pos>=0&&qMood('down')>=0.5)pb=null; // no new buys while the market is in a downtrend mood
+  if(A.pos>=0&&qDown())pb=null; // no new buys in a downtrend (HMM mood or 12-hour momentum)
   if(pb!=null){pb=+Math.min(Math.floor(pb/tk)*tk,ba-tk).toFixed(d);place('bid',pb,bq)}else Q.bid=null;
   if(pa!=null&&aq*M.mid>=1){pa=+Math.max(Math.ceil(pa/tk)*tk,bb+tk).toFixed(d);place('ask',pa,aq)}else Q.ask=null;
 }
@@ -1162,9 +1167,10 @@ function qFit(){const b=QB.bars;if(b.length<60)return;
   const h=r5.length>=30?hmmFit(r5.slice(-600),30):null;if(h){QB.h=h;QB.r5i=b.length}
   const kf=kalmanFit(b.slice(-720).map(Math.log));QB.kf=kf;if(!QB.x){QB.x=Math.log(b[b.length-1]);QB.P=kf.r}
   QB.ready=true;QB.fitN=b.length}
-function qBootstrap(){QB.bars=[];QB.g=QB.h=QB.kf=null;QB.ready=false;QB.x=0;QB.mc=null;QB.pk={a:0,b:1,P:[[1,0],[0,1]],Ve:1e-6,n:0,z:0,t:0};QB.lastMin=0;
+function qBootstrap(){QB.p72=0;QB.bars=[];QB.g=QB.h=QB.kf=null;QB.ready=false;QB.x=0;QB.mc=null;QB.pk={a:0,b:1,P:[[1,0],[0,1]],Ve:1e-6,n:0,z:0,t:0};QB.lastMin=0;
   const pair=S.pair,g0=gen;QB.boot='Loading the last 12 hours…';
   if(S.feed==='sim'){setTimeout(()=>{if(gen!==g0)return;QB.bars=synthBars(720,(T[pair]||{}).last||PAIRS[pair].base||100);QB.boot='Trained on 12 hours of practice data';qFit()},300);return}
+  krakenCandles(pair,15).then(c=>{if(gen!==g0||!c.length)return;const t72=Date.now()/1000-72*3600;const k=c.find(x=>x.t>=t72);if(k)QB.p72=k.c}).catch(()=>{});
   krakenCandles(pair,1).then(c=>{if(gen!==g0)return;QB.bars=c.map(x=>x.c);QB.boot='Trained on the last '+Math.round(c.length/60)+' hours from Kraken';qFit()})
     .catch(()=>{if(gen!==g0)return;QB.boot='Couldn\'t load history, learning from live prices (about 1 hour)'})}
 // called every render: build 1-minute bars from live prices; update models
@@ -1189,6 +1195,10 @@ function qTick(){if(!M.ready||!M.sane)return;const now=performance.now(),mid=M.m
 function qTrade(t){if(!M.ready)return;const d=Math.abs(t.price-M.mid)/M.mid*1e4;QB.kd=QB.kdN?QB.kd*0.98+d*0.02:d;QB.kdN++}
 const qVol=h=>QB.g?Math.sqrt(garchHorizon(QB.g,h)):0; // bps over h minutes
 const qMood=t=>QB.h?hmmProb(QB.h,t):0;
+function qMom(){if(!QB.g||!M.mid)return 0;const sd=Math.sqrt(QB.g.uncond),b=QB.bars,n=b.length;let z=0;
+  if(n>=721)z=Math.min(z,Math.log(M.mid/b[n-721])*1e4/(sd*Math.sqrt(720)));
+  const p72=QB.p72;if(p72)z=Math.min(z,Math.log(M.mid/p72)*1e4/(sd*Math.sqrt(4320)));return z}
+const qDown=()=>qOn('regime')&&((QB.h&&qMood('down')>=0.5)||qMom()<-1);
 // Avellaneda–Stoikov: reservation price and half-spread (bps), inventory measured in order sizes
 function qAS(){if(!qOn('as')||!QB.g)return null;const gam=S.q.gamma,var60=garchHorizon(QB.g,60),k=1/Math.max(QB.kd||0.5,0.05);
   const inv=A.pos*M.mid/Math.max(1,S.mm.sizeUsd);const skew=inv*gam*var60,half=gam*var60/2+Math.log(1+gam/k)/gam;return{skew,half,inv}}
@@ -1216,7 +1226,7 @@ function qRender(){const c=$('#qCard');if(!c)return;c.style.display=S.q.on?'':'n
   $('#qFair').textContent=QB.fair&&M.mid?'$'+fp(QB.fair)+' ('+((M.mid/QB.fair-1)*1e4>=0?'+':'')+((M.mid/QB.fair-1)*1e4).toFixed(1)+' bps)':'–';
   $('#qVol').textContent=QB.g?'±'+qVol(5).toFixed(1)+' bps'+(QB.g.a+QB.g.b>0.97?' · storms linger':''):'–';
   if(QB.h){const tags=['calm','up','down','wild'],pr=tags.map(t=>qMood(t)),top=tags[pr.indexOf(Math.max(...pr))];
-    $('#qMood').textContent=MOODN[top]+' '+Math.round(Math.max(...pr)*100)+'% · '+Math.round(hmmFlip(QB.h,12)*100)+'% chance it changes within an hour';
+    const mz=qMom();$('#qMood').textContent=MOODN[top]+' '+Math.round(Math.max(...pr)*100)+'% · '+Math.round(hmmFlip(QB.h,12)*100)+'% chance it changes within an hour'+(QB.bars.length>720?' · trend '+(mz>=0?'+':'')+mz.toFixed(1)+'σ':'')+(qDown()?' · buying paused':'');
     $('#qMoodBar').innerHTML=tags.map((t,i)=>pr[i]>0.005?'<i style="width:'+(pr[i]*100).toFixed(1)+'%;background:'+MOODC[t]+'" title="'+MOODN[t]+'"></i>':'').join('')}
   else{$('#qMood').textContent='–';$('#qMoodBar').innerHTML=''}
   const as=qAS();$('#qAS').textContent=as?(as.inv?'holding '+as.inv.toFixed(1)+' orders → lean '+(-as.skew).toFixed(1)+' bps':'flat · half-spread '+as.half.toFixed(1)+' bps')+' · buy dip '+qDip().toFixed(0)+' bps':(S.q.as?'–':'off');
@@ -1243,15 +1253,16 @@ async function studyPast(){if(studying)return;studying=true;const days=+$('#stDa
     prog(1,'Done: '+Math.round(r.days)+' days of '+pair.replace('/USD','')+' studied.');showStudy(r,pair)}
   catch(e){msg.textContent='Study stopped: '+(e.message||e)+(String(e.message).includes('HTTP')||String(e.message).includes('Failed')?' Check your internet connection and try again.':'')}
   studying=false;setTimeout(()=>{bw.style.display='none'},1500)}
-function showStudy(r,pair){const pct=v=>(v>=0?'+':'')+(v*100).toFixed(2)+'%',b=r.best;
-  const row=(n,x)=>'<div class="bs"><span>'+n+'</span><span class="c">'+(x?x.trips:'–')+'</span><b class="'+(x&&x.net>0?'pos':'neg')+'">'+(x?pct(x.net):'–')+'</b></div>';
+function showStudy(r,pair){const pct=v=>(v>=0?'+':'')+(v*100).toFixed(2)+'%',b=r.best,sz=S.mm.sizeUsd,bal=S.start;
+  const usd=x=>f$(x*sz,1)+' ('+(x*sz/bal*100>=0?'+':'')+(x*sz/bal*100).toFixed(2)+'%)';
+  const row=(n,x)=>'<div class="bs"><span>'+n+'</span><span class="c">'+(x?x.trips:'–')+'</span><b class="'+(x&&x.net>0?'pos':'neg')+'">'+(x?usd(x.net):'–')+'</b></div>';
   const testDays=r.days*0.3,gateHelps=r.testG&&r.test&&r.testG.net>r.test.net;
   const verdict=r.test.net>0&&r.test.trips>=3?'These settings made money on data they had never seen. That is a good sign, but past results never guarantee future ones.':r.test.trips<3?'Very few trades in the test period, so the result means little. Try a longer study or a livelier coin.':'Even the best settings lost money on unseen data after fees. The honest answer for this market right now: don\'t expect the Market maker to profit here.';
   $('#stRep').innerHTML='<div style="margin-top:12px"><b>Best settings found</b><div class="mute" style="font-size:13px">Buy '+b.dip+' bps below fair price · profit target '+b.tgt+' bps after fees · stop loss '+b.stop+' bps</div></div>'+
-    '<div class="bs mute" style="font-size:12px;margin-top:8px"><span>Period (return per $ traded)</span><span class="c">Trips</span><b style="font-weight:500">Result</b></div>'+
-    row('Training: older 70%',r.train)+row('Test: newest '+testDays.toFixed(0)+' days (unseen)',r.test)+row('Test with mood filter',r.testG)+
-    '<div class="bs"><span>Just buying and holding (test)</span><span class="c">–</span><b class="'+(r.hold>0?'pos':'neg')+'">'+pct(r.hold)+'</b></div>'+
-    '<div class="mute" style="font-size:12.5px;margin-top:8px">'+verdict+' '+(r.testG?'The mood filter '+(gateHelps?'helped':'did not help')+' on this market. ':'')+'Worst drop in the test: '+pct(-r.test.dd)+'. Volatility persistence (GARCH α+β): '+(r.g.a+r.g.b).toFixed(3)+'.</div>'+
+    '<div class="bs mute" style="font-size:12px;margin-top:8px"><span>Period · with '+f$(sz)+' orders on '+f$(bal)+'</span><span class="c">Trips</span><b style="font-weight:500">Result</b></div>'+
+    row('Training: older 70%',r.train)+row('Test: newest '+testDays.toFixed(0)+' days (unseen)',r.test)+row('Test with trend filter',r.testG)+
+    '<div class="bs"><span>Holding '+f$(bal)+' of '+pair.replace('/USD','')+' instead (test)</span><span class="c">–</span><b class="'+(r.hold>0?'pos':'neg')+'">'+f$(r.hold*bal,1)+' ('+pct(r.hold)+')</b></div>'+
+    '<div class="mute" style="font-size:12.5px;margin-top:8px">'+verdict+' '+(r.testG?'The trend filter (mood + 12-hour and 3-day momentum) paused buying '+Math.round((r.gatedPct||0)*100)+'% of the test time and '+(gateHelps?'saved '+f$((r.testG.net-r.test.net)*sz)+'.':'did not help on this market.')+' ':'')+'Worst drop in the test: '+f$(r.test.dd*sz)+'. Volatility persistence (GARCH α+β): '+(r.g.a+r.g.b).toFixed(3)+'.</div>'+
     '<button class="go'+(r.test.net>0?'':' stop')+'" id="stApply" style="width:100%;margin-top:10px;min-height:46px;font-size:15px">'+(r.test.net>0?'Use these settings for ':'Use anyway (lost in test) for ')+pair.replace('/USD','')+'</button>';
   $('#stApply').onclick=()=>{S.mm.dipBps=b.dip;S.mm.tgtBps=b.tgt;S.mm.stopBps=b.stop;S.mm.smart=true;if(r.testG)S.q.regime=gateHelps;S.profile='custom';if(S.pair!==pair){}syncInputs();renderProfs();save();
     openSheet('<h3>Settings applied</h3><p></p><div class="sb"><span></span><button class="pr" id="sOk">OK</button></div>');$('#sheetBody p').textContent='The Market maker now uses the settings that did best in the study. Your style shows as Custom. Run the study again every few weeks: markets change.';$('#sOk').onclick=closeSheet}}
