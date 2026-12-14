@@ -263,8 +263,9 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
 <section class="view" id="v-set">
   <div class="card">
     <h2 style="margin-bottom:6px">Market</h2>
+    <div class="mute" style="font-size:12.5px;margin-bottom:6px" id="mkCount">Loading Kraken's market list…</div>
     <div class="f">
-      <label>Coin<select data-k="pair"><option>BTC/USD</option><option>ETH/USD</option><option>SOL/USD</option><option>XRP/USD</option><option>DOGE/USD</option></select></label>
+      <label>Market<select data-k="pair"><option>BTC/USD</option><option>ETH/USD</option><option>SOL/USD</option><option>XRP/USD</option><option>DOGE/USD</option></select></label>
       <label>Price data<select data-k="feed"><option value="live">Live (Kraken + Coinbase)</option><option value="sim">Practice market (fake prices)</option></select></label>
     </div>
   </div>
@@ -277,7 +278,7 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
       <label>Coinbase taker %<input type="number" data-k="cbTaker" step="0.01"></label>
       <label>Order delay (ms)<input type="number" data-k="lat" min="0" step="10"></label>
     </div>
-    <div class="mute" style="font-size:12.5px;margin-top:8px">Kraken levels follow its Pro fee schedule. Your exact rate shows on the order preview in the Kraken or Coinbase app, so match these numbers to it.</div>
+    <div class="mute" style="font-size:12.5px;margin-top:8px">Forex pairs use Kraken's lower forex rate (0.20%). Kraken levels follow its Pro fee schedule. Your exact rate shows on the order preview in the Kraken or Coinbase app, so match these numbers to it.</div>
   </div>
   <div class="card">
     <div class="ch" style="margin-bottom:4px"><h2>Safety limits</h2><button class="q" data-h="risk">?</button></div>
@@ -400,6 +401,16 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
 const $=s=>document.querySelector(s);
 const PAIRS={'BTC/USD':{cb:'BTC-USD',tick:0.1,base:47500},'ETH/USD':{cb:'ETH-USD',tick:0.01,base:3600},'SOL/USD':{cb:'SOL-USD',tick:0.01,base:190},'XRP/USD':{cb:'XRP-USD',tick:0.00001,base:2},'DOGE/USD':{cb:'DOGE-USD',tick:0.000001,base:0.3}};
 const DEPTH=10;
+for(const k in PAIRS)PAIRS[k].cls='crypto';
+const TOPC='BTC ETH XRP SOL BNB DOGE ADA TRX LINK AVAX XLM SUI HBAR TON SHIB DOT LTC BCH UNI PEPE NEAR APT ICP ETC AAVE POL TAO ONDO RENDER FET ARB KAS FIL ATOM OP INJ IMX STX MNT VET GRT SEI WIF BONK TIA ALGO JUP FLOKI THETA LDO SAND MANA AXS EGLD XTZ RUNE QNT FLOW CHZ GALA APE CRV SNX MKR COMP ENS HNT KSM ZEC DASH XMR 1INCH BAT ENJ ZRX YFI SUSHI BAL KAVA MINA CFX AR JASMY PYTH WLD STRK BLUR TRUMP PENGU POPCAT ENA ETHFI JTO W EIGEN AKT SUPER RAY GMX LPT ANKR CELO HYPE VIRTUAL FARTCOIN KAITO CRO BERA'.split(' ');
+const FXB=['EUR','GBP','AUD','CHF','JPY','CAD'],GOLD=['PAXG','XAUT'];
+const CLS={crypto:'Crypto',fx:'Forex',gold:'Gold',stock:'Stocks & ETFs (xStocks)'};
+function classify(b){if(FXB.includes(b))return'fx';if(GOLD.includes(b))return'gold';if(/^[A-Z0-9.]{1,6}x$/.test(b))return'stock';return'crypto'}
+const T={};// live 24h stats per market
+try{const c=JSON.parse(localStorage.getItem('tickstorm.mk')||'null');if(c&&c.pairs)for(const k in c.pairs)PAIRS[k]=c.pairs[k];if(c&&c.t)Object.assign(T,c.t)}catch(e){}
+const clsOf=()=>(PAIRS[S.pair]||{}).cls||'crypto';
+const MK=()=>clsOf()==='fx'?Math.min(S.maker,0.20):S.maker;
+const TK=()=>clsOf()==='fx'?Math.min(S.taker,0.20):S.taker;
 const DEF={pair:'BTC/USD',feed:'live',start:10000,feeTier:'t1',maker:0.40,taker:0.80,cbTaker:1.20,lat:80,maxPosUsd:300,lossLimit:50,graceMin:0,goalUsd:0,goalPct:0,autoCoin:true,coinStreak:3,autoVault:true,allowShort:false,profile:'',
   mm:{on:false,smart:true,sizeUsd:100,dipBps:15,tgtBps:20,stopBps:200,improve:true,requoteMs:150},
   of:{on:false,auto:true,sizeUsd:200,thr:0.6,holdMs:60000,coolMs:5000,tpBps:20,slBps:60},
@@ -427,6 +438,7 @@ function freshAcct(){return{cash:S.start,pos:0,avg:0,fees:0,realized:0,arbPnl:0,
 let S=clone(DEF),A,UI={tab:'home',toured:false};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){S=Object.assign(clone(DEF),j.S);for(const k of['mm','of','arb'])S[k]=Object.assign(clone(DEF[k]),(j.S||{})[k]||{});A=j.A;if(j.UI)UI=Object.assign(UI,j.UI)}}catch(e){}
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.S&&!j.S.feeTier){S.feeTier='t1';S.maker=0.40;S.taker=0.80;S.cbTaker=1.20}}catch(e){}
+if(!PAIRS[S.pair])S.pair='BTC/USD';
 if(!A)A=freshAcct();
 if(!A.st){const f=freshAcct();A.st=f.st;A.days=[];A.dayFees=A.fees;A.dayTrips=A.trips}
 if(!A.coin){A.coin={};A.bench=[];A.vault=0;A.vlog=[]}
@@ -483,7 +495,7 @@ function addLog(tag,side,px,usd,fee,pnl){A.log.unshift({t:Date.now(),tag,side,px
 const equity=()=>A.cash+A.pos*(M.mid||A.avg||0);
 function checkDay(){if(A.day!==today()){if(S.autoVault&&A.pos===0){const y=equity()-A.dayStart;if(y>0)toVault(y,'End of day')}A.bench=[];A.coin={};const e=equity();A.days.unshift({d:A.day,pnl:e-A.dayStart,fees:A.fees-A.dayFees,trips:A.trips-A.dayTrips});A.days.length=Math.min(A.days.length,14);A.day=today();A.dayStart=e;A.dayFees=A.fees;A.dayTrips=A.trips}if(!running)return;const e=equity(),down=A.dayStart-e;
   const goal=Math.max(S.goalUsd||0,(S.goalPct||0)/100*A.dayStart);
-  const net=-down-Math.abs(A.pos)*(M.mid||0)*(S.taker/100+0.0002);
+  const net=-down-Math.abs(A.pos)*(M.mid||0)*(TK()/100+0.0002);
   if(goal>0&&net>=goal&&!cashing){cashOut(net);return}
   if(e<S.start*0.5){halt('Safety floor: the balance fell below half the starting money, so the engine stopped. Tap Reset money to start fresh.');return}
   if(down>S.lossLimit&&Date.now()-(A.runStart||0)>=S.graceMin*60000)halt('Daily loss limit reached'+(S.graceMin?' after the '+S.graceMin+'-minute warm-up':'')+', so the engine stopped itself. Raise the limit in Settings or reset the paper money to continue.')}
@@ -497,7 +509,7 @@ function taker(side,qty,tag,cb){
     if(!(qty>1e-12)||!lv.length){cb&&cb(null);return}
     let left=qty,cost=0;for(const[p,q]of lv){const t=Math.min(left,q);cost+=t*p;left-=t;if(left<=1e-12)break}
     if(left>1e-12)cost+=left*lv[lv.length-1][0];
-    const px=cost/qty;fill(side,qty,px,S.taker,tag);cb&&cb(px);
+    const px=cost/qty;fill(side,qty,px,TK(),tag);cb&&cb(px);
   },S.lat);
 }
 const Q={bid:null,ask:null},MMs={last:0};
@@ -528,7 +540,7 @@ function mmTick(now){
 }
 // Fee-aware maker: rests a buy below the recent average (it does not chase the price), sells only above cost + both fees + target.
 function mmSmart(){
-  const tk=PAIRS[S.pair].tick,d=dec(),bb=M.bidArr[0][0],ba=M.askArr[0][0],fee=S.maker/100,tgt=S.mm.tgtBps/1e4,dip=S.mm.dipBps/1e4,an=M.anchor||M.mid;
+  const tk=PAIRS[S.pair].tick,d=dec(),bb=M.bidArr[0][0],ba=M.askArr[0][0],fee=MK()/100,tgt=S.mm.tgtBps/1e4,dip=S.mm.dipBps/1e4,an=M.anchor||M.mid;
   if(A.pos&&!MMs.stopping){const lossBps=(A.pos>0?(bb-A.avg):(A.avg-ba))/A.avg*1e4;
     if(lossBps<=-S.mm.stopBps){MMs.stopping=true;cancelQuotes();taker(A.pos>0?'sell':'buy',Math.abs(A.pos),'Market maker stop',()=>{MMs.stopping=false;M.anchor=M.mid});return}}
   if(MMs.stopping)return;
@@ -548,7 +560,7 @@ function mmSmart(){
   if(pb!=null){pb=+Math.min(Math.floor(pb/tk)*tk,ba-tk).toFixed(d);place('bid',pb,bq)}else Q.bid=null;
   if(pa!=null&&aq*M.mid>=1){pa=+Math.max(Math.ceil(pa/tk)*tk,bb+tk).toFixed(d);place('ask',pa,aq)}else Q.ask=null;
 }
-function mmFill(k,q){const o=Q[k];fill(k==='bid'?'buy':'sell',q,o.px,S.maker,'Market maker');o.left-=q;if(o.left<=1e-12)Q[k]=null}
+function mmFill(k,q){const o=Q[k];fill(k==='bid'?'buy':'sell',q,o.px,MK(),'Market maker');o.left-=q;if(o.left<=1e-12)Q[k]=null}
 function mmOnTrade(t){
   const b=Q.bid;if(b&&t.side==='sell'){if(t.price<b.px-1e-9)mmFill('bid',b.left);else if(Math.abs(t.price-b.px)<1e-9){b.queue-=t.qty;if(b.queue<0){const f=Math.min(-b.queue,b.left);b.queue=0;mmFill('bid',f)}}}
   const a=Q.ask;if(a&&t.side==='buy'){if(t.price>a.px+1e-9)mmFill('ask',a.left);else if(Math.abs(t.price-a.px)<1e-9){a.queue-=t.qty;if(a.queue<0){const f=Math.min(-a.queue,a.left);a.queue=0;mmFill('ask',f)}}}
@@ -559,7 +571,7 @@ function ofTick(now){
   const sc=score();
   if(OF.dir===0){
     if(now<OF.cool)return;
-    if(S.of.auto&&!(M.moveBps>2*S.taker*100))return;
+    if(S.of.auto&&!(M.moveBps>2*TK()*100))return;
     let d=0;if(sc>S.of.thr)d=1;else if(sc<-S.of.thr&&S.allowShort)d=-1;
     if(!d)return;
     if(Math.abs(A.pos*M.mid+d*S.of.sizeUsd)>S.maxPosUsd)return;
@@ -568,7 +580,7 @@ function ofTick(now){
   }else{
     const px=OF.dir>0?M.bidArr[0][0]:M.askArr[0][0];
     const bps=(px-OF.entryPx)/OF.entryPx*1e4*OF.dir,age=now-OF.entryT;
-    const tp=S.of.auto?2*S.taker*100+S.of.tpBps:S.of.tpBps;
+    const tp=S.of.auto?2*TK()*100+S.of.tpBps:S.of.tpBps;
     if(bps>=tp||bps<=-S.of.slBps||age>=S.of.holdMs||(!S.of.auto&&sc*OF.dir<-0.15)){
       OF.pending=true;taker(OF.dir>0?'sell':'buy',OF.qty,'Order-flow',()=>{OF.pending=false;OF.dir=0;OF.cool=performance.now()+S.of.coolMs});
     }
@@ -583,12 +595,12 @@ function arbTick(now){
   const pos=x.e>0;if(pos&&!ARB.was)ARB.seen++;ARB.was=pos;
   if(!S.arb.on||halted||ARB.pending||now<ARB.cool)return;
   const qty=Math.min(Math.min(S.arb.sizeUsd,A.cash*0.99)/M.mid,x.sz);if(qty*M.mid<1)return;
-  const fee=(x.bp*qty*S.cbTaker+x.sp*qty*S.taker)/100;
+  const fee=(x.bp*qty*S.cbTaker+x.sp*qty*TK())/100;
   if(x.e*qty-fee<=S.arb.minEdgeUsd)return;
   ARB.afterFee++;ARB.pending=true;
   setTimeout(()=>{ARB.pending=false;ARB.cool=performance.now()+500;
     const y=arbEdge();if(!y||!running||y.buy!==x.buy){addLog('Arbitrage (gap closed)','both',0,0,0,0);return}
-    const q=Math.min(qty,y.sz),f=(y.bp*q*(y.buy==='Coinbase'?S.cbTaker:S.taker)+y.sp*q*(y.sell==='Coinbase'?S.cbTaker:S.taker))/100,net=y.e*q-f;
+    const q=Math.min(qty,y.sz),f=(y.bp*q*(y.buy==='Coinbase'?S.cbTaker:TK())+y.sp*q*(y.sell==='Coinbase'?S.cbTaker:TK()))/100,net=y.e*q-f;
     A.cash+=net;A.arbPnl+=net;A.fees+=f;A.trips++;if(net>0)A.wins++;A.st.arb.n++;A.st.arb.net+=net;A.st.arb.fees+=f;coinResult(net);
     addLog('Arbitrage '+y.buy+' → '+y.sell,'both',y.sp,q*y.sp,f,net);
   },S.lat);
@@ -598,6 +610,34 @@ function arbTick(now){
 let gen=0,simT=null;const sockets=[];const FS={kr:'',cb:''};
 function stopFeeds(){gen++;for(const w of sockets.splice(0))try{w.close()}catch(e){};clearInterval(simT);simT=null;M.bids.clear();M.asks.clear();M.bidArr=[];M.askArr=[];M.ready=false;M.cb={};M.hist=[];M.fillsDraw=[];M.flow=0;M.flowAbs=0;M.flowRef=0;M.lat=null;M.anchor=0;FS.kr=FS.cb=''}
 function startFeeds(){stopFeeds();const g=gen;if(S.feed==='sim')return startSim(g);connectKraken(g);connectCoinbase(g)}
+let mkWs=null,mkSaveT=0;
+function connectMarkets(){
+  let ws;try{ws=new WebSocket('wss://ws.kraken.com/v2')}catch(e){return}mkWs=ws;
+  ws.onopen=()=>ws.send(JSON.stringify({method:'subscribe',params:{channel:'instrument'}}));
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(m.channel==='instrument'&&m.data&&m.data.pairs){
+      const got={};
+      for(const p of m.data.pairs){if(p.quote!=='USD'||(p.status&&p.status!=='online'))continue;const b=p.base,c=classify(b);
+        if(c==='crypto'&&!TOPC.includes(b))continue;
+        const tick=+p.price_increment||Math.pow(10,-(p.price_precision??2));
+        got[p.symbol]={cb:b+'-USD',tick,min:+p.qty_min||0,cls:c,base:(T[p.symbol]||{}).last||0}}
+      if(Object.keys(got).length>5){for(const k in got)PAIRS[k]=Object.assign(PAIRS[k]||{},got[k]);
+        const syms=Object.keys(got);for(let i=0;i<syms.length;i+=50)ws.send(JSON.stringify({method:'subscribe',params:{channel:'ticker',symbol:syms.slice(i,i+50)}}));
+        marketsUI()}}
+    else if(m.channel==='ticker'&&m.data){for(const d of m.data){const last=+d.last||0;if(!last)continue;
+      T[d.symbol]={last,chg:+d.change_pct||0,volUsd:(+d.volume||0)*(+d.vwap||last),range:d.high&&d.low?(d.high-d.low)/last*1e4:0};
+      if(PAIRS[d.symbol])PAIRS[d.symbol].base=last}
+      const t=performance.now();if(t-mkSaveT>30000){mkSaveT=t;try{localStorage.setItem('tickstorm.mk',JSON.stringify({pairs:PAIRS,t:T}))}catch(e){}}}};
+  ws.onclose=()=>setTimeout(connectMarkets,15000);
+}
+// coin list grouped by market type, crypto sorted by 24h trading volume (top 100)
+function marketsUI(){const sel=document.querySelector('[data-k="pair"]');if(!sel||document.activeElement===sel)return;
+  const by={crypto:[],fx:[],gold:[],stock:[]};for(const k in PAIRS)(by[PAIRS[k].cls]||by.crypto).push(k);
+  const vol=k=>(T[k]||{}).volUsd||0;by.crypto.sort((a,b)=>vol(b)-vol(a));by.crypto=by.crypto.slice(0,100);
+  const lab=k=>{const t=T[k];return k.replace('/USD','')+(t?'  '+(t.chg>=0?'+':'')+t.chg.toFixed(1)+'%':'')};
+  sel.innerHTML=Object.keys(by).map(c=>'<optgroup label="'+CLS[c]+(c==='crypto'?' · top by 24h volume':'')+(by[c].length?'':' · not offered here')+'">'+by[c].map(k=>'<option value="'+k+'">'+lab(k)+'</option>').join('')+'</optgroup>').join('');
+  if(!PAIRS[S.pair])S.pair='BTC/USD';sel.value=S.pair;
+  const n=$('#mkCount');if(n)n.textContent=by.crypto.length+' crypto · '+by.fx.length+' forex · '+by.gold.length+' gold · '+by.stock.length+' stocks/ETFs available'}
 function connectKraken(g){
   let ws;try{ws=new WebSocket('wss://ws.kraken.com/v2')}catch(e){FS.kr='err';return}
   sockets.push(ws);
@@ -620,7 +660,7 @@ function connectCoinbase(g){
 }
 function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
 function startSim(g){
-  const P=PAIRS[S.pair],tk=P.tick,d=dec();let mid=P.base,drift=0;const r=x=>+(Math.round(x/tk)*tk).toFixed(d);
+  const P=PAIRS[S.pair],tk=P.tick,d=dec();let mid=(T[S.pair]||{}).last||P.base||1,drift=0;const r=x=>+(Math.round(x/tk)*tk).toFixed(d);
   FS.kr=FS.cb='on';
   simT=setInterval(()=>{if(g!==gen)return;
     drift=drift*0.97+gauss()*0.08;mid*=1+(drift*0.6+gauss())*0.00004;
@@ -638,16 +678,22 @@ function startSim(g){
 /* ---------- controls ---------- */
 const bg=v=>{try{window.Android&&window.Android.bg(v)}catch(e){}};
 let wl=null;
-const ORDER=Object.keys(PAIRS);
+// pick the market most likely to suit the strategy: liquid, and swinging the most today
+function pickNext(from){
+  const ok=k=>k!==from&&!A.bench.includes(k)&&PAIRS[k];
+  let c=Object.keys(PAIRS).filter(k=>ok(k)&&((T[k]||{}).volUsd||0)>=2e6);
+  if(!c.length)c=Object.keys(PAIRS).filter(ok);
+  c.sort((a,b)=>((T[b]||{}).range||0)-((T[a]||{}).range||0));return c[0]}
 function coinResult(net){const c=A.coin[S.pair]||(A.coin[S.pair]={net:0,n:0,streak:0});c.net+=net;c.n++;c.streak=net<0?c.streak+1:0;
   if(S.autoCoin&&running&&!switching&&(c.streak>=S.coinStreak||c.net<-0.4*S.lossLimit))switchCoin(c.streak>=S.coinStreak?c.streak+' losing round trips in a row':'lost '+f$(-c.net)+' today')}
 let switching=false;
 function switchCoin(why){
   const from=S.pair;if(!A.bench.includes(from))A.bench.push(from);
-  const next=ORDER.slice(ORDER.indexOf(from)+1).concat(ORDER.slice(0,ORDER.indexOf(from))).find(p=>!A.bench.includes(p));
+  let next=pickNext(from);
+  if(!next&&Date.now()-(A.runStart||0)<S.graceMin*60000){A.bench=[from];next=pickNext(from)} // warm-up: keep going
   switching=true;cancelQuotes();OF.dir=0;
   const go=()=>{switching=false;
-    if(!next){halt('Every coin lost today, so the engine stopped. Tomorrow all coins are allowed again.');return}
+    if(!next){halt('Every market lost today, so the engine stopped. Tomorrow all markets are allowed again.');return}
     S.pair=next;MMs.stopping=false;ARB.best=-1e9;ARB.seen=0;save();syncInputs();startFeeds();
     A.events=(A.events||[]).slice(-9);A.events.push({t:Date.now(),from,to:next,why});
     addLog('Switched '+from.split('/')[0]+' → '+next.split('/')[0],'both',0,0,0,null)};
@@ -667,7 +713,7 @@ $('#go').onclick=async()=>{
   if(!activeN()){showHelp('nostrat');return}
   halted='';$('#banner').style.display='none';
   if(equity()-A.dayStart<-S.lossLimit)A.dayStart=equity();
-  A.runStart=Date.now();if(A.bench.includes(S.pair)&&A.bench.length<ORDER.length){const n=ORDER.find(p=>!A.bench.includes(p));S.pair=n;syncInputs();startFeeds()}
+  A.runStart=Date.now();if(A.bench.includes(S.pair)){const n=pickNext(S.pair);if(n){S.pair=n;syncInputs();startFeeds()}}
   running=true;bg(true);try{wl=await navigator.wakeLock.request('screen')}catch(e){}
 };
 $('#kill').onclick=()=>{running=false;cancelQuotes();OF.dir=0;OF.pending=false;
@@ -682,7 +728,7 @@ for(const el of document.querySelectorAll('[data-k]')){
   el.addEventListener('change',()=>{
     let v=el.type==='checkbox'?el.checked:el.type==='number'?+el.value:el.value;
     if(el.type==='number'&&(el.value===''||!isFinite(v))){el.value=getK(k);return}
-    if(k==='pair'&&A.pos!==0&&M.mid)fill(A.pos>0?'sell':'buy',Math.abs(A.pos),M.mid,S.taker,'Coin switch');
+    if(k==='pair'&&A.pos!==0&&M.mid)fill(A.pos>0?'sell':'buy',Math.abs(A.pos),M.mid,TK(),'Coin switch');
     setK(k,v);
     if(k==='start'){fitToBalance();syncInputs();if(!A.fills){A=freshAcct();A.dayStart=S.start}}
     if(k==='feeTier'&&TIERS[v]){S.maker=TIERS[v].mk;S.taker=TIERS[v].tk;syncInputs()}
@@ -739,7 +785,7 @@ const H={
  fees:['Fees and delay','Fees are the % the exchange charges on every trade. Maker means your order waited in the book (cheaper); taker means it traded instantly (dearer). Pick your Kraken level from the list; it follows Kraken Pro\'s fee schedule. Coinbase is set to its highest reported starter rate; change it to match your account. Order delay is how long your phone takes to reach the exchange; the bot fills at whatever the price is after that delay.'],
  risk:['Safety limits','Max position caps how much coin the bot can hold at once. The daily loss limit stops the engine automatically if today\'s loss reaches that amount. The warm-up gives a strategy that many minutes after you tap Start before the loss limit can stop it (Pro HFT demo uses 60). Whatever the settings, the engine always stops if the balance falls below half the starting money.'],
  vault:['Profit Vault','A separate savings account for profit you have already made. The bot never trades with Vault money, so a bad day later can\'t take it back. Profit moves in automatically when your daily goal is reached, or at midnight if the bot isn\'t holding coins. You can also tap Move today\'s profit whenever today is up and the bot holds no coins. Your trading balance goes back to its normal size and keeps working. All time includes the Vault.'],
- coinsw:['Switching coins','If one coin keeps losing, the bot sells it, benches it for the rest of the day and moves to the next coin: BTC, ETH, SOL, XRP, DOGE. It switches after a number of losing round trips in a row (your setting) or if that coin alone loses 40% of your daily loss limit. If every coin gets benched, it stops for the day. All coins are allowed again the next day.'],
+ coinsw:['Switching markets','If one market keeps losing, the bot sells it, benches it for the rest of the day and moves to the market that is swinging the most today among those with plenty of trading (over $2M a day). During a warm-up it never runs out: benched markets are allowed back. It switches after a number of losing round trips in a row (your setting) or if that coin alone loses 40% of your daily loss limit. If every coin gets benched, it stops for the day. All coins are allowed again the next day.'],
  goal:['Daily profit goal','Set a dollar amount, a percentage of your balance, or both. As soon as today\'s profit reaches either one, the bot cancels its orders, sells any coins it holds at the market price (paying the fast-trade fee) and stops for the rest of the day. Many traders use a goal like this so a good day doesn\'t turn into a bad one. You can always tap Start engine again.'],
  nostrat:['Pick a trading style first','The engine needs at least one strategy to trade. Open Strategies and tap Learner, then come back and tap Start engine.',['Go to Strategies',()=>{closeSheet();tab('strat')}]]
 };
@@ -782,7 +828,7 @@ function render(){
   const now=performance.now();
   if(now-lastSec>=1000){M.tps=Math.round((M.msgs-lastMsgs)*1000/(now-lastSec));lastMsgs=M.msgs;lastSec=now}
   if(M.ready&&(!M.hist.length||Date.now()-M.hist[M.hist.length-1].t>=240)){M.hist.push({t:Date.now(),m:M.mid});while(M.hist.length&&M.hist[0].t<Date.now()-120000)M.hist.shift()}
-  if(M.ready&&M.hist.length>20){const past=M.hist.find(h=>h.t>=Date.now()-5000)||M.hist[0];const mv=Math.abs(M.mid-past.m)/M.mid*1e4;M.moveBps=M.moveBps?M.moveBps*0.95+mv*0.05:mv;M.en=(M.en||0)+1;if(M.moveBps>2*S.taker*100)M.eg=(M.eg||0)+1}
+  if(M.ready&&M.hist.length>20){const past=M.hist.find(h=>h.t>=Date.now()-5000)||M.hist[0];const mv=Math.abs(M.mid-past.m)/M.mid*1e4;M.moveBps=M.moveBps?M.moveBps*0.95+mv*0.05:mv;M.en=(M.en||0)+1;if(M.moveBps>2*TK()*100)M.eg=(M.eg||0)+1}
   const ok=M.ready&&FS.kr==='on';$('#dKr').className='dot'+(ok?' on':FS.kr==='err'?' err':'');
   $('#feedTxt').textContent=S.feed==='sim'?'Practice market':ok?'Live · '+Math.max(0,Math.round(M.lat||0))+' ms':FS.kr==='err'?'Offline, retrying':'Connecting';
   const n=activeN(),go=$('#go'),co=$('#coach'),pl=n>1?'strategies':'strategy';
@@ -799,7 +845,7 @@ function render(){
     $('#sFees').textContent=f$(A.fees);$('#sTrips').textContent=A.trips;$('#sWin').textContent=A.trips?Math.round(A.wins/A.trips*100)+'%':'–';
     $('#sPos').textContent=A.pos?f$(A.pos*(M.mid||A.avg)):'Flat';
     $('#chT').textContent=S.pair;$('#midTxt').textContent=M.ready?'$'+fp(M.mid):'–';
-    const rt=2*S.taker*100,rm=2*S.maker*100,good=M.moveBps>rt,mx=Math.max(rt,rm,M.moveBps,1e-9),warm=M.hist.length>20;
+    const rt=2*TK()*100,rm=2*MK()*100,good=M.moveBps>rt,mx=Math.max(rt,rm,M.moveBps,1e-9),warm=M.hist.length>20;
     const ev=$('#edgeV');ev.textContent=!warm?'Measuring…':good?'Fast trades can profit now':'Patient trading only';ev.className='edge '+(warm?(good?'pos':''):'');
     $('#eMove').style.width=Math.max(2,M.moveBps/mx*100)+'%';$('#eMk').style.width=Math.max(2,rm/mx*100)+'%';$('#eCost').style.width=Math.max(2,rt/mx*100)+'%';
     $('#eMoveT').textContent=M.moveBps.toFixed(1)+' bps';$('#eMkT').textContent=rm.toFixed(0)+' bps';$('#eCostT').textContent=rt.toFixed(0)+' bps';
@@ -821,14 +867,14 @@ function render(){
   }
   if(UI.tab==='trades'){const net=equity()-S.start;const tn=$('#tNet');tn.textContent=f$(net,1);tone(tn,net);$('#tFees').textContent=f$(A.fees);$('#tFills').textContent=A.fills;logT();
     $('#byStrat').innerHTML='<div class="bs mute" style="font-size:12px"><span>Strategy</span><span class="c">Trips</span><b style="font-weight:500">After fees</b></div>'+['mm','of','arb'].map(k=>{const z=A.st[k];return '<div class="bs"><span>'+SNAME[k]+(S[k].on?'':' <span class="mute">(off)</span>')+'</span><span class="c">'+z.n+'</span><b class="'+(z.net>0.005?'pos':z.net<-0.005?'neg':'')+'">'+f$(z.net,1)+'</b></div>'}).join('')+(A.pos?'<div class="mute" style="font-size:12px;margin-top:6px">Open position not counted yet: '+f$(A.pos*(M.mid||A.avg))+' of coin.</div>':'');
-    $('#byCoin').innerHTML='<div class="bs mute" style="font-size:12px"><span>Coin</span><span class="c">Trips</span><b style="font-weight:500">After fees</b></div>'+ORDER.map(p=>{const c=A.coin[p]||{net:0,n:0};const st=p===S.pair?' <span class="pos">● trading</span>':A.bench.includes(p)?' <span class="neg">benched today</span>':'';return '<div class="bs"><span>'+p.split('/')[0]+st+'</span><span class="c">'+c.n+'</span><b class="'+(c.net>0.005?'pos':c.net<-0.005?'neg':'')+'">'+f$(c.net,1)+'</b></div>'}).join('');
+    $('#byCoin').innerHTML='<div class="bs mute" style="font-size:12px"><span>Coin</span><span class="c">Trips</span><b style="font-weight:500">After fees</b></div>'+[...new Set([S.pair,...Object.keys(A.coin),...A.bench])].map(p=>{const c=A.coin[p]||{net:0,n:0};const st=p===S.pair?' <span class="pos">● trading</span>':A.bench.includes(p)?' <span class="neg">benched today</span>':'';return '<div class="bs"><span>'+p.split('/')[0]+st+'</span><span class="c">'+c.n+'</span><b class="'+(c.net>0.005?'pos':c.net<-0.005?'neg':'')+'">'+f$(c.net,1)+'</b></div>'}).join('');
     const days=[{d:'Today',pnl:equity()-A.dayStart,trips:A.trips-A.dayTrips}].concat(A.days.map(x=>({d:x.d.slice(5).replace('-','/'),pnl:x.pnl,trips:x.trips})));const mxp=Math.max(...days.map(x=>Math.abs(x.pnl)),1);
     $('#dayList').innerHTML=days.slice(0,8).map(x=>'<div class="dy"><span>'+x.d+'</span><div class="tk"><s style="left:'+(x.pnl<0?50-Math.abs(x.pnl)/mxp*50:50)+'%;width:'+Math.abs(x.pnl)/mxp*50+'%;background:var('+(x.pnl<0?'--ask':'--bid')+')"></s></div><b class="'+(x.pnl>0.005?'pos':x.pnl<-0.005?'neg':'')+'">'+f$(x.pnl,1)+'</b></div>').join('')+(A.days.length?'':'<div class="mute" style="font-size:12.5px;margin-top:6px">Each day gets its own row here, so you can see whether you are getting better over time.</div>')}
   if(now-saveT>2000){saveT=now;save()}
 }
 let coachT=0;
 function coach(){
-  const t=[],rt=2*S.taker*100,n=activeN(),st=A.st,dayLoss=A.dayStart-equity();
+  const t=[],rt=2*TK()*100,n=activeN(),st=A.st,dayLoss=A.dayStart-equity();
   const add=(k,a,b)=>t.push([k,a,b]);
   if(!S.profile)add('','Pick a trading style','Go to Strategies and tap Learner. It is the safest way to start and sets everything for you.');
   else if(!n)add('','No strategy is on','Your settings have every strategy switched off. Pick a style in Strategies to turn the right ones on.');
@@ -842,7 +888,8 @@ function coach(){
   if(running&&S.graceMin&&wu>0)add(dayLoss>S.lossLimit?'bad':'','Warm-up: '+Math.ceil(wu/60000)+' min left','The loss limit is paused until the warm-up ends. Down '+f$(Math.max(0,dayLoss))+' today'+(dayLoss>S.lossLimit?', already past your '+f$(S.lossLimit)+' limit, so the engine will stop when the warm-up ends unless you raise the limit.':'.'));
   else if(running&&dayLoss>0.7*S.lossLimit)add('bad','Close to today\'s loss limit','You are down '+f$(dayLoss)+' of your '+f$(S.lossLimit)+' limit. The engine will stop itself at the limit. That is normal protection, not a fault.');
   if(A.pos&&M.mid){const l=(M.mid-A.avg)/A.avg*1e4*Math.sign(A.pos);if(l<-30)add('','Holding coins bought at a higher price','The bot bought at $'+fp(A.avg)+'. '+(S.mm.smart?'The fee-aware Market maker waits to sell above that price plus fees. If the price keeps falling, the stop loss sells at −'+(S.mm.stopBps/100).toFixed(1)+'%.':'It will sell when its strategy says so.'))}
-  for(const k of['mm','of','arb']){const z=st[k];if(z.n<5)continue;
+  if(S.profile==='pro'&&A.fills>=10)add('','Lesson from the Pro demo','Fees paid grows faster than any profit, on every market. Real HFT firms pay close to 0% fees. Switch to Learner to trade the way that suits your fees.');
+  for(const k of['mm','of','arb']){const z=st[k];if(z.n<5||S.profile==='pro')continue;
     if(z.net<0)add('bad',SNAME[k]+' is losing',f$(z.net)+' over '+z.n+' round trips. '+(k==='mm'?(S.mm.smart?'Raise its profit target, or try BTC → ETH or SOL in Settings, which swing more.':'Turn on Fee-aware pricing: tight quotes cannot beat your fees.'):k==='of'?(S.of.auto?'Raise Signal strength needed, or turn it off on quiet days.':'Turn on "Only trade when Edge check is green".'):'Raise Min profit after fees.'));
     else add('good',SNAME[k]+' is working','Up '+f$(z.net)+' over '+z.n+' round trips. Leave it be. Only raise its order size after a few green days in a row.')}
   if(S.start<50)add('','Small balance','With '+f$(S.start)+', each order is a few dollars, so profits are cents. Fees are a percentage, so the lesson is the same as with big money. Exchanges also have minimum order sizes, for example about $2–5 for Bitcoin on Kraken.');
@@ -852,7 +899,6 @@ function coach(){
     if(g<0.05&&S.of.on&&!S.of.auto)add('bad','Order-flow will lose today','The market almost never moves enough to beat fast-trade fees right now. Turn on "Only trade when Edge check is green".')}
   const green=A.days.filter(x=>x.pnl>0).length;
   if(green>=3&&S.profile==='learner')add('good','Ready to level up','You have '+green+' green days. Try the Balanced style. Switch back if it loses three days running.');
-  if(S.profile==='pro'&&A.fills>=10)add('','Lesson from the Pro demo','Notice that Fees paid grows faster than any profit. Real HFT firms pay close to 0% in fees. Switch to Learner to trade the way that suits your fees.');
   if(!t.length)add('good','All good','Nothing to change right now. Let it run and check back after more trades.');
   $('#tips').innerHTML=t.slice(0,3).map(x=>'<div class="tip '+x[0]+'"><i>'+(x[0]==='bad'?'!':x[0]==='good'?'✓':'i')+'</i><div><b></b><span></span></div></div>').join('');
   [...document.querySelectorAll('#tips .tip')].forEach((el,i)=>{el.querySelector('b').textContent=t[i][1];el.querySelector('span').textContent=t[i][2]});
@@ -898,7 +944,7 @@ function logT(){
   el.innerHTML=A.log.slice(0,60).map(l=>'<div class="tr"><div class="n"><span class="sd '+l.side+'">'+(l.side==='both'?'BUY+SELL':l.side.toUpperCase())+'</span><span>'+l.tag+'</span></div><div class="r '+(l.pnl>0?'pos':l.pnl<0?'neg':'')+'">'+(l.pnl==null?f$(l.usd):f$(l.pnl,1))+'</div><div class="m">'+new Date(l.t).toLocaleTimeString()+(l.px?' · @ '+fp(l.px):'')+'</div><div class="m" style="text-align:right">fee '+f$(l.fee)+'</div></div>').join('');
 }
 let resizeT;addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(render,100)});
-startFeeds();tab(UI.tab||'home');setInterval(render,250);
+marketsUI();connectMarkets();setInterval(marketsUI,30000);startFeeds();tab(UI.tab||'home');setInterval(render,250);
 if(!UI.toured)setTimeout(()=>tour(0),400);
 }
 </script>
