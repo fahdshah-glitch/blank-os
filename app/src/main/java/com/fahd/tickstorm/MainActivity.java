@@ -6,7 +6,9 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.view.WindowManager;
+import android.graphics.Color;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -42,6 +44,19 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() { stopService(new Intent(this, BotService.class)); web.destroy(); super.onDestroy(); }
 
     class Bridge {
+        @JavascriptInterface public void bars(String hex, boolean lightBg) {
+            runOnUiThread(() -> {
+                try {
+                    int c = Color.parseColor(hex);
+                    getWindow().setStatusBarColor(c);
+                    getWindow().setNavigationBarColor(c);
+                    View d = getWindow().getDecorView();
+                    int f = d.getSystemUiVisibility();
+                    int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    d.setSystemUiVisibility(lightBg ? (f | light) : (f & ~light));
+                } catch (Exception ignored) {}
+            });
+        }
         @JavascriptInterface public void bg(boolean on) {
             runOnUiThread(() -> {
                 Intent i = new Intent(MainActivity.this, BotService.class);

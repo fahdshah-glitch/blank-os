@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#0b1117">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark light;--bg:light-dark(#f4f6f8,#0b1117);--card:light-dark(#ffffff,#121a22);--card2:light-dark(#eef2f5,#17212b);--line:light-dark(#e1e7ec,#1f2b36);--ink:light-dark(#0f1720,#e8eef4);--mute:light-dark(#5f6f7e,#8494a4);--bid:light-dark(#0a8f74,#1fc79f);--ask:light-dark(#d23a48,#f2606c);--acc:light-dark(#0b7c86,#36c9c0);--accInk:light-dark(#ffffff,#05201f);--warn:light-dark(#a86500,#f2b84b)}
+:root{color-scheme:dark light;--bg:light-dark(#f2f5f7,#0b1117);--card:light-dark(#ffffff,#121a22);--card2:light-dark(#edf1f4,#17212b);--line:light-dark(#dde4ea,#1f2b36);--ink:light-dark(#0e1a24,#e8eef4);--mute:light-dark(#5a6b7a,#8494a4);--bid:light-dark(#08876c,#1fc79f);--ask:light-dark(#cf3442,#f2606c);--acc:light-dark(#0a7480,#36c9c0);--accInk:light-dark(#ffffff,#05201f);--warn:light-dark(#9a5d00,#f2b84b);--shadow:light-dark(0 1px 2px rgba(16,30,45,.06),none)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
@@ -28,7 +28,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .ib svg{width:18px;height:18px}
 </style>
 <header class="bar"><div>
-  <span class="logo"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="9" fill="#0b1117"/><path d="M7 24h6l3.5-11 4.5 16 3.2-10.5L27 24h6" fill="none" stroke="#36c9c0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>TickStorm</span>
+  <span class="logo"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="9" fill="var(--card2)"/><path d="M7 24h6l3.5-11 4.5 16 3.2-10.5L27 24h6" fill="none" stroke="#36c9c0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>TickStorm</span>
   <span class="sp"></span>
   <span class="chip" id="feedChip"><span class="dot" id="dKr"></span><span id="feedTxt">Connecting</span></span>
   <button class="ib" id="helpBtn" aria-label="How to use"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.3-2.5 3.8"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg></button>
@@ -37,7 +37,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 <style>
 main{max-width:760px;margin:0 auto;padding:14px 14px calc(96px + env(safe-area-inset-bottom))}
 .view{display:none;gap:12px;flex-direction:column}.view.on{display:flex}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
 .ch{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .q{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--mute);font-size:12px;font-weight:700;padding:0;line-height:20px;flex:none}
 .lbl{font-size:12.5px;color:var(--mute);font-weight:500;display:flex;align-items:center;gap:6px}
@@ -144,6 +144,7 @@ canvas{width:100%;height:170px;display:block}
       <div class="gg"><div class="top"><span class="lbl">Order-book imbalance <button class="q" data-h="obi">?</button></span><b id="vObi">0.00</b></div><div class="meter"><b id="bObi"></b></div></div>
       <div class="gg"><div class="top"><span class="lbl">Buyer vs seller flow <button class="q" data-h="flow">?</button></span><b id="vFlow">0.00</b></div><div class="meter"><b id="bFlow"></b></div></div>
       <div class="gg"><div class="top"><span class="lbl">Order-flow signal <button class="q" data-h="signal">?</button></span><b id="vSc">0.00</b></div><div class="meter"><b id="bSc"></b><u id="t1"></u><u id="t2"></u></div></div>
+      <div class="gg"><div class="top"><span class="lbl">Pairs stretch <button class="q" data-h="pairs">?</button></span><b id="vPr">–</b></div><div class="meter"><b id="bPr"></b></div></div>
       <div class="gg"><div class="top"><span class="lbl">Kraken vs Coinbase gap <button class="q" data-h="gap">?</button></span><b id="vArb">–</b></div></div>
     </div>
   </div>
@@ -175,6 +176,9 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
 .row+.row{border-top:1px solid var(--line)}
 .row .t{font-size:14.5px;font-weight:600}.row .d{font-size:12.5px;color:var(--mute)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--card2)}
+.seg button{min-height:42px;border:0;border-radius:9px;background:none;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .profs{display:grid;gap:8px}
 .pf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;padding:12px 14px;border-radius:13px;border:1.5px solid var(--line);background:var(--card2);min-height:44px}
 .pf b{font-size:15px}.pf span{grid-column:1/-1;font-size:12.5px;color:var(--mute);font-weight:500}
@@ -225,8 +229,20 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
       <label>Min profit after fees (USD)<input type="number" data-k="arb.minEdgeUsd" min="0" step="0.1"></label>
     </div></details>
   </div>
+  <div class="card st">
+    <div class="ch" style="margin:0"><h3>Pairs trading<span class="badge adv">Advanced</span></h3><input type="checkbox" class="sw" data-k="pr.on" aria-label="Pairs on"></div>
+    <p>Watches this market's price against Bitcoin (or Ethereum when you trade Bitcoin). When it gets unusually cheap compared with its normal ratio, it buys and sells once things snap back to normal. It only trades when the expected snap-back is bigger than the fees.</p>
+    <div class="stt" id="sPr">Off</div>
+    <details><summary>Advanced settings</summary><div class="f">
+      <label>Trade size (USD)<input type="number" data-k="pr.sizeUsd" min="1" step="1"></label>
+      <label>Stretch needed to enter (z-score)<input type="number" data-k="pr.zIn" min="0.5" step="0.1"></label>
+      <label>Exit when back within (z-score)<input type="number" data-k="pr.zOut" min="0" step="0.1"></label>
+      <label>Stop loss (bps)<input type="number" data-k="pr.stopBps" min="10" step="10"></label>
+    </div></details>
+  </div>
 </section>
 
+<!-- pairs card injected below -->
 <!-- ============ TRADES ============ -->
 <style>
 .tl{display:grid}
@@ -258,6 +274,38 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
   <div class="card"><div class="ch"><h2>Your progress by day</h2><button class="q" data-h="days">?</button></div><div id="dayList"></div></div>
   <div class="card"><div class="ch"><h2>Recent trades</h2><span class="lbl">newest first</span></div><div class="tl" id="log"></div></div>
 </section>
+
+<!-- ============ LAB ============ -->
+<style>
+.lb{display:grid;gap:8px}
+.bot{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:12px;border-radius:13px;background:var(--card2)}
+.bot .rk{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:800;background:var(--card);font-size:13px}
+.bot.lead .rk{background:var(--acc);color:var(--accInk)}
+.bot .nm{font-weight:700;font-size:14.5px}.bot .sub{font-size:12.5px;color:var(--mute)}
+.bot .rt{text-align:right;font-weight:800;font-size:16px}
+.bot .act{grid-column:2/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+#frames{position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;overflow:hidden}
+#frames iframe{width:360px;height:640px;border:0}
+</style>
+<section class="view" id="v-lab">
+  <div class="card">
+    <h2 style="font-size:20px;margin-bottom:4px">Bot Lab</h2>
+    <div class="mute" style="font-size:13.5px">Run up to 4 bots at once, each with its own market, style and paper money, and see which setup does best. Bot 1 is the main app.</div>
+    <div class="btns" style="margin-top:12px;grid-template-columns:1fr 1fr"><button class="go" id="labStart" style="min-height:46px;font-size:15px">Start all</button><button class="go stop" id="labPause" style="min-height:46px;font-size:15px">Pause all</button></div>
+  </div>
+  <div class="card"><div class="ch"><h2>Leaderboard</h2><span class="lbl">by return, including Vault</span></div><div class="lb" id="lb"></div>
+    <div class="mute" style="font-size:12.5px;margin-top:10px" id="labTip"></div></div>
+  <div class="card" id="addCard">
+    <h2 style="margin-bottom:6px">Add a bot</h2>
+    <div class="f">
+      <label>Market<select id="nbPair"></select></label>
+      <label>Style<select id="nbStyle"><option value="learner">Learner</option><option value="balanced">Balanced</option><option value="active">Active</option><option value="pro">Pro HFT demo</option></select></label>
+    </div>
+    <button class="go" id="nbAdd" style="width:100%;margin-top:10px;min-height:48px;font-size:15px">Add bot</button>
+    <div class="mute" style="font-size:12.5px;margin-top:8px">Each new bot starts with the same paper balance and fees as Bot 1. Every bot uses battery and data, so remove the ones you don't need.</div>
+  </div>
+</section>
+<div id="frames" aria-hidden="true"></div>
 
 <!-- ============ SETTINGS ============ -->
 <section class="view" id="v-set">
@@ -303,6 +351,11 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
     <div class="row"><div><div class="t">Switch coin when one keeps losing</div><div class="d">Sells the losing coin, benches it for today and moves on to the next one.</div></div><input type="checkbox" class="sw" data-k="autoCoin"></div>
     <div class="f"><label>Switch after this many losing round trips in a row<input type="number" data-k="coinStreak" min="1" step="1"></label></div>
     <div class="row" style="margin-top:8px"><div><div class="t">Allow short selling</div><div class="d">Bet on prices falling. Needs a margin account in real trading.</div></div><input type="checkbox" class="sw" data-k="allowShort"></div>
+  </div>
+  <div class="card">
+    <h2 style="margin-bottom:6px">Appearance</h2>
+    <div class="seg" id="themeSeg"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
+    <div class="mute" style="font-size:12.5px;margin-top:8px">Auto follows your phone's setting.</div>
   </div>
   <div class="card">
     <h2 style="margin-bottom:6px">Paper money</h2>
@@ -365,8 +418,8 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
 <!-- ============ TABS ============ -->
 <style>
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-.tabs>div{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
-.tabs button{border:0;background:none;display:grid;justify-items:center;gap:3px;padding:6px 0;min-height:52px;font-size:11.5px;font-weight:600;color:var(--mute)}
+.tabs>div{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.tabs button{border:0;background:none;display:grid;justify-items:center;gap:3px;padding:6px 0;min-height:52px;font-size:10.5px;font-weight:600;color:var(--mute)}
 .tabs svg{width:22px;height:22px}
 .tabs button.on{color:var(--acc)}
 </style>
@@ -374,6 +427,7 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
   <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 4 7-9"/><path d="M15 6h4v4"/></svg>Home</button>
   <button data-v="strat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Strategies</button>
   <button data-v="trades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>Trades</button>
+  <button data-v="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Lab</button>
   <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M21.5 12h-3M5.5 12h-3M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1M18.7 18.7l-2.1-2.1M7.4 7.4 5.3 5.3"/></svg>Settings</button>
   <button data-v="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>Guide</button>
 </div></nav>
@@ -414,33 +468,36 @@ const TK=()=>clsOf()==='fx'?Math.min(S.taker,0.20):S.taker;
 const DEF={pair:'BTC/USD',feed:'live',start:10000,feeTier:'t1',maker:0.40,taker:0.80,cbTaker:1.20,lat:80,maxPosUsd:300,lossLimit:50,graceMin:0,goalUsd:0,goalPct:0,autoCoin:true,coinStreak:3,autoVault:true,allowShort:false,profile:'',
   mm:{on:false,smart:true,sizeUsd:100,dipBps:15,tgtBps:20,stopBps:200,improve:true,requoteMs:150},
   of:{on:false,auto:true,sizeUsd:200,thr:0.6,holdMs:60000,coolMs:5000,tpBps:20,slBps:60},
-  arb:{on:false,sizeUsd:200,minEdgeUsd:0.2}};
+  arb:{on:false,sizeUsd:200,minEdgeUsd:0.2},
+  pr:{on:false,sizeUsd:200,zIn:2.5,zOut:0.3,stopBps:250}};
 // Kraken Pro spot tiers (schedule from July 2026). Coinbase has no confirmed Canadian rate, so its starter taker is kept at the highest reported level.
 const TIERS={t1:{n:'Starter: under $2.5K traded a month',mk:0.40,tk:0.80},t2:{n:'$2.5K+ a month',mk:0.30,tk:0.60},t3:{n:'$10K+ a month',mk:0.22,tk:0.38},t4:{n:'$25K+ a month',mk:0.20,tk:0.35},t5:{n:'$50K+ a month',mk:0.15,tk:0.30}};
 const PROF={
  learner:{n:'Learner',r:1,d:'Safest start. One patient strategy, small orders, small loss limit.',
-  set:{maxPosUsd:300,lossLimit:50,graceMin:0,allowShort:false,mm:{on:true,smart:true,sizeUsd:100,dipBps:15,tgtBps:20,stopBps:200},of:{on:false},arb:{on:true,sizeUsd:200,minEdgeUsd:0.2}},
+  set:{maxPosUsd:300,lossLimit:50,graceMin:0,allowShort:false,pr:{on:false},mm:{on:true,smart:true,sizeUsd:100,dipBps:15,tgtBps:20,stopBps:200},of:{on:false},arb:{on:true,sizeUsd:200,minEdgeUsd:0.2}},
   why:'Only the fee-aware Market maker trades, with $100 orders. It sets a buy order below the price and only sells once it can cover both fees plus a 0.20% profit. The Arbitrage scanner also watches, but it only trades a price gap that still pays after fees. Expect few trades, slow progress and small losses on days the price only falls.'},
  balanced:{n:'Balanced',r:2,d:'Bigger orders. Order-flow joins in, but only when the market is moving enough to beat fees.',
-  set:{maxPosUsd:1000,lossLimit:150,graceMin:0,allowShort:false,mm:{on:true,smart:true,sizeUsd:250,dipBps:10,tgtBps:15,stopBps:180},of:{on:true,auto:true,sizeUsd:300,thr:0.6,tpBps:20,slBps:60,holdMs:60000,coolMs:5000},arb:{on:true,sizeUsd:400,minEdgeUsd:0.3}},
+  set:{maxPosUsd:1000,lossLimit:150,graceMin:0,allowShort:false,pr:{on:true,sizeUsd:200,zIn:2.5,zOut:0.3,stopBps:250},mm:{on:true,smart:true,sizeUsd:250,dipBps:10,tgtBps:15,stopBps:180},of:{on:true,auto:true,sizeUsd:300,thr:0.6,tpBps:20,slBps:60,holdMs:60000,coolMs:5000},arb:{on:true,sizeUsd:400,minEdgeUsd:0.3}},
   why:'Same patient Market maker with $250 orders, plus Order-flow, which only trades while the Edge check card is green. Its profit target always sits above the round-trip fees. Try this after a few days on Learner, once you understand the Trades tab.'},
  active:{n:'Active',r:3,d:'Largest orders, smaller profit targets, short selling on. For experienced users.',
-  set:{maxPosUsd:2500,lossLimit:400,graceMin:0,allowShort:true,mm:{on:true,smart:true,sizeUsd:500,dipBps:7,tgtBps:10,stopBps:150},of:{on:true,auto:true,sizeUsd:600,thr:0.55,tpBps:15,slBps:50,holdMs:45000,coolMs:3000},arb:{on:true,sizeUsd:800,minEdgeUsd:0.3}},
+  set:{maxPosUsd:2500,lossLimit:400,graceMin:0,allowShort:true,pr:{on:true,sizeUsd:400,zIn:2,zOut:0.3,stopBps:200},mm:{on:true,smart:true,sizeUsd:500,dipBps:7,tgtBps:10,stopBps:150},of:{on:true,auto:true,sizeUsd:600,thr:0.55,tpBps:15,slBps:50,holdMs:45000,coolMs:3000},arb:{on:true,sizeUsd:800,minEdgeUsd:0.3}},
   why:'More money per trade and smaller profit targets, so more trades happen and both wins and losses come faster. Short selling lets it profit from falling prices too. Only use this once Balanced has had several green days.'},
  pro:{n:'Pro HFT demo',r:3,d:'How big HFT firms trade: tight quotes, in and out in seconds. Loses at your fees. Use it to learn why.',
-  set:{maxPosUsd:2000,lossLimit:200,graceMin:60,allowShort:true,mm:{on:true,smart:false,sizeUsd:200},of:{on:true,auto:false,sizeUsd:500,thr:0.5,tpBps:2,slBps:8,holdMs:4000,coolMs:1000},arb:{on:true,sizeUsd:500,minEdgeUsd:0.5}},
+  set:{maxPosUsd:2000,lossLimit:200,graceMin:60,allowShort:true,pr:{on:true,sizeUsd:300,zIn:1.2,zOut:0.2,stopBps:100},mm:{on:true,smart:false,sizeUsd:200},of:{on:true,auto:false,sizeUsd:500,thr:0.5,tpBps:2,slBps:8,holdMs:4000,coolMs:1000},arb:{on:true,sizeUsd:500,minEdgeUsd:0.5}},
   why:'This copies real high-frequency firms: quotes right at the best price and trades held for a few seconds. They profit because they pay almost no fees. At your fees, watch how quickly the Fees paid number grows. The daily loss limit waits 60 minutes before it can stop the engine, so you get a full hour of results; it still stops at once if the balance falls by half. This is a lesson, not a money-maker.'}};
-const SNAME={mm:'Market maker',of:'Order-flow',arb:'Arbitrage'};
-const KEY='tickstorm.v1';
+const SNAME={mm:'Market maker',of:'Order-flow',arb:'Arbitrage',pr:'Pairs'};
+const HP=new URLSearchParams(location.hash.slice(1)),BOT=HP.get('bot');// extra Lab bots run in their own frame with their own paper account
+const KEY='tickstorm.v1'+(BOT?'.b'+BOT:'');
 const clone=o=>JSON.parse(JSON.stringify(o));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-function freshAcct(){return{cash:S.start,pos:0,avg:0,fees:0,realized:0,arbPnl:0,trips:0,wins:0,tripReal:0,tripFees:0,fills:0,orders:0,day:today(),dayStart:S.start,dayFees:0,dayTrips:0,days:[],st:{mm:{n:0,net:0,fees:0},of:{n:0,net:0,fees:0},arb:{n:0,net:0,fees:0}},coin:{},bench:[],vault:0,vlog:[],log:[]}}
-let S=clone(DEF),A,UI={tab:'home',toured:false};
-try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){S=Object.assign(clone(DEF),j.S);for(const k of['mm','of','arb'])S[k]=Object.assign(clone(DEF[k]),(j.S||{})[k]||{});A=j.A;if(j.UI)UI=Object.assign(UI,j.UI)}}catch(e){}
+function freshAcct(){return{cash:S.start,pos:0,avg:0,fees:0,realized:0,arbPnl:0,trips:0,wins:0,tripReal:0,tripFees:0,fills:0,orders:0,day:today(),dayStart:S.start,dayFees:0,dayTrips:0,days:[],st:{mm:{n:0,net:0,fees:0},of:{n:0,net:0,fees:0},arb:{n:0,net:0,fees:0},pr:{n:0,net:0,fees:0}},coin:{},bench:[],vault:0,vlog:[],log:[]}}
+let S=clone(DEF),A,UI={tab:'home',toured:false,bots:[]},FRESH=true;
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){FRESH=false;S=Object.assign(clone(DEF),j.S);for(const k of['mm','of','arb','pr'])S[k]=Object.assign(clone(DEF[k]),(j.S||{})[k]||{});A=j.A;if(j.UI)UI=Object.assign(UI,j.UI)}}catch(e){}
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.S&&!j.S.feeTier){S.feeTier='t1';S.maker=0.40;S.taker=0.80;S.cbTaker=1.20}}catch(e){}
 if(!PAIRS[S.pair])S.pair='BTC/USD';
 if(!A)A=freshAcct();
 if(!A.st){const f=freshAcct();A.st=f.st;A.days=[];A.dayFees=A.fees;A.dayTrips=A.trips}
+if(A.st&&!A.st.pr)A.st.pr={n:0,net:0,fees:0};
 if(!A.coin){A.coin={};A.bench=[];A.vault=0;A.vlog=[]}
 let saveT=0;function save(){try{localStorage.setItem(KEY,JSON.stringify({S,UI,A:Object.assign({},A,{log:A.log.slice(0,80)})}))}catch(e){}}
 
@@ -472,12 +529,14 @@ function score(){decayFlow(performance.now());
   M.flowRef=M.flowRef?M.flowRef*0.995+M.flowAbs*0.005:M.flowAbs;
   const fl=M.flow/Math.max(M.flowAbs,M.flowRef,1e-9);
   const md=M.spread?Math.max(-1,Math.min(1,(M.micro-M.mid)/M.spread*2)):0;M.fl=fl;return 0.5*M.obi+0.3*fl+0.2*md}
-function onBook(tb,ta){M.msgs++;rebuild(tb,ta);if(!M.ready)return;checkDay();const now=performance.now();if(!M.sane){cancelQuotes();return}if(running&&!switching&&!cashing){mmTick(now);ofTick(now);arbTick(now)}}
+function onBook(tb,ta){M.msgs++;M.lastBookT=performance.now();if(M.stale){M.stale=false}rebuild(tb,ta);if(!M.ready)return;checkDay();const now=performance.now();if(!M.sane){cancelQuotes();return}const live=()=>running&&!switching&&!cashing&&!M.stale&&M.ready&&M.bidArr.length&&M.askArr.length;
+  if(live())mmTick(now);if(live())ofTick(now);if(live())arbTick(now);if(live())prTick(now);if(!running)prUpdate();}
 function onTrade(t){M.msgs++;const now=performance.now();decayFlow(now);const s=t.side==='buy'?t.qty:-t.qty;M.flow+=s;M.flowAbs+=Math.abs(t.qty);if(running&&M.sane)mmOnTrade(t)}
 
 /* ---------- account ---------- */
 let running=false,halted='';
 function fill(side,qty,px,feePct,tag){
+  if(qty*px>3*Math.max(S.maxPosUsd,S.start)&&!['Kill','Cash out','Coin switch'].includes(tag)){setTimeout(()=>halt('Safety: blocked a '+tag+' order of '+f$(qty*px)+', far bigger than your limits, and stopped the engine. Please send a screenshot of this to Claude.'),0);return}
   const fee=qty*px*feePct/100,sg=side==='buy'?1:-1,dq=sg*qty;
   let real=0;const old=A.pos,np=old+dq;
   if(old!==0&&Math.sign(old)!==sg){const cq=Math.min(Math.abs(old),qty);real=cq*(px-A.avg)*Math.sign(old);if(Math.sign(np)!==Math.sign(old))A.avg=px}
@@ -486,9 +545,10 @@ function fill(side,qty,px,feePct,tag){
   A.cash-=dq*px+fee;A.fees+=fee;A.realized+=real;A.fills++;A.tripReal+=real;A.tripFees+=fee;
   let shown=null;
   if(A.pos===0||(old!==0&&Math.sign(A.pos)!==Math.sign(old))){const net=A.tripReal-A.tripFees;A.trips++;if(net>0)A.wins++;shown=net;A.tripReal=0;A.tripFees=0;if(tag!=='Coin switch'&&tag!=='Cash out'&&tag!=='Kill')coinResult(net)}
-  const sk=tag.startsWith('Market')?'mm':tag==='Order-flow'?'of':null;
+  const sk=tag.startsWith('Market')?'mm':tag==='Order-flow'?'of':tag==='Pairs'?'pr':null;
   if(sk){const z=A.st[sk];z.fees+=fee;z.net+=real-fee;if(real!==0)z.n++}
   addLog(tag,side,px,qty*px,fee,shown);
+  if(M.mid&&Math.abs(px-M.mid)/M.mid>0.02&&!['Kill','Cash out','Coin switch'].includes(tag))setTimeout(()=>halt('Unusual fill: a '+tag+' trade filled more than 2% away from the market price, so the engine stopped to be safe. Check the Trades tab, then tap Start engine.'),0);
 }
 function addLog(tag,side,px,usd,fee,pnl){A.log.unshift({t:Date.now(),tag,side,px,usd,fee,pnl});if(A.log.length>200)A.log.length=200;
   if(px){M.fillsDraw.push({t:Date.now(),px,side});if(M.fillsDraw.length>300)M.fillsDraw.shift()}}
@@ -502,14 +562,18 @@ function checkDay(){if(A.day!==today()){if(S.autoVault&&A.pos===0){const y=equit
 
 /* ---------- execution ---------- */
 function taker(side,qty,tag,cb){
+  const pair0=S.pair,gen0=gen;
   setTimeout(()=>{
+    if(S.pair!==pair0||gen!==gen0){cb&&cb(null);return} // market changed meanwhile: never fill an old order on a new book
     if(!running&&tag!=='Kill'&&tag!=='Cash out'&&tag!=='Coin switch'){cb&&cb(null);return}
     if(side==='sell'&&!S.allowShort)qty=Math.min(qty,A.pos);
     const lv=side==='buy'?M.askArr:M.bidArr;
     if(!(qty>1e-12)||!lv.length){cb&&cb(null);return}
     let left=qty,cost=0;for(const[p,q]of lv){const t=Math.min(left,q);cost+=t*p;left-=t;if(left<=1e-12)break}
     if(left>1e-12)cost+=left*lv[lv.length-1][0];
-    const px=cost/qty;fill(side,qty,px,TK(),tag);cb&&cb(px);
+    const px=cost/qty;fill(side,qty,px,TK(),tag);
+    if(S.pair!==pair0||gen!==gen0){cb&&cb(null);return} // this fill triggered a market switch: strategies must not keep state from the old market
+    cb&&cb(px);
   },S.lat);
 }
 const Q={bid:null,ask:null},MMs={last:0};
@@ -518,13 +582,14 @@ function levelQty(arr,p){const l=arr.find(x=>Math.abs(x[0]-p)<1e-9);return l?l[1
 function place(k,px,qty){const o=Q[k];if(o&&Math.abs(o.px-px)<1e-12){o.left=qty;return}
   Q[k]={px,qty,left:qty,queue:levelQty(k==='bid'?M.bidArr:M.askArr,px)};A.orders++}
 function mmCrossFill(){
-  const ba=M.askArr[0][0],bb=M.bidArr[0][0];
+  if(!M.bidArr.length||!M.askArr.length)return;const ba=M.askArr[0][0],bb=M.bidArr[0][0];
   if(Q.bid&&ba<=Q.bid.px)mmFill('bid',Q.bid.left);
   if(Q.ask&&bb>=Q.ask.px)mmFill('ask',Q.ask.left);
 }
 function mmTick(now){
   if(!S.mm.on||halted){cancelQuotes();return}
   mmCrossFill();
+  if(switching||!M.bidArr.length||!M.askArr.length)return;
   if(now-MMs.last<S.mm.requoteMs)return;MMs.last=now;
   if(S.mm.smart)return mmSmart();
   const tk=PAIRS[S.pair].tick,bb=M.bidArr[0][0],ba=M.askArr[0][0];
@@ -544,6 +609,7 @@ function mmSmart(){
   if(A.pos&&!MMs.stopping){const lossBps=(A.pos>0?(bb-A.avg):(A.avg-ba))/A.avg*1e4;
     if(lossBps<=-S.mm.stopBps){MMs.stopping=true;cancelQuotes();taker(A.pos>0?'sell':'buy',Math.abs(A.pos),'Market maker stop',()=>{MMs.stopping=false;M.anchor=M.mid});return}}
   if(MMs.stopping)return;
+  score();const dumping=M.fl<-0.7&&M.obi<-0.4,pumping=M.fl>0.7&&M.obi>0.4; // pull orders that would get run over
   const posUsd=A.pos*M.mid,size=S.mm.sizeUsd/M.mid,cashQ=Math.max(0,A.cash*0.995)/M.mid;
   let pb=null,bq=0,pa=null,aq=0;
   if(A.pos>0){ // holding coins: sell all at a profit; add more only well below average cost
@@ -557,12 +623,13 @@ function mmSmart(){
     if(S.allowShort){pa=an*(1+dip);aq=size}
   }
   if(pb!=null&&bq*M.mid<1)pb=null;
+  if(dumping&&A.pos>=0)pb=null;if(pumping&&A.pos<=0)pa=null;
   if(pb!=null){pb=+Math.min(Math.floor(pb/tk)*tk,ba-tk).toFixed(d);place('bid',pb,bq)}else Q.bid=null;
   if(pa!=null&&aq*M.mid>=1){pa=+Math.max(Math.ceil(pa/tk)*tk,bb+tk).toFixed(d);place('ask',pa,aq)}else Q.ask=null;
 }
 function mmFill(k,q){const o=Q[k];fill(k==='bid'?'buy':'sell',q,o.px,MK(),'Market maker');o.left-=q;if(o.left<=1e-12)Q[k]=null}
 function mmOnTrade(t){
-  const b=Q.bid;if(b&&t.side==='sell'){if(t.price<b.px-1e-9)mmFill('bid',b.left);else if(Math.abs(t.price-b.px)<1e-9){b.queue-=t.qty;if(b.queue<0){const f=Math.min(-b.queue,b.left);b.queue=0;mmFill('bid',f)}}}
+  if(switching)return;const b=Q.bid;if(b&&t.side==='sell'){if(t.price<b.px-1e-9)mmFill('bid',b.left);else if(Math.abs(t.price-b.px)<1e-9){b.queue-=t.qty;if(b.queue<0){const f=Math.min(-b.queue,b.left);b.queue=0;mmFill('bid',f)}}}
   const a=Q.ask;if(a&&t.side==='buy'){if(t.price>a.px+1e-9)mmFill('ask',a.left);else if(Math.abs(t.price-a.px)<1e-9){a.queue-=t.qty;if(a.queue<0){const f=Math.min(-a.queue,a.left);a.queue=0;mmFill('ask',f)}}}
 }
 const OF={pending:false,dir:0,qty:0,entryPx:0,entryT:0,cool:0};
@@ -586,6 +653,22 @@ function ofTick(now){
     }
   }
 }
+// Pairs / mean reversion: trade this market when it is unusually cheap or dear versus BTC (or ETH when trading BTC)
+const PR={dir:0,qty:0,entryPx:0,entryT:0,pending:false,mu:0,v:0,t:0,n:0,z:0,sd:0};
+const refSym=()=>S.pair==='BTC/USD'?'ETH/USD':'BTC/USD';
+function refPx(){if(S.feed==='sim')return M.simRef||0;const t=T[refSym()];return t&&Date.now()-(t.ts||0)<120000?t.last:0}
+function prUpdate(){const r=refPx();if(!r||!M.ready||!M.sane)return;const t=performance.now();if(t-PR.t<250)return;const x=Math.log(M.mid/r);
+  if(!PR.n){PR.mu=x;PR.v=0;PR.t=t;PR.n=1;return}
+  const a=1-Math.exp(-(t-PR.t)/600000);PR.t=t;const d=x-PR.mu;PR.mu+=a*d;PR.v=(1-a)*(PR.v+a*d*d);PR.n++;PR.sd=Math.sqrt(PR.v);PR.z=PR.sd>1e-7?(x-PR.mu)/PR.sd:0}
+function prTick(now){prUpdate();if(!S.pr.on||halted||PR.pending||PR.n<240)return;
+  const cost=2*TK()*100+10,sdb=PR.sd*1e4;
+  if(PR.dir===0){let d=0;if(PR.z<=-S.pr.zIn)d=1;else if(PR.z>=S.pr.zIn&&S.allowShort)d=-1;if(!d)return;
+    if(Math.abs(PR.z)*sdb*0.7<cost)return; // expected snap-back must beat fees
+    const qty=(d>0?Math.min(S.pr.sizeUsd,A.cash*0.99):S.pr.sizeUsd)/M.mid;if(qty*M.mid<1)return;
+    if(Math.abs(A.pos*M.mid+d*qty*M.mid)>S.maxPosUsd)return;
+    PR.pending=true;taker(d>0?'buy':'sell',qty,'Pairs',px=>{PR.pending=false;if(px==null)return;PR.dir=d;PR.qty=qty;PR.entryPx=px;PR.entryT=performance.now()});
+  }else{const px=PR.dir>0?M.bidArr[0][0]:M.askArr[0][0],bps=(px-PR.entryPx)/PR.entryPx*1e4*PR.dir;
+    if(PR.z*PR.dir>=-S.pr.zOut||bps<=-S.pr.stopBps||now-PR.entryT>1800000){PR.pending=true;taker(PR.dir>0?'sell':'buy',PR.qty,'Pairs',()=>{PR.pending=false;PR.dir=0})}}}
 const ARB={pending:false,cool:0,seen:0,afterFee:0,best:-1e9,was:false,gap:null};
 function arbEdge(){const c=M.cb;if(!c.bid||!M.ready||!M.sane||!(c.ask>c.bid)||Math.abs((c.bid+c.ask)/2-M.mid)/M.mid>0.02||performance.now()-c.rt>3000)return null;
   const kb=M.bidArr[0][0],ka=M.askArr[0][0],e1=kb-c.ask,e2=c.bid-ka;return e1>=e2?{e:e1,buy:'Coinbase',sell:'Kraken',bp:c.ask,sp:kb,sz:Math.min(c.as||1e9,M.bidArr[0][1])}:{e:e2,buy:'Kraken',sell:'Coinbase',bp:ka,sp:c.bid,sz:Math.min(c.bs||1e9,M.askArr[0][1])}}
@@ -598,7 +681,8 @@ function arbTick(now){
   const fee=(x.bp*qty*S.cbTaker+x.sp*qty*TK())/100;
   if(x.e*qty-fee<=S.arb.minEdgeUsd)return;
   ARB.afterFee++;ARB.pending=true;
-  setTimeout(()=>{ARB.pending=false;ARB.cool=performance.now()+500;
+  const pair0=S.pair;
+  setTimeout(()=>{ARB.pending=false;ARB.cool=performance.now()+500;if(S.pair!==pair0)return;
     const y=arbEdge();if(!y||!running||y.buy!==x.buy){addLog('Arbitrage (gap closed)','both',0,0,0,0);return}
     const q=Math.min(qty,y.sz),f=(y.bp*q*(y.buy==='Coinbase'?S.cbTaker:TK())+y.sp*q*(y.sell==='Coinbase'?S.cbTaker:TK()))/100,net=y.e*q-f;
     A.cash+=net;A.arbPnl+=net;A.fees+=f;A.trips++;if(net>0)A.wins++;A.st.arb.n++;A.st.arb.net+=net;A.st.arb.fees+=f;coinResult(net);
@@ -608,7 +692,7 @@ function arbTick(now){
 
 /* ---------- feeds ---------- */
 let gen=0,simT=null;const sockets=[];const FS={kr:'',cb:''};
-function stopFeeds(){gen++;for(const w of sockets.splice(0))try{w.close()}catch(e){};clearInterval(simT);simT=null;M.bids.clear();M.asks.clear();M.bidArr=[];M.askArr=[];M.ready=false;M.cb={};M.hist=[];M.fillsDraw=[];M.flow=0;M.flowAbs=0;M.flowRef=0;M.lat=null;M.anchor=0;FS.kr=FS.cb=''}
+function stopFeeds(){gen++;for(const w of sockets.splice(0))try{w.close()}catch(e){};clearInterval(simT);simT=null;M.bids.clear();M.asks.clear();M.bidArr=[];M.askArr=[];M.ready=false;M.cb={};M.hist=[];M.fillsDraw=[];M.flow=0;M.flowAbs=0;M.flowRef=0;M.lat=null;M.anchor=0;M.simRef=0;Object.assign(PR,{dir:0,pending:false,n:0,z:0,sd:0});FS.kr=FS.cb=''}
 function startFeeds(){stopFeeds();const g=gen;if(S.feed==='sim')return startSim(g);connectKraken(g);connectCoinbase(g)}
 let mkWs=null,mkSaveT=0;
 function connectMarkets(){
@@ -625,7 +709,7 @@ function connectMarkets(){
         const syms=Object.keys(got);for(let i=0;i<syms.length;i+=50)ws.send(JSON.stringify({method:'subscribe',params:{channel:'ticker',symbol:syms.slice(i,i+50)}}));
         marketsUI()}}
     else if(m.channel==='ticker'&&m.data){for(const d of m.data){const last=+d.last||0;if(!last)continue;
-      T[d.symbol]={last,chg:+d.change_pct||0,volUsd:(+d.volume||0)*(+d.vwap||last),range:d.high&&d.low?(d.high-d.low)/last*1e4:0};
+      T[d.symbol]={ts:Date.now(),last,chg:+d.change_pct||0,volUsd:(+d.volume||0)*(+d.vwap||last),range:d.high&&d.low?(d.high-d.low)/last*1e4:0};
       if(PAIRS[d.symbol])PAIRS[d.symbol].base=last}
       const t=performance.now();if(t-mkSaveT>30000){mkSaveT=t;try{localStorage.setItem('tickstorm.mk',JSON.stringify({pairs:PAIRS,t:T}))}catch(e){}}}};
   ws.onclose=()=>setTimeout(connectMarkets,15000);
@@ -668,6 +752,7 @@ function startSim(g){
     M.bids.clear();M.asks.clear();const base=2000/mid;
     for(let i=0;i<10;i++){const tilt=Math.max(-0.9,Math.min(0.9,drift*1.2));
       M.bids.set(+(bb-i*tk).toFixed(d),base*(0.3+Math.random())*(1+tilt));M.asks.set(+(ba+i*tk).toFixed(d),base*(0.3+Math.random())*(1-tilt))}
+    M.ou=(M.ou||0)*0.995+gauss()*0.0004;M.simRef=mid*Math.exp(M.ou);
     M.lat=20+Math.random()*40;onBook();
     const n=Math.random()<0.6?1+Math.floor(Math.random()*3):0;
     for(let i=0;i<n;i++){const buy=Math.random()<0.5+Math.max(-0.4,Math.min(0.4,drift*0.3));onTrade({side:buy?'buy':'sell',price:buy?ba:bb,qty:base*Math.random()*0.8})}
@@ -676,7 +761,7 @@ function startSim(g){
 }
 
 /* ---------- controls ---------- */
-const bg=v=>{try{window.Android&&window.Android.bg(v)}catch(e){}};
+const bg=v=>{if(BOT)return;try{window.Android&&window.Android.bg(v)}catch(e){}};
 let wl=null;
 // pick the market most likely to suit the strategy: liquid, and swinging the most today
 function pickNext(from){
@@ -691,8 +776,9 @@ function switchCoin(why){
   const from=S.pair;if(!A.bench.includes(from))A.bench.push(from);
   let next=pickNext(from);
   if(!next&&Date.now()-(A.runStart||0)<S.graceMin*60000){A.bench=[from];next=pickNext(from)} // warm-up: keep going
-  switching=true;cancelQuotes();OF.dir=0;
-  const go=()=>{switching=false;
+  switching=true;cancelQuotes();OF.dir=0;OF.pending=false;PR.dir=0;PR.pending=false;const lastMid=M.mid;
+  const go=()=>{switching=false;OF.dir=0;OF.pending=false;PR.dir=0;PR.pending=false;cancelQuotes();
+    if(A.pos!==0&&lastMid)fill(A.pos>0?'sell':'buy',Math.abs(A.pos),lastMid,TK(),'Coin switch'); // close leftovers at the old market's price
     if(!next){halt('Every market lost today, so the engine stopped. Tomorrow all markets are allowed again.');return}
     S.pair=next;MMs.stopping=false;ARB.best=-1e9;ARB.seen=0;save();syncInputs();startFeeds();
     A.events=(A.events||[]).slice(-9);A.events.push({t:Date.now(),from,to:next,why});
@@ -707,7 +793,7 @@ function cashOut(won){cashing=true;cancelQuotes();OF.dir=0;
   const done=()=>{cashing=false;const r=equity()-A.dayStart;const v=S.autoVault?toVault(r,'Daily goal'):0;halt('Daily goal reached: locked in '+f$(r,1)+' today'+(v?' and moved it to your Vault':'')+'. Engine stopped. Tap Start engine if you want to keep trading anyway.');$('#banner').classList.add('win')};
   if(A.pos!==0){running=false;taker(A.pos>0?'sell':'buy',Math.abs(A.pos),'Cash out',done)}else{running=false;done()}}
 function halt(msg){$('#banner').classList.remove('win');halted=msg;running=false;bg(false);cancelQuotes();const b=$('#banner');b.textContent=msg;b.style.display='block'}
-const activeN=()=>[S.mm.on,S.of.on,S.arb.on].filter(Boolean).length;
+const activeN=()=>[S.mm.on,S.of.on,S.arb.on,S.pr.on].filter(Boolean).length;
 $('#go').onclick=async()=>{
   if(running){running=false;cancelQuotes();bg(false);try{wl&&wl.release()}catch(e){};wl=null;return}
   if(!activeN()){showHelp('nostrat');return}
@@ -733,9 +819,9 @@ for(const el of document.querySelectorAll('[data-k]')){
     if(k==='start'){fitToBalance();syncInputs();if(!A.fills){A=freshAcct();A.dayStart=S.start}}
     if(k==='feeTier'&&TIERS[v]){S.maker=TIERS[v].mk;S.taker=TIERS[v].tk;syncInputs()}
     if(k==='maker'||k==='taker'){S.feeTier='custom';$('#feeTier').value='custom'}
-    if(/^(mm|of|arb)\.|^(maxPosUsd|lossLimit|graceMin|allowShort)$/.test(k)&&S.profile!=='custom'){S.profile='custom';renderProfs()}
+    if(/^(mm|of|arb|pr)\.|^(maxPosUsd|lossLimit|graceMin|allowShort)$/.test(k)&&S.profile!=='custom'){S.profile='custom';renderProfs()}
     save();
-    if(k==='pair'||k==='feed'){cancelQuotes();OF.dir=0;ARB.best=-1e9;ARB.seen=0;startFeeds()}
+    if(k==='pair'||k==='feed'){cancelQuotes();OF.dir=0;OF.pending=false;PR.dir=0;PR.pending=false;ARB.best=-1e9;ARB.seen=0;startFeeds()}
     if(k==='mm.on'&&!v)cancelQuotes();
   });
 }
@@ -763,8 +849,51 @@ $('#vMove').onclick=()=>{const d=equity()-A.dayStart;const v=toVault(d,'Moved by
   $('#sheetBody h3').textContent=v?'Moved to Vault':'Nothing to move yet';$('#sheetBody p').textContent=v?f$(v)+' of today\'s profit is now safe in your Vault.':A.pos?'The bot is holding coins right now. Profit can move once they are sold.':'Today isn\'t in profit yet.';$('#sOk').onclick=closeSheet};
 syncInputs();renderProfs();
 
+/* ---------- Bot Lab ---------- */
+const LAB={};// latest stats from each extra bot
+function myStats(){const e=equity()+A.vault;return{k:BOT||'1',pair:S.pair,profile:S.profile,ret:e-S.start,pct:(e-S.start)/S.start*100,day:equity()-A.dayStart,fees:A.fees,trips:A.trips,wins:A.wins,running,halted:!!halted}}
+if(BOT){UI.toured=true;
+  if(FRESH){const pr=HP.get('pair');if(pr){S.pair=pr}const st=HP.get('style');const fs=HP.get('fees');if(fs){const [m,t,c,tier]=fs.split(',');S.maker=+m;S.taker=+t;S.cbTaker=+c;S.feeTier=tier}if(HP.get('feed'))S.feed=HP.get('feed');const sb=+HP.get('start');if(sb){S.start=sb;A=freshAcct()}
+    if(st&&PROF[st]){const P=PROF[st].set;for(const k in P){if(typeof P[k]==='object')Object.assign(S[k],clone(DEF[k]),P[k]);else S[k]=P[k]}S.profile=st;fitToBalance()}save()}
+  setInterval(()=>{try{parent.postMessage({ts:'bot',s:myStats()},'*')}catch(e){}},2000);
+  addEventListener('message',e=>{const m=e.data||{};if(m.ts!=='cmd')return;if(m.cmd==='start'&&!running)$('#go').click();if(m.cmd==='pause'&&running)$('#go').click()});
+}else{
+  addEventListener('message',e=>{const m=e.data||{};if(m.ts==='bot'&&m.s)LAB[m.s.k]=m.s});
+  const frames=$('#frames');
+  const mkFrame=b=>{if(frames.querySelector('[data-k="'+b.k+'"]'))return;const f=document.createElement('iframe');f.dataset.k=b.k;
+    f.src=location.pathname.split('/').pop()+'#bot='+b.k+'&pair='+encodeURIComponent(b.pair)+'&style='+b.style+'&start='+S.start+'&fees='+[S.maker,S.taker,S.cbTaker,S.feeTier].join(',')+'&feed='+S.feed;frames.appendChild(f)};
+  (UI.bots||[]).forEach(mkFrame);
+  const send=(k,cmd)=>{const f=frames.querySelector('[data-k="'+k+'"]');if(f)try{f.contentWindow.postMessage({ts:'cmd',cmd},'*')}catch(e){}};
+  window.labCmd=(k,cmd)=>{if(k==='1'){if(cmd==='start'&&!running)$('#go').click();if(cmd==='pause'&&running)$('#go').click();return}
+    if(cmd==='remove'){const f=frames.querySelector('[data-k="'+k+'"]');if(f)f.remove();UI.bots=UI.bots.filter(b=>b.k!==k);delete LAB[k];try{localStorage.removeItem('tickstorm.v1.b'+k)}catch(e){}save();renderLab();return}
+    send(k,cmd)};
+  $('#labStart').onclick=()=>{labCmd('1','start');UI.bots.forEach(b=>send(b.k,'start'))};
+  $('#labPause').onclick=()=>{labCmd('1','pause');UI.bots.forEach(b=>send(b.k,'pause'))};
+  $('#nbAdd').onclick=()=>{if(UI.bots.length>=3)return;const used=UI.bots.map(b=>b.k);const k=['2','3','4'].find(x=>!used.includes(x));
+    const b={k,pair:$('#nbPair').value,style:$('#nbStyle').value};try{localStorage.removeItem('tickstorm.v1.b'+k)}catch(e){}UI.bots.push(b);save();mkFrame(b);renderLab()};
+  $('#lb').addEventListener('click',e=>{const x=e.target.closest('[data-c]');if(x)labCmd(x.dataset.b,x.dataset.c)});
+}
+function renderLab(){if(BOT)return;
+  const sel=$('#nbPair');if(document.activeElement!==sel){const v=sel.value;sel.innerHTML=document.querySelector('[data-k="pair"]').innerHTML;sel.value=v||'SOL/USD';if(!sel.value)sel.selectedIndex=0}
+  const rows=[Object.assign(myStats(),{k:'1'})].concat(UI.bots.map(b=>LAB[b.k]||{k:b.k,pair:b.pair,profile:b.style,ret:0,pct:0,day:0,fees:0,trips:0,wins:0,running:false,halted:false,loading:true}));
+  rows.sort((a,b)=>b.pct-a.pct);
+  $('#lb').innerHTML=rows.map((r,i)=>{const nm=(PROF[r.profile]||{}).n||'Custom';
+    return '<div class="bot'+(i===0&&rows.length>1&&r.trips?' lead':'')+'"><span class="rk">'+(i+1)+'</span><div><div class="nm">Bot '+r.k+' · '+r.pair.replace('/USD','')+'</div><div class="sub">'+nm+' · '+(r.loading?'starting…':r.running?'● running':r.halted?'stopped':'paused')+' · '+r.trips+' trips · fees '+f$(r.fees)+'</div></div>'+
+    '<div class="rt '+(r.pct>0.005?'pos':r.pct<-0.005?'neg':'')+'">'+(r.pct>=0?'+':'')+r.pct.toFixed(2)+'%<div class="sub" style="font-weight:600">'+f$(r.ret,1)+'</div></div>'+
+    '<div class="act"><button class="mini" data-b="'+r.k+'" data-c="'+(r.running?'pause':'start')+'">'+(r.running?'Pause':'Start')+'</button>'+(r.k!=='1'?'<button class="mini" data-b="'+r.k+'" data-c="remove">Remove</button>':'')+'</div></div>'}).join('');
+  $('#addCard').style.display=UI.bots.length>=3?'none':'';
+  const lead=rows[0];$('#labTip').textContent=rows.length<2?'Add a bot below to start comparing.':!rows.some(r=>r.trips)?'No trades yet. Give the bots time; patient styles can take a while to trade.':'Bot '+lead.k+' ('+((PROF[lead.profile]||{}).n||'Custom')+' on '+lead.pair.replace('/USD','')+') leads so far. Judge over several days, not minutes: a lead after a handful of trades is mostly luck.'}
+/* theme */
+function applyTheme(){const t=UI.theme||'auto',r=document.documentElement;if(t==='auto')delete r.dataset.theme;else r.dataset.theme=t;
+  for(const b of document.querySelectorAll('#themeSeg button'))b.classList.toggle('on',b.dataset.t===t);
+  const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  const bgc=dark?'#0b1117':'#f2f5f7';document.querySelector('meta[name=theme-color]').content=bgc;
+  try{window.Android&&window.Android.bars&&!BOT&&window.Android.bars(bgc,!dark)}catch(e){}
+  cv.width=0;render()}
+$('#themeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){UI.theme=b.dataset.t;save();applyTheme()}});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if((UI.theme||'auto')==='auto')applyTheme()});
 /* tabs */
-function tab(v){UI.tab=v;for(const b of document.querySelectorAll('.tabs button'))b.classList.toggle('on',b.dataset.v===v);
+function tab(v){if(BOT&&v==='lab')v='home';UI.tab=v;for(const b of document.querySelectorAll('.tabs button'))b.classList.toggle('on',b.dataset.v===v);
   for(const s of document.querySelectorAll('.view'))s.classList.toggle('on',s.id==='v-'+v);scrollTo(0,0);save();render()}
 for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>tab(b.dataset.v);
 
@@ -786,6 +915,7 @@ const H={
  risk:['Safety limits','Max position caps how much coin the bot can hold at once. The daily loss limit stops the engine automatically if today\'s loss reaches that amount. The warm-up gives a strategy that many minutes after you tap Start before the loss limit can stop it (Pro HFT demo uses 60). Whatever the settings, the engine always stops if the balance falls below half the starting money.'],
  vault:['Profit Vault','A separate savings account for profit you have already made. The bot never trades with Vault money, so a bad day later can\'t take it back. Profit moves in automatically when your daily goal is reached, or at midnight if the bot isn\'t holding coins. You can also tap Move today\'s profit whenever today is up and the bot holds no coins. Your trading balance goes back to its normal size and keeps working. All time includes the Vault.'],
  coinsw:['Switching markets','If one market keeps losing, the bot sells it, benches it for the rest of the day and moves to the market that is swinging the most today among those with plenty of trading (over $2M a day). During a warm-up it never runs out: benched markets are allowed back. It switches after a number of losing round trips in a row (your setting) or if that coin alone loses 40% of your daily loss limit. If every coin gets benched, it stops for the day. All coins are allowed again the next day.'],
+ pairs:['Pairs stretch','How far this market\'s price has moved from its usual ratio to Bitcoin (or Ethereum), in z-scores. 0 means normal. −2 means unusually cheap (a green bar: a buy signal for Pairs trading); +2 means unusually dear. It takes about a minute to learn the normal ratio.'],
  goal:['Daily profit goal','Set a dollar amount, a percentage of your balance, or both. As soon as today\'s profit reaches either one, the bot cancels its orders, sells any coins it holds at the market price (paying the fast-trade fee) and stops for the rest of the day. Many traders use a goal like this so a good day doesn\'t turn into a bad one. You can always tap Start engine again.'],
  nostrat:['Pick a trading style first','The engine needs at least one strategy to trade. Open Strategies and tap Learner, then come back and tap Start engine.',['Go to Strategies',()=>{closeSheet();tab('strat')}]]
 };
@@ -829,6 +959,9 @@ function render(){
   if(now-lastSec>=1000){M.tps=Math.round((M.msgs-lastMsgs)*1000/(now-lastSec));lastMsgs=M.msgs;lastSec=now}
   if(M.ready&&(!M.hist.length||Date.now()-M.hist[M.hist.length-1].t>=240)){M.hist.push({t:Date.now(),m:M.mid});while(M.hist.length&&M.hist[0].t<Date.now()-120000)M.hist.shift()}
   if(M.ready&&M.hist.length>20){const past=M.hist.find(h=>h.t>=Date.now()-5000)||M.hist[0];const mv=Math.abs(M.mid-past.m)/M.mid*1e4;M.moveBps=M.moveBps?M.moveBps*0.95+mv*0.05:mv;M.en=(M.en||0)+1;if(M.moveBps>2*TK()*100)M.eg=(M.eg||0)+1}
+  if(running&&S.feed==='live'&&M.lastBookT){const age=now-M.lastBookT;
+    if(age>10000&&!M.stale){M.stale=true;cancelQuotes()}
+    if(age>60000)halt('Connection lost: no prices for a minute, so the engine paused with its orders pulled. It reconnects by itself; tap Start engine when the chip shows Live again.')}
   const ok=M.ready&&FS.kr==='on';$('#dKr').className='dot'+(ok?' on':FS.kr==='err'?' err':'');
   $('#feedTxt').textContent=S.feed==='sim'?'Practice market':ok?'Live · '+Math.max(0,Math.round(M.lat||0))+' ms':FS.kr==='err'?'Offline, retrying':'Connecting';
   const n=activeN(),go=$('#go'),co=$('#coach'),pl=n>1?'strategies':'strategy';
@@ -853,6 +986,7 @@ function render(){
     const sc=M.ready?score():0;meter('#bObi',M.obi);meter('#bFlow',M.fl||0);meter('#bSc',sc);
     $('#vObi').textContent=M.obi.toFixed(2);$('#vFlow').textContent=(M.fl||0).toFixed(2);$('#vSc').textContent=sc.toFixed(2);
     $('#t1').style.left=(50+S.of.thr*50)+'%';$('#t2').style.left=(50-S.of.thr*50)+'%';$('#t2').style.display=S.allowShort?'block':'none';
+    $('#vPr').textContent=PR.n<240?'learning…':(PR.z>=0?'+':'')+PR.z.toFixed(2)+' vs '+refSym().split('/')[0];meter('#bPr',PR.n<240?0:-PR.z/3);
     const g=ARB.gap;$('#vArb').textContent=g?(g.e/M.mid*1e4).toFixed(2)+' bps':'waiting';
     book();chart();
     $('#lvl').textContent=S.profile&&PROF[S.profile]?PROF[S.profile].n:S.profile==='custom'?'Custom':'No style yet';
@@ -862,11 +996,13 @@ function render(){
     const st=(id,on,txt)=>{const e=$(id);e.textContent=on?'● '+txt:'Off';e.className='stt '+(on?'pos':'mute')};
     st('#sMm',S.mm.on,running?(Q.bid||Q.ask?'Quoting in the order book':'Waiting for a good price'):'On, waiting for Start');
     st('#sOf',S.of.on,running?(OF.dir>0?'In a long trade':OF.dir<0?'In a short trade':'Watching for a signal'):'On, waiting for Start');
+    st('#sPr',S.pr.on,running?(PR.n<240?'Learning the normal ratio (about a minute)':PR.dir>0?'Holding: bought while cheap':PR.dir<0?'Holding: sold while dear':'Watching the ratio vs '+refSym().split('/')[0]):'On, waiting for Start');
     st('#sArb',S.arb.on,running?'Hunting for price gaps':'On, waiting for Start');
     $('#arbStat').textContent='Gaps seen this session: '+ARB.seen+' · big enough after fees: '+ARB.afterFee+(ARB.best>-1e8?' · biggest '+ARB.best.toFixed(2)+' bps':'');
   }
+  if(UI.tab==='lab')renderLab();
   if(UI.tab==='trades'){const net=equity()-S.start;const tn=$('#tNet');tn.textContent=f$(net,1);tone(tn,net);$('#tFees').textContent=f$(A.fees);$('#tFills').textContent=A.fills;logT();
-    $('#byStrat').innerHTML='<div class="bs mute" style="font-size:12px"><span>Strategy</span><span class="c">Trips</span><b style="font-weight:500">After fees</b></div>'+['mm','of','arb'].map(k=>{const z=A.st[k];return '<div class="bs"><span>'+SNAME[k]+(S[k].on?'':' <span class="mute">(off)</span>')+'</span><span class="c">'+z.n+'</span><b class="'+(z.net>0.005?'pos':z.net<-0.005?'neg':'')+'">'+f$(z.net,1)+'</b></div>'}).join('')+(A.pos?'<div class="mute" style="font-size:12px;margin-top:6px">Open position not counted yet: '+f$(A.pos*(M.mid||A.avg))+' of coin.</div>':'');
+    $('#byStrat').innerHTML='<div class="bs mute" style="font-size:12px"><span>Strategy</span><span class="c">Trips</span><b style="font-weight:500">After fees</b></div>'+['mm','of','arb','pr'].map(k=>{const z=A.st[k];return '<div class="bs"><span>'+SNAME[k]+(S[k].on?'':' <span class="mute">(off)</span>')+'</span><span class="c">'+z.n+'</span><b class="'+(z.net>0.005?'pos':z.net<-0.005?'neg':'')+'">'+f$(z.net,1)+'</b></div>'}).join('')+(A.pos?'<div class="mute" style="font-size:12px;margin-top:6px">Open position not counted yet: '+f$(A.pos*(M.mid||A.avg))+' of coin.</div>':'');
     $('#byCoin').innerHTML='<div class="bs mute" style="font-size:12px"><span>Coin</span><span class="c">Trips</span><b style="font-weight:500">After fees</b></div>'+[...new Set([S.pair,...Object.keys(A.coin),...A.bench])].map(p=>{const c=A.coin[p]||{net:0,n:0};const st=p===S.pair?' <span class="pos">● trading</span>':A.bench.includes(p)?' <span class="neg">benched today</span>':'';return '<div class="bs"><span>'+p.split('/')[0]+st+'</span><span class="c">'+c.n+'</span><b class="'+(c.net>0.005?'pos':c.net<-0.005?'neg':'')+'">'+f$(c.net,1)+'</b></div>'}).join('');
     const days=[{d:'Today',pnl:equity()-A.dayStart,trips:A.trips-A.dayTrips}].concat(A.days.map(x=>({d:x.d.slice(5).replace('-','/'),pnl:x.pnl,trips:x.trips})));const mxp=Math.max(...days.map(x=>Math.abs(x.pnl)),1);
     $('#dayList').innerHTML=days.slice(0,8).map(x=>'<div class="dy"><span>'+x.d+'</span><div class="tk"><s style="left:'+(x.pnl<0?50-Math.abs(x.pnl)/mxp*50:50)+'%;width:'+Math.abs(x.pnl)/mxp*50+'%;background:var('+(x.pnl<0?'--ask':'--bid')+')"></s></div><b class="'+(x.pnl>0.005?'pos':x.pnl<-0.005?'neg':'')+'">'+f$(x.pnl,1)+'</b></div>').join('')+(A.days.length?'':'<div class="mute" style="font-size:12.5px;margin-top:6px">Each day gets its own row here, so you can see whether you are getting better over time.</div>')}
@@ -889,8 +1025,8 @@ function coach(){
   else if(running&&dayLoss>0.7*S.lossLimit)add('bad','Close to today\'s loss limit','You are down '+f$(dayLoss)+' of your '+f$(S.lossLimit)+' limit. The engine will stop itself at the limit. That is normal protection, not a fault.');
   if(A.pos&&M.mid){const l=(M.mid-A.avg)/A.avg*1e4*Math.sign(A.pos);if(l<-30)add('','Holding coins bought at a higher price','The bot bought at $'+fp(A.avg)+'. '+(S.mm.smart?'The fee-aware Market maker waits to sell above that price plus fees. If the price keeps falling, the stop loss sells at −'+(S.mm.stopBps/100).toFixed(1)+'%.':'It will sell when its strategy says so.'))}
   if(S.profile==='pro'&&A.fills>=10)add('','Lesson from the Pro demo','Fees paid grows faster than any profit, on every market. Real HFT firms pay close to 0% fees. Switch to Learner to trade the way that suits your fees.');
-  for(const k of['mm','of','arb']){const z=st[k];if(z.n<5||S.profile==='pro')continue;
-    if(z.net<0)add('bad',SNAME[k]+' is losing',f$(z.net)+' over '+z.n+' round trips. '+(k==='mm'?(S.mm.smart?'Raise its profit target, or try BTC → ETH or SOL in Settings, which swing more.':'Turn on Fee-aware pricing: tight quotes cannot beat your fees.'):k==='of'?(S.of.auto?'Raise Signal strength needed, or turn it off on quiet days.':'Turn on "Only trade when Edge check is green".'):'Raise Min profit after fees.'));
+  for(const k of['mm','of','arb','pr']){const z=st[k];if(z.n<5||S.profile==='pro')continue;
+    if(z.net<0)add('bad',SNAME[k]+' is losing',f$(z.net)+' over '+z.n+' round trips. '+(k==='mm'?(S.mm.smart?'Raise its profit target, or try BTC → ETH or SOL in Settings, which swing more.':'Turn on Fee-aware pricing: tight quotes cannot beat your fees.'):k==='of'?(S.of.auto?'Raise Signal strength needed, or turn it off on quiet days.':'Turn on "Only trade when Edge check is green".'):k==='pr'?'Raise the stretch needed to enter (z-score), so it only trades bigger gaps.':'Raise Min profit after fees.'));
     else add('good',SNAME[k]+' is working','Up '+f$(z.net)+' over '+z.n+' round trips. Leave it be. Only raise its order size after a few green days in a row.')}
   if(S.start<50)add('','Small balance','With '+f$(S.start)+', each order is a few dollars, so profits are cents. Fees are a percentage, so the lesson is the same as with big money. Exchanges also have minimum order sizes, for example about $2–5 for Bitcoin on Kraken.');
   if(A.fills>=10&&A.fees>Math.abs(equity()-S.start))add('','Fees are your biggest cost','You have paid '+f$(A.fees)+' in fees, more than your overall result. Patient styles trade less and keep more.');
@@ -944,8 +1080,8 @@ function logT(){
   el.innerHTML=A.log.slice(0,60).map(l=>'<div class="tr"><div class="n"><span class="sd '+l.side+'">'+(l.side==='both'?'BUY+SELL':l.side.toUpperCase())+'</span><span>'+l.tag+'</span></div><div class="r '+(l.pnl>0?'pos':l.pnl<0?'neg':'')+'">'+(l.pnl==null?f$(l.usd):f$(l.pnl,1))+'</div><div class="m">'+new Date(l.t).toLocaleTimeString()+(l.px?' · @ '+fp(l.px):'')+'</div><div class="m" style="text-align:right">fee '+f$(l.fee)+'</div></div>').join('');
 }
 let resizeT;addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(render,100)});
-marketsUI();connectMarkets();setInterval(marketsUI,30000);startFeeds();tab(UI.tab||'home');setInterval(render,250);
-if(!UI.toured)setTimeout(()=>tour(0),400);
+marketsUI();connectMarkets();setInterval(marketsUI,30000);startFeeds();tab(UI.tab||'home');applyTheme();setInterval(render,250);
+if(!UI.toured&&!BOT)setTimeout(()=>tour(0),400);
 }
 </script>
 </body></html>
