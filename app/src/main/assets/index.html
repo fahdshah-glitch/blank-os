@@ -15,6 +15,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .pos{color:var(--bid)}.neg{color:var(--ask)}.mute{color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .nowl{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:14px;line-height:1.4}.nowl i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--acc);margin-top:6px}.nowl i.off{background:var(--mute)}.sesg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;border-top:1px solid var(--line);padding-top:10px}.sesg b{display:block;font-size:15px}.sesg span{font-size:11.5px;color:var(--mute)}
+.b5g{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:4px}.b5g span{display:block;font-size:11.5px;color:var(--mute)}.b5g b{font-size:14px}.b5t{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:6px 8px;margin-top:8px;font-size:12.5px;align-items:center}.b5t>span:nth-child(-n+4){color:var(--mute);font-size:11.5px}
 </style></head><body>
 
 <style>
@@ -333,6 +334,12 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
     <div class="mute" style="font-size:12.5px;margin-top:8px" id="stMsg"></div>
     <div class="meter" style="margin-top:6px;display:none" id="stBarW"><b id="stBar" style="left:0;width:0;background:var(--acc)"></b></div>
     <div id="stRep"></div>
+  </div>
+  <div class="card" id="x5Card">
+    <div class="ch"><h2>5-minute Bitcoin lab</h2><button class="q" data-h="x5">?</button></div>
+    <div class="mute" style="font-size:12.5px;margin-bottom:8px">The crypto version of that viral Polymarket post, on paper. It tests two things live: can your phone win the speed race between Coinbase and Kraken, and can simple 5-minute Bitcoin calls beat Kraken's fees?</div>
+    <div style="display:flex;gap:8px"><button class="go" id="x5Go" style="flex:1;min-height:46px;font-size:15px">Start watching</button><button class="mini" id="x5Reset" style="min-height:46px">Reset</button></div>
+    <div id="x5Live" style="margin-top:10px"></div><div id="x5Stats"></div><div id="x5Log" style="margin-top:6px"></div>
   </div>
   <div class="card" id="addCard">
     <h2 style="margin-bottom:6px">Add a bot</h2>
@@ -1133,6 +1140,7 @@ const H={
  qa:['Avellaneda–Stoikov pricing','A classic market-making formula. It sets prices from the fair price, the volatility forecast, how busy the market is and how much the bot already holds. The more it holds, the lower it quotes, so it is less likely to buy more and more likely to sell. Your fee floor still applies to every sale.'],
  qb:['Bayesian edge','After each round trip, Bayes\' rule updates how sure the bot is that this market really beats fees, not just got lucky. It starts doubtful and needs evidence. If it drops below 15% after 6 or more round trips, the bot switches to another market.'],
  qm:['Monte Carlo','The bot simulates 1,000 possible versions of the rest of today, using the GARCH volatility and your current settings, and counts how often you reach your daily goal or hit your loss limit. It is a forecast, not a promise, and refreshes every 10 minutes.'],
+ x5:['5-minute Bitcoin lab','Speed race: Bitcoin often moves on Coinbase a split second before Kraken catches up. When Coinbase jumps 0.03% or more in half a second and Kraken has not followed, two pretend bots each grab Kraken\'s price with a $500 fast trade, one after your phone\'s real delay and one after 2 ms, and get out 5 seconds later. Before fees shows the speed edge; after fees shows what is left at your Kraken fee level. 5-minute calls: every 5 minutes three simple rules buy (or sell) $500 of Bitcoin and close it 5 minutes later, like Polymarket\'s 5-minute markets but on real Bitcoin. Paper only: nothing is sent to any exchange.'],
  study:['Study the past','The bot downloads 1-minute prices (free, from Coinbase, or the last 12 hours from Kraken when Coinbase doesn\'t list the market). It trains on the older 70%, tries 160 Market maker settings, and judges the best one on the newest 30% it has never seen. That is called walk-forward testing; it stops the bot from fooling itself. It also checks whether the mood filter helps. Only the Market maker can be tested this way: Order-flow and Arbitrage need second-by-second order book history, which is not free.'],
  goal:['Daily profit goal','Set a dollar amount, a percentage of your balance, or both. As soon as today\'s profit reaches either one, the bot cancels its orders, sells any coins it holds at the market price (paying the fast-trade fee) and stops for the rest of the day. Many traders use a goal like this so a good day doesn\'t turn into a bad one. You can always tap Start engine again.'],
  nostrat:['Pick a trading style first','The engine needs at least one strategy to trade. Open Strategies and tap Learner, then come back and tap Start engine.',['Go to Strategies',()=>{closeSheet();tab('strat')}]]
@@ -1463,6 +1471,63 @@ function renderNow(){const el=$('#nowList');if(!el)return;sesTick();const s=A.se
     '<div class="sesg"><div><b>'+(running?durTxt(Date.now()-(A.runStart||Date.now())):'–')+'</b><span>This run</span></div><div><b>'+durTxt(s.run)+'</b><span>Running in total</span></div><div><b>'+durTxt(s.trade)+'</b><span>Holding a trade</span></div><div><b>'+durTxt(s.off)+'</b><span>Paused / stopped</span></div></div>'+
     '<div class="mute" style="font-size:12.5px;margin-top:6px">Since '+new Date(s.t0).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'})+' · last trade '+(last?durTxt(Date.now()-last.t)+' ago':'none yet')+' · '+A.trips+' round trips</div>'}
 setInterval(()=>{sesTick();if(!document.hidden)renderNow()},1000);
+/* ---------- 5-minute Bitcoin lab (paper): Coinbase→Kraken speed race + 5-minute direction calls, with real Kraken fees ---------- */
+const X5={on:false,cb:null,kr:null,cbP:0,cbT:0,cbHist:[],kB:0,kA:0,kT:0,kHist:[],cbLag:150,rtt:200,pingT:0,cool:0,win:0,winRef:{},prevRet:null,tm:null,pi:null};
+const X5K='tickstorm.b5';let X5S=(()=>{try{return JSON.parse(localStorage.getItem(X5K)||'null')}catch(e){return null}})()||{race:{},calls:{},log:[],sig:0};
+const X5SZ=500,X5THR=3,X5HOLD=5000;
+function x5Save(){try{localStorage.setItem(X5K,JSON.stringify(X5S))}catch(e){}}
+function x5Lat(){return Math.round(Math.min(2000,Math.max(40,X5.cbLag+X5.rtt/2+30)))}
+function x5At(t){// Kraken best prices as they were at time t (performance.now clock)
+  const h=X5.kHist;let r=null;for(let i=h.length-1;i>=0;i--){if(h[i][0]<=t){r=h[i];break}}return r||h[0]||null}
+function x5Race(dir){// Coinbase just jumped and Kraken hasn't followed: both bots try to grab Kraken's stale price
+  const t0=performance.now();X5S.sig++;const bots=[['phone',x5Lat()],['fast',2]],ent={};
+  for(const[k,L]of bots)setTimeout(()=>{if(!X5.on)return;const q=x5At(performance.now());if(!q)return;ent[k]=dir>0?q[2]:q[1];
+    setTimeout(()=>{if(!X5.on)return;const e=x5At(performance.now());if(!e||!ent[k])return;const out=dir>0?e[1]:e[2],gross=dir*(out-ent[k])/ent[k]*X5SZ,fee=2*TK()/100*X5SZ,net=gross-fee;
+      const z=X5S.race[k]||(X5S.race[k]={n:0,gross:0,net:0,w:0});z.n++;z.gross+=gross;z.net+=net;if(gross>0)z.w++;
+      if(k==='phone'){X5S.log.unshift({t:Date.now(),dir,lat:L,g:gross,n:net});X5S.log.length=Math.min(X5S.log.length,30)}x5Save()},X5HOLD)},L)}
+function x5Calls(){// every 5 minutes: three simple rules each buy (or skip) $500 of Bitcoin on Kraken and sell 5 minutes later
+  const w=Math.floor(Date.now()/300000)*300;if(w===X5.win||!X5.kA)return;
+  const fee=2*TK()/100*X5SZ;
+  if(X5.win&&X5.winRef.a){const exitB=X5.kB,ret=(exitB-X5.winRef.a)/X5.winRef.a,mid0=X5.winRef.mid,ret5=(((X5.kA+X5.kB)/2)-mid0)/mid0;
+    for(const[k,d]of Object.entries(X5.winRef.dec)){if(!d)continue;const g=d>0?ret*X5SZ:-((X5.kA-X5.winRef.b)/X5.winRef.b)*X5SZ,z=X5S.calls[k]||(X5S.calls[k]={n:0,net:0,gross:0,w:0});z.n++;z.gross+=g;z.net+=g-fee;if(g-fee>0)z.w++}
+    X5.prevRet=ret5}
+  X5.win=w;const pr=X5.prevRet;X5.winRef={a:X5.kA,b:X5.kB,mid:(X5.kA+X5.kB)/2,dec:{mom:pr==null?0:pr>0?1:-1,rev:pr==null?0:pr>0?-1:1,up:1}};x5Save()}
+function x5Start(){
+  const cb=new WebSocket('wss://ws-feed.exchange.coinbase.com');X5.cb=cb;
+  cb.onopen=()=>cb.send(JSON.stringify({type:'subscribe',product_ids:['BTC-USD'],channels:['ticker','heartbeat']}));
+  cb.onmessage=e=>{if(X5.cb!==cb)return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.type!=='ticker')return;const p=+m.price,now=performance.now();if(!p)return;
+    const lag=Date.now()-Date.parse(m.time);if(lag>0&&lag<3000)X5.cbLag=X5.cbLag*0.9+lag*0.1;
+    X5.cbP=p;X5.cbT=now;X5.cbHist.push([now,p]);while(X5.cbHist.length&&now-X5.cbHist[0][0]>1500)X5.cbHist.shift();
+    // signal: Coinbase moved ≥3 bps in the last half second while Kraken's middle price moved less than a third of that
+    const old=X5.cbHist.find(x=>now-x[0]<=500);if(!old||now<X5.cool||!X5.kA)return;const mv=(p-old[1])/old[1]*1e4;
+    const kOld=x5At(now-500),kMid=(X5.kA+X5.kB)/2,kMv=kOld?(kMid-(kOld[1]+kOld[2])/2)/kMid*1e4:0;
+    if(Math.abs(mv)>=X5THR&&Math.abs(kMv)<Math.abs(mv)/3){X5.cool=now+X5HOLD+1000;x5Race(Math.sign(mv))}};
+  cb.onclose=()=>{if(X5.cb===cb&&X5.on)setTimeout(()=>{if(X5.cb===cb&&X5.on)x5Start()},2000)};
+  const kr=new WebSocket('wss://ws.kraken.com/v2');X5.kr=kr;let rq=0;
+  kr.onopen=()=>{kr.send(JSON.stringify({method:'subscribe',params:{channel:'ticker',symbol:['BTC/USD'],event_trigger:'bbo'}}));
+    clearInterval(X5.pi);X5.pi=setInterval(()=>{try{X5.pingT=performance.now();kr.send(JSON.stringify({method:'ping',req_id:++rq}))}catch(e){}},10000)};
+  kr.onmessage=e=>{if(X5.kr!==kr)return;let m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(m.method==='pong'){if(X5.pingT)X5.rtt=X5.rtt*0.7+(performance.now()-X5.pingT)*0.3;return}
+    if(m.channel==='ticker'&&m.data&&m.data[0]){const d=m.data[0],now=performance.now();if(+d.bid&&+d.ask){X5.kB=+d.bid;X5.kA=+d.ask;X5.kT=now;X5.kHist.push([now,X5.kB,X5.kA]);while(X5.kHist.length&&now-X5.kHist[0][0]>15000)X5.kHist.shift()}}};
+  kr.onclose=()=>{if(X5.kr===kr&&X5.on)setTimeout(()=>{if(X5.kr===kr&&X5.on){try{X5.cb&&X5.cb.close()}catch(e){}x5Start()}},2000)}}
+function x5Toggle(){X5.on=!X5.on;if(X5.on){X5.win=0;X5.prevRet=null;x5Start();X5.tm=setInterval(x5Calls,1000)}else{clearInterval(X5.tm);clearInterval(X5.pi);for(const w of[X5.cb,X5.kr])try{w&&w.close()}catch(e){}X5.cb=X5.kr=null}x5Render()}
+const x5d=v=>(v>=0?'+$':'−$')+Math.abs(v).toFixed(2);
+function x5Render(){const go=$('#x5Go');if(!go)return;go.textContent=X5.on?'Stop watching':'Start watching';go.classList.toggle('stop',X5.on);
+  const S5=X5S,fee=TK(),R=(k,n)=>{const z=S5.race[k]||{n:0,gross:0,net:0,w:0};return '<b>'+n+'</b><span>'+z.n+'</span><span class="'+(z.gross>=0?'pos':'neg')+'">'+x5d(z.gross)+'</span><span class="'+(z.net>=0?'pos':'neg')+'">'+x5d(z.net)+'</span>'};
+  const C=(k,n)=>{const z=S5.calls[k]||{n:0,gross:0,net:0,w:0};return '<b>'+n+'</b><span>'+z.n+(z.n?' · '+Math.round(z.w/z.n*100)+'% won':'')+'</span><span class="'+(z.gross>=0?'pos':'neg')+'">'+x5d(z.gross)+'</span><span class="'+(z.net>=0?'pos':'neg')+'">'+x5d(z.net)+'</span>'};
+  const left=X5.win?Math.max(0,X5.win+300-Date.now()/1000):0,gap=X5.cbP&&X5.kA?((X5.cbP-(X5.kA+X5.kB)/2)/X5.cbP*1e4):0;
+  $('#x5Live').innerHTML=X5.on?'<div class="b5g"><div><span>Coinbase BTC</span><b>'+(X5.cbP?'$'+X5.cbP.toFixed(1):'–')+'</b></div><div><span>Kraken bid / ask</span><b>'+(X5.kA?'$'+X5.kB.toFixed(1)+' / '+X5.kA.toFixed(1):'–')+'</b></div>'+
+    '<div><span>Gap Coinbase vs Kraken</span><b>'+gap.toFixed(1)+' bps</b></div><div><span>Your phone\'s delay</span><b>'+x5Lat()+' ms</b></div>'+
+    '<div><span>This 5-minute window</span><b>'+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+' left</b></div><div><span>Fast-trade fee (each way)</span><b>'+fee.toFixed(2)+'%</b></div></div>':
+    '<div class="mute" style="font-size:12.5px">Not running. Keep the app open while it watches (or leave the engine running so the phone doesn\'t pause it).</div>';
+  $('#x5Stats').innerHTML='<h3 style="margin:12px 0 4px">Speed race · Coinbase moves first, grab Kraken\'s old price</h3><div class="mute" style="font-size:12px">'+S5.sig+' chances seen. Each: $'+X5SZ+' fast buy (or sell) on Kraken, out 5 seconds later.</div>'+
+    '<div class="b5t"><span></span><span>Trades</span><span>Before fees</span><span>After fees</span>'+R('phone','Your phone')+R('fast','2 ms server')+'</div>'+
+    '<h3 style="margin:14px 0 4px">5-minute calls · buy now, sell in 5 minutes</h3><div class="mute" style="font-size:12px">$'+X5SZ+' per window on Kraken at the fast-trade fee, like Polymarket\'s 5-minute markets but with real Bitcoin.</div>'+
+    '<div class="b5t"><span></span><span>Windows</span><span>Before fees</span><span>After fees</span>'+C('mom','Follow the last 5 min')+C('rev','Bet on a bounce back')+C('up','Always buy')+'</div>';
+  $('#x5Log').innerHTML=S5.log.slice(0,8).map(l=>'<div class="tr"><div class="n"><span class="sd '+(l.dir>0?'buy':'sell')+'">'+(l.dir>0?'BUY':'SELL')+'</span><span>'+new Date(l.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'})+' · '+l.lat+' ms</span></div><div class="r"><span class="'+(l.g>=0?'pos':'neg')+'">'+x5d(l.g)+' before</span> · <span class="'+(l.n>=0?'pos':'neg')+'">'+x5d(l.n)+' after fees</span></div></div>').join('')}
+setInterval(()=>{if(!document.hidden&&$('#x5Live'))x5Render()},700);
+$('#x5Go').onclick=x5Toggle;$('#x5Reset').onclick=()=>{X5S={race:{},calls:{},log:[],sig:0};x5Save();x5Render()};
+window.__x5={X5,S:()=>X5S,calls:x5Calls};
 marketsUI();connectMarkets();setInterval(marketsUI,30000);startFeeds();tab(UI.tab||'home');applyTheme();setInterval(render,250);
 if(!UI.toured&&!BOT)setTimeout(()=>tour(0),400);
 if(UI.wasRunning&&activeN())setTimeout(()=>{if(!running&&!halted){$('#go').click()}},3500);// resume after a restart
