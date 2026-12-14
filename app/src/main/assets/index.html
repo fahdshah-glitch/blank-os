@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>TickStorm HFT</title>
+<title>ForexStorm</title>
 <meta name="theme-color" content="#0b1117">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -28,7 +28,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .ib svg{width:18px;height:18px}
 </style>
 <header class="bar"><div>
-  <span class="logo"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="9" fill="var(--card2)"/><path d="M7 24h6l3.5-11 4.5 16 3.2-10.5L27 24h6" fill="none" stroke="#36c9c0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>TickStorm</span>
+  <span class="logo"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="9" fill="var(--card2)"/><path d="M7 24h6l3.5-11 4.5 16 3.2-10.5L27 24h6" fill="none" stroke="#36c9c0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>ForexStorm</span>
   <span class="sp"></span>
   <span class="chip" id="feedChip"><span class="dot" id="dKr"></span><span id="feedTxt">Connecting</span></span>
   <button class="ib" id="helpBtn" aria-label="How to use"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.3-2.5 3.8"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg></button>
@@ -138,7 +138,7 @@ canvas{width:100%;height:170px;display:block}
   </div>
 
   <div class="card">
-    <div class="ch"><h2 id="chT">BTC/USD</h2><span class="lbl"><span id="midTxt">–</span><button class="q" data-h="chart">?</button></span></div>
+    <div class="ch"><h2 id="chT">EUR/USD</h2><span class="lbl"><span id="midTxt">–</span><button class="q" data-h="chart">?</button></span></div>
     <canvas id="ch"></canvas>
     <div class="mute" style="font-size:12px;margin-top:6px">Last 2 minutes · dots are your paper trades · dashed lines are your waiting orders</div>
   </div>
@@ -161,12 +161,12 @@ canvas{width:100%;height:170px;display:block}
       <div class="gg"><div class="top"><span class="lbl">Buyer vs seller flow <button class="q" data-h="flow">?</button></span><b id="vFlow">0.00</b></div><div class="meter"><b id="bFlow"></b></div></div>
       <div class="gg"><div class="top"><span class="lbl">Order-flow signal <button class="q" data-h="signal">?</button></span><b id="vSc">0.00</b></div><div class="meter"><b id="bSc"></b><u id="t1"></u><u id="t2"></u></div></div>
       <div class="gg"><div class="top"><span class="lbl">Pairs stretch <button class="q" data-h="pairs">?</button></span><b id="vPr">–</b></div><div class="meter"><b id="bPr"></b></div></div>
-      <div class="gg"><div class="top"><span class="lbl">Kraken vs Coinbase gap <button class="q" data-h="gap">?</button></span><b id="vArb">–</b></div></div>
+      <div class="gg" style="display:none"><div class="top"><span class="lbl">OANDA vs Coinbase gap <button class="q" data-h="gap">?</button></span><b id="vArb">–</b></div></div>
     </div>
   </div>
 
   <div class="card">
-    <div class="ch"><h2>Order book · Kraken</h2><button class="q" data-h="book">?</button></div>
+    <div class="ch"><h2>Prices · OANDA</h2><button class="q" data-h="book">?</button></div>
     <div class="book" id="book"><div class="mute">Waiting for data…</div></div>
     <div class="spr" id="spr"></div>
   </div>
@@ -188,7 +188,7 @@ summary::-webkit-details-marker{display:none}
 summary::after{content:"›";margin-left:6px;transition:transform .2s;font-size:18px}details[open] summary::after{transform:rotate(90deg)}
 .f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
 .f label{font-size:12.5px;color:var(--mute);display:grid;gap:4px;align-content:end}
-input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:var(--card2);color:var(--ink)}
+input[type=number],input[type=password],select{font:inherit;font-size:16px;min-height:46px;width:100%;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:var(--card2);color:var(--ink)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
 .row+.row{border-top:1px solid var(--line)}
 .row .t{font-size:14.5px;font-weight:600}.row .d{font-size:12.5px;color:var(--mute)}
@@ -210,14 +210,14 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
   <div class="mute" style="font-size:12.5px;padding:0 4px">Or fine-tune each strategy yourself below. Any change switches your style to Custom.</div>
   <div class="card st">
     <div class="ch" style="margin:0"><h3>Market maker<span class="badge">Beginner</span></h3><input type="checkbox" class="sw" data-k="mm.on" aria-label="Market maker on"></div>
-    <p>Like a shop: it leaves a buy order just below the coin's recent average price. When a dip fills it, it puts up a sell order above what it paid plus both fees plus your profit. It always pays the cheaper maker fee.</p>
+    <p>Leaves a buy limit order a little below the pair's recent fair price. In forex a limit order fills when OANDA's ask price drops to it, so you always pay the spread. Then it puts up a sell order above what it paid plus your profit target.</p>
     <div class="stt" id="sMm">Off</div>
-    <div class="row" style="margin-top:6px"><div><div class="t">Fee-aware pricing</div><div class="d">Recommended. Never sells for less than it paid plus both fees plus your profit target.</div></div><input type="checkbox" class="sw" data-k="mm.smart"></div>
+    <div class="row" style="margin-top:6px"><div><div class="t">Cost-aware pricing</div><div class="d">Recommended. Never sells for less than it paid plus any commission plus your profit target.</div></div><input type="checkbox" class="sw" data-k="mm.smart"></div>
     <details><summary>Advanced settings</summary><div class="f">
       <label>Order size (USD)<input type="number" data-k="mm.sizeUsd" min="1" step="1"></label>
-      <label>Buy when price dips below its recent average by (bps)<input type="number" data-k="mm.dipBps" min="1" step="1"></label>
-      <label>Profit target after fees (bps)<input type="number" data-k="mm.tgtBps" min="1" step="1"></label>
-      <label>Stop loss (bps)<input type="number" data-k="mm.stopBps" min="20" step="10"></label>
+      <label>Buy when price dips below its recent average by (bps)<input type="number" data-k="mm.dipBps" min="0.5" step="0.5"></label>
+      <label>Profit target after fees (bps)<input type="number" data-k="mm.tgtBps" min="0.5" step="0.5"></label>
+      <label>Stop loss (bps)<input type="number" data-k="mm.stopBps" min="5" step="5"></label>
       <label>Min time between price changes (ms)<input type="number" data-k="mm.requoteMs" min="20" step="10"></label>
     </div><div class="row"><div><div class="t">Step inside wide spreads</div><div class="d">Without fee-aware pricing: offer a slightly better price to get to the front of the line</div></div><input type="checkbox" class="sw" data-k="mm.improve"></div></details>
   </div>
@@ -237,7 +237,7 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
   </div>
   <div class="card st">
     <div class="ch" style="margin:0"><h3>Cross-exchange arbitrage<span class="badge adv">Advanced</span></h3><input type="checkbox" class="sw" data-k="arb.on" aria-label="Arbitrage on"></div>
-    <p>Compares the same coin on Kraken and Coinbase. If one is cheaper than the other by more than both fees, it buys on the cheaper one and sells on the dearer one at the same moment.</p>
+    <p>Compares the same coin on OANDA and Coinbase. If one is cheaper than the other by more than both fees, it buys on the cheaper one and sells on the dearer one at the same moment.</p>
     <div class="stt" id="sArb">Off</div>
     <div class="mute" style="font-size:12.5px;margin-top:4px" id="arbStat"></div>
     <details><summary>Advanced settings</summary><div class="f">
@@ -247,13 +247,13 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
   </div>
   <div class="card st">
     <div class="ch" style="margin:0"><h3>Pairs trading<span class="badge adv">Advanced</span></h3><input type="checkbox" class="sw" data-k="pr.on" aria-label="Pairs on"></div>
-    <p>Watches this market's price against Bitcoin (or Ethereum when you trade Bitcoin). When it gets unusually cheap compared with its normal ratio, it buys and sells once things snap back to normal. It only trades when the expected snap-back is bigger than the fees.</p>
+    <p>Watches this pair against a related one: EUR/USD against GBP/USD (and every other pair against EUR/USD). When it gets unusually cheap compared with its normal ratio, it buys and sells once things snap back to normal. It only trades when the expected snap-back is bigger than the spread.</p>
     <div class="stt" id="sPr">Off</div>
     <details><summary>Advanced settings</summary><div class="f">
       <label>Trade size (USD)<input type="number" data-k="pr.sizeUsd" min="1" step="1"></label>
       <label>Stretch needed to enter (z-score)<input type="number" data-k="pr.zIn" min="0.5" step="0.1"></label>
       <label>Exit when back within (z-score)<input type="number" data-k="pr.zOut" min="0" step="0.1"></label>
-      <label>Stop loss (bps)<input type="number" data-k="pr.stopBps" min="10" step="10"></label>
+      <label>Stop loss (bps)<input type="number" data-k="pr.stopBps" min="5" step="5"></label>
     </div></details>
   </div>
 </section>
@@ -343,22 +343,32 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
 <section class="view" id="v-set">
   <div class="card">
     <h2 style="margin-bottom:6px">Market</h2>
-    <div class="mute" style="font-size:12.5px;margin-bottom:6px" id="mkCount">Loading Kraken's market list…</div>
+    <div class="mute" style="font-size:12.5px;margin-bottom:6px" id="mkCount">Connect your OANDA practice account below to load all markets.</div>
     <div class="f">
-      <label>Market<select data-k="pair"><option>BTC/USD</option><option>ETH/USD</option><option>SOL/USD</option><option>XRP/USD</option><option>DOGE/USD</option></select></label>
-      <label>Price data<select data-k="feed"><option value="live">Live (Kraken + Coinbase)</option><option value="sim">Practice market (fake prices)</option></select></label>
+      <label>Market<select data-k="pair"><option>EUR/USD</option></select></label>
+      <label>Price data<select data-k="feed"><option value="live">Live (OANDA)</option><option value="sim">Practice market (fake prices)</option></select></label>
     </div>
+  </div>
+  <div class="card" id="oaCard">
+    <h2 style="margin-bottom:2px">OANDA connection</h2><div id="oaState" style="font-size:13px;font-weight:600;margin-bottom:6px">Not connected</div>
+    <div class="mute" style="font-size:12.5px;margin-bottom:8px">ForexStorm only reads prices from your OANDA account. It never places orders there: every trade is paper. Use a <b>practice (demo)</b> account. The Guide tab shows how to get a key.</div>
+    <div class="f">
+      <label style="grid-column:1/-1">API key (token)<input id="oaTok" type="password" autocomplete="off" placeholder="Paste your OANDA API key"></label>
+      <label style="grid-column:1/-1;display:flex;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="oaLive" style="width:auto"> This key is for a live account (leave off for practice)</label>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="go" id="oaGo" style="flex:1;min-height:46px;font-size:15px">Connect</button><button class="mini" id="oaOff" style="display:none;min-height:46px">Disconnect</button></div>
+    <div class="mute" id="oaMsg" style="font-size:12.5px;margin-top:8px"></div>
   </div>
   <div class="card">
     <div class="ch" style="margin-bottom:4px"><h2>Fees</h2><button class="q" data-h="fees">?</button></div>
     <div class="f">
-      <label style="grid-column:1/-1">Your Kraken fee level<select data-k="feeTier" id="feeTier"></select></label>
-      <label>Kraken maker %<input type="number" data-k="maker" step="0.01"></label>
-      <label>Kraken taker %<input type="number" data-k="taker" step="0.01"></label>
-      <label>Coinbase taker %<input type="number" data-k="cbTaker" step="0.01"></label>
+      <label style="grid-column:1/-1">Your OANDA pricing<select data-k="feeTier" id="feeTier"></select></label>
+      <label>Commission per side, limit %<input type="number" data-k="maker" step="0.001"></label>
+      <label>Commission per side, market %<input type="number" data-k="taker" step="0.001"></label>
+      
       <label>Order delay (ms)<input type="number" data-k="lat" min="0" step="10"></label>
     </div>
-    <div class="mute" style="font-size:12.5px;margin-top:8px">Forex pairs use Kraken's lower forex rate (0.20%). Kraken levels follow its Pro fee schedule. Your exact rate shows on the order preview in the Kraken or Coinbase app, so match these numbers to it.</div>
+    <div class="mute" style="font-size:12.5px;margin-top:8px">On a standard OANDA account there is no commission: your cost is the spread, the gap between the buy and sell price, which the app already pays on every simulated trade (about 0.6 pip on EUR/USD, roughly 0.005%). Core pricing has a tighter spread plus a small commission (about $50 per million traded, 0.005% a side).</div>
   </div>
   <div class="card">
     <div class="ch" style="margin-bottom:4px"><h2>Safety limits</h2><button class="q" data-h="risk">?</button></div>
@@ -375,7 +385,7 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
       <label>Cash out at $ profit (0 = off)<input type="number" data-k="goalUsd" min="0" step="5"></label>
       <label>or at % profit (0 = off)<input type="number" data-k="goalPct" min="0" step="0.1"></label>
     </div>
-    <div class="mute" style="font-size:12.5px;margin-top:8px">When today's profit reaches either amount, the bot sells any coins it holds, locks in the gain and stops for the day.</div>
+    <div class="mute" style="font-size:12.5px;margin-top:8px">When today's profit reaches either amount, the bot sells any currency it holds, locks in the gain and stops for the day.</div>
     <div class="row" style="margin-top:6px"><div><div class="t">Move profit to the Vault</div><div class="d">Locked-in daily profit moves to your Profit Vault, where it is never traded.</div></div><input type="checkbox" class="sw" data-k="autoVault"></div>
   </div>
   <div class="card">
@@ -424,15 +434,17 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
 </style>
 <section class="view" id="v-guide">
   <div class="card">
-    <h2 style="font-size:20px;margin-bottom:4px">How to use TickStorm</h2>
+    <h2 style="font-size:20px;margin-bottom:4px">How to use ForexStorm</h2>
     <div class="mute" style="font-size:13.5px;margin-bottom:14px">Five minutes to your first paper trade. No real money is ever used.</div>
     <ol class="steps">
-      <li><div><b>Check the connection</b><span>The chip at the top should say Live with a green dot. That means real prices are flowing in from Kraken. Red means no connection, so check your internet.</span></div></li>
+      <li><div><b>Open a free OANDA practice account</b><span>On oanda.com, choose Open a demo account (it's free and uses pretend money). Sign up with your email; no deposit is needed.</span></div></li>
+      <li><div><b>Make an API key</b><span>Log in on oanda.com (a computer browser is easiest), open My Account, then Manage API Access, and tap Generate. Copy the long key it shows. Keep it private, like a password.</span></div></li>
+      <li><div><b>Connect</b><span>In ForexStorm open Settings → OANDA connection, paste the key and tap Connect. The chip at the top turns green and says Live: real forex prices are now streaming. The key stays only on this phone.</span></div></li>
       <li><div><b>Pick the Learner style</b><span>Open the Strategies tab and tap Learner. It turns on the patient, fee-aware Market maker with $100 orders and a small $50 daily loss limit. Leave the other styles for later.</span></div></li>
       <li><div><b>Press Start engine</b><span>Go back to Home and tap Start engine. The status line turns green and says how many strategies are trading. On a phone, a notification appears and the bot keeps going with the screen off, even after you close the app. In Settings, tap Allow under Run in the background so Android doesn't put it to sleep.</span></div></li>
       <li><div><b>Watch it trade</b><span>Dots appear on the price chart each time the bot trades. The Trades tab lists every buy and sell with its fee and profit or loss.</span></div></li>
       <li><div><b>Follow the Coach</b><span>The Coach card on Home reads your results and tells you, in plain words, what's working, what's losing and when you're ready for the next style. Check it every day.</span></div></li>
-      <li><div><b>Move up slowly</b><span>Stay on Learner until you've had a few green days in Trades → Your progress. Then try Balanced. Active is for later. Pro HFT demo exists to show why fast trading loses at normal fees.</span></div></li>
+      <li><div><b>Move up slowly</b><span>Stay on Learner until you've had a few green days in Trades → Your progress. Then try Balanced. Active is for later. Pro HFT demo exists to show why fast trading loses when you pay the spread.</span></div></li>
       <li><div><b>Stop any time</b><span>Pause engine stops new trades. Kill closes everything right away. The bot also stops itself if you lose more than your daily limit in Settings.</span></div></li>
     </ol>
   </div>
@@ -440,10 +452,10 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
     <h2 style="margin-bottom:6px">Words you'll see</h2>
     <div class="gl">
       <div><b>Bid / Ask</b><span>The bid is the highest price someone will pay right now; the ask is the lowest price someone will sell for. Bids are green, asks are red.</span></div>
-      <div><b>Spread</b><span>The gap between the best bid and the best ask. Market makers try to earn it.</span></div>
-      <div><b>Order book</b><span>The live list of everyone waiting to buy or sell, and how much. Longer bars mean more coins waiting at that price.</span></div>
+      <div><b>Spread and pip</b><span>The spread is the gap between the buy and sell price; it's your cost. A pip is the 4th decimal (0.0001) on most pairs, or the 2nd on yen pairs. JPY/USD, CHF/USD and CAD/USD are shown flipped (1 ÷ USD/JPY etc.) so every profit is in US dollars.</span></div>
+      <div><b>Price ladder</b><span>OANDA's buy and sell prices for bigger amounts. Longer bars mean more currency available at that price.</span></div>
       <div><b>bps (basis points)</b><span>Hundredths of a percent. 100 bps = 1%. A 5 bps move on $1,000 is 50 cents.</span></div>
-      <div><b>Maker / Taker</b><span>A maker waits in the book for someone to trade with them (lower fee). A taker trades instantly against what's already there (higher fee).</span></div>
+      <div><b>Limit / Market order</b><span>A limit order waits until the price reaches it, then fills at that price. A market order fills right away at the current price. In forex both pay the spread.</span></div>
       <div><b>Round trip</b><span>One buy plus the matching sell. Win rate counts round trips that made money after fees.</span></div>
       <div><b>Paper trading</b><span>Pretend money, real prices. The results show what would have happened, without any risk.</span></div>
       <div><b>HFT</b><span>High-frequency trading: reacting to every change in the market within a fraction of a second and holding positions for seconds, not days.</span></div>
@@ -452,9 +464,9 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
   <div class="card">
     <h2 style="margin-bottom:6px">Good to know</h2>
     <div class="gl">
-      <div><b>Why am I losing a little?</b><span>Fees. On Kraken's starter level, a patient buy and sell (maker) costs 0.80% in total and a fast one (taker) costs 1.60%. Prices rarely move that much in seconds, so the app's styles wait for bigger moves. Professional firms pay almost no fees, which is why they can trade in milliseconds.</span></div>
-      <div><b>How do fees get lower?</b><span>Exchanges cut fees as your monthly trading grows. On Kraken, $10K a month brings fast trades down to 0.38%. Pick your level in Settings → Fees to see how it changes your results.</span></div>
-      <div><b>Does it use my money?</b><span>No. There is no login and no exchange account. TickStorm only reads public prices.</span></div>
+      <div><b>Why am I losing a little?</b><span>The spread. Every round trip pays it once, about 0.005% on EUR/USD, more on smaller pairs. That is far cheaper than crypto, but a major pair also only moves about 0.01% a minute, so the styles still wait for moves bigger than the spread.</span></div>
+      <div><b>When is the market open?</b><span>Forex trades 24 hours a day from Sunday 5 pm to Friday 5 pm New York time (same as Toronto). Spreads are tightest when London and New York are both open, about 8 am to noon Toronto time. On weekends prices stop and the bot waits.</span></div>
+      <div><b>Does it use my money?</b><span>No. ForexStorm only reads prices from OANDA and never sends orders. Every trade is pretend. Use a practice account key so even a mistake can't touch real money.</span></div>
       <div><b>Practice market</b><span>Settings → Price data → Practice market gives fake, fast-moving prices so you can see all strategies working even when the real market is quiet.</span></div>
     </div>
   </div>
@@ -498,7 +510,7 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
 <div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div></div>
 
 <script id="qsrc">
-// ===== TickStorm quant math: pure functions, shared by the page and its background worker =====
+// ===== ForexStorm quant math: pure functions, shared by the page and its background worker =====
 function qVar(r){let m=0;for(let i=0;i<r.length;i++)m+=r[i];m/=r.length||1;let s=0;for(let i=0;i<r.length;i++)s+=(r[i]-m)*(r[i]-m);return s/(r.length||1)||1e-8}
 // Nelder-Mead minimiser
 function qNM(f,x0,it){const n=x0.length;let P=[x0.slice()];for(let i=0;i<n;i++){const x=x0.slice();x[i]+=0.6;P.push(x)}let F=P.map(f);
@@ -585,7 +597,7 @@ function backtestMM(c,p,from,to){const n=to-from;if(n<10)return null;let x=Math.
   return{net:end,trips,wins,fees,dd,buys,days:n/1440,sharpe:sv>0?mm/sv*Math.sqrt(365):0,open:pos>0}}
 // grid search on the training part, then judge the winner on unseen later data (walk-forward)
 function studyMM(c,fees,kf,pDown,mom){const n=c.c.length,cut=Math.floor(n*0.7),res=[];
-  const dips=[5,10,15,25,40,60,90,130],tgts=[5,10,20,40,80],stops=[100,200,400,800];
+  const dips=[1,1.5,2,3,4,6,9,13],tgts=[1,2,3,5,8],stops=[10,20,40,80];
   for(const dip of dips)for(const tgt of tgts)for(const stop of stops){const p={dip,tgt,stop,mk:fees.mk,tk:fees.tk,kq:kf.q,kr:kf.r,pDown,mom,gate:false};
     const r=backtestMM(c,p,0,cut);if(!r)continue;const sc=r.net-0.5*r.dd-(r.trips<cut/1440*0.3?1:0);res.push({p,r,sc})}
   res.sort((a,b)=>b.sc-a.sc);const best=res[0];if(!best)return null;
@@ -625,49 +637,49 @@ function hmmFlip(h,steps){let p=h.p.slice();const k0=p.indexOf(Math.max(...p));f
 <script>
 {
 const $=s=>document.querySelector(s);
-const PAIRS={'BTC/USD':{cb:'BTC-USD',tick:0.1,base:47500},'ETH/USD':{cb:'ETH-USD',tick:0.01,base:3600},'SOL/USD':{cb:'SOL-USD',tick:0.01,base:190},'XRP/USD':{cb:'XRP-USD',tick:0.00001,base:2},'DOGE/USD':{cb:'DOGE-USD',tick:0.000001,base:0.3}};
+const PAIRS={'EUR/USD':{o:'EUR_USD',tick:0.00001,base:1.08,cls:'fx'},'GBP/USD':{o:'GBP_USD',tick:0.00001,base:1.27,cls:'fx'},'JPY/USD':{o:'USD_JPY',inv:true,tick:1e-8,base:0.0067,cls:'fx'},'CHF/USD':{o:'USD_CHF',inv:true,tick:1e-6,base:1.12,cls:'fx'},'CAD/USD':{o:'USD_CAD',inv:true,tick:1e-6,base:0.73,cls:'fx'},'AUD/USD':{o:'AUD_USD',tick:0.00001,base:0.65,cls:'fx'},'NZD/USD':{o:'NZD_USD',tick:0.00001,base:0.59,cls:'fx'},'XAU/USD':{o:'XAU_USD',tick:0.01,base:2600,cls:'gold'}};
 const DEPTH=10;
-for(const k in PAIRS)PAIRS[k].cls='crypto';
+
 const TOPC='BTC ETH XRP SOL BNB DOGE ADA TRX LINK AVAX XLM SUI HBAR TON SHIB DOT LTC BCH UNI PEPE NEAR APT ICP ETC AAVE POL TAO ONDO RENDER FET ARB KAS FIL ATOM OP INJ IMX STX MNT VET GRT SEI WIF BONK TIA ALGO JUP FLOKI THETA LDO SAND MANA AXS EGLD XTZ RUNE QNT FLOW CHZ GALA APE CRV SNX MKR COMP ENS HNT KSM ZEC DASH XMR 1INCH BAT ENJ ZRX YFI SUSHI BAL KAVA MINA CFX AR JASMY PYTH WLD STRK BLUR TRUMP PENGU POPCAT ENA ETHFI JTO W EIGEN AKT SUPER RAY GMX LPT ANKR CELO HYPE VIRTUAL FARTCOIN KAITO CRO BERA'.split(' ');
 const FXB=['EUR','GBP','AUD','CHF','JPY','CAD'],GOLD=['PAXG','XAUT'];
 const CLS={crypto:'Crypto',fx:'Forex',gold:'Gold',stock:'Stocks & ETFs (xStocks)'};
 function classify(b){if(FXB.includes(b))return'fx';if(GOLD.includes(b))return'gold';if(/^[A-Z0-9.]{1,6}x$/.test(b))return'stock';return'crypto'}
 const T={};// live 24h stats per market
-try{const c=JSON.parse(localStorage.getItem('tickstorm.mk')||'null');if(c&&c.pairs)for(const k in c.pairs)PAIRS[k]=c.pairs[k];if(c&&c.t)Object.assign(T,c.t)}catch(e){}
-const clsOf=()=>(PAIRS[S.pair]||{}).cls||'crypto';
-const MK=()=>clsOf()==='fx'?Math.min(S.maker,0.20):S.maker;
-const TK=()=>clsOf()==='fx'?Math.min(S.taker,0.20):S.taker;
-const DEF={pair:'BTC/USD',feed:'live',start:10000,feeTier:'t1',maker:0.40,taker:0.80,cbTaker:1.20,lat:80,maxPosUsd:300,lossLimit:50,graceMin:0,goalUsd:0,goalPct:0,autoCoin:true,coinStreak:3,autoVault:true,allowShort:false,profile:'',
-  mm:{on:false,smart:true,sizeUsd:100,dipBps:15,tgtBps:20,stopBps:200,improve:true,requoteMs:150},
+try{const c=JSON.parse(localStorage.getItem('forexstorm.mk')||'null');if(c&&typeof c==='object'&&c['EUR/USD']){for(const k in PAIRS)if(!c[k])delete PAIRS[k];Object.assign(PAIRS,c)}}catch(e){}
+const clsOf=()=>(PAIRS[S.pair]||{}).cls||'fx';
+const MK=()=>S.maker;
+const TK=()=>S.taker;
+const DEF={pair:'EUR/USD',feed:'live',start:10000,feeTier:'std',maker:0,taker:0,cbTaker:0,lat:80,maxPosUsd:300,lossLimit:50,graceMin:0,goalUsd:0,goalPct:0,autoCoin:true,coinStreak:3,autoVault:true,allowShort:false,profile:'',
+  mm:{on:false,smart:true,sizeUsd:100,dipBps:2,tgtBps:3,stopBps:30,improve:true,requoteMs:150},
   of:{on:false,auto:true,sizeUsd:200,thr:0.6,holdMs:60000,coolMs:5000,tpBps:20,slBps:60},
   arb:{on:false,sizeUsd:200,minEdgeUsd:0.2},
-  pr:{on:false,sizeUsd:200,zIn:2.5,zOut:0.3,stopBps:250},
+  pr:{on:false,sizeUsd:200,zIn:2.5,zOut:0.3,stopBps:40},
   q:{on:true,kalman:true,garch:true,regime:true,as:true,bayes:true,gamma:0.02}};
-// Kraken Pro spot tiers (schedule from July 2026). Coinbase has no confirmed Canadian rate, so its starter taker is kept at the highest reported level.
-const TIERS={t1:{n:'Starter: under $2.5K traded a month',mk:0.40,tk:0.80},t2:{n:'$2.5K+ a month',mk:0.30,tk:0.60},t3:{n:'$10K+ a month',mk:0.22,tk:0.38},t4:{n:'$25K+ a month',mk:0.20,tk:0.35},t5:{n:'$50K+ a month',mk:0.15,tk:0.30}};
+// OANDA Pro spot tiers (schedule from July 2026). Coinbase has no confirmed Canadian rate, so its starter taker is kept at the highest reported level.
+const TIERS={std:{n:'Standard account: cost is built into the spread',mk:0,tk:0},core:{n:'Core pricing: tighter spread + commission',mk:0.005,tk:0.005}};
 const PROF={
  learner:{n:'Learner',r:1,d:'Safest start. One patient strategy, small orders, small loss limit.',
-  set:{maxPosUsd:300,lossLimit:50,graceMin:0,allowShort:false,pr:{on:false},q:{on:true,gamma:0.02},mm:{on:true,smart:true,sizeUsd:100,dipBps:15,tgtBps:20,stopBps:200},of:{on:false},arb:{on:true,sizeUsd:200,minEdgeUsd:0.2}},
-  why:'Only the fee-aware Market maker trades, with $100 orders. It sets a buy order below the price and only sells once it can cover both fees plus a 0.20% profit. The Arbitrage scanner also watches, but it only trades a price gap that still pays after fees. Expect few trades, slow progress and small losses on days the price only falls.'},
- balanced:{n:'Balanced',r:2,d:'Bigger orders. Order-flow joins in, but only when the market is moving enough to beat fees.',
-  set:{maxPosUsd:1000,lossLimit:150,graceMin:0,allowShort:false,q:{on:true,gamma:0.01},pr:{on:true,sizeUsd:200,zIn:2.5,zOut:0.3,stopBps:250},mm:{on:true,smart:true,sizeUsd:250,dipBps:10,tgtBps:15,stopBps:180},of:{on:true,auto:true,sizeUsd:300,thr:0.6,tpBps:20,slBps:60,holdMs:60000,coolMs:5000},arb:{on:true,sizeUsd:400,minEdgeUsd:0.3}},
-  why:'Same patient Market maker with $250 orders, plus Order-flow, which only trades while the Edge check card is green. Its profit target always sits above the round-trip fees. Try this after a few days on Learner, once you understand the Trades tab.'},
+  set:{maxPosUsd:300,lossLimit:50,graceMin:0,allowShort:false,pr:{on:false},q:{on:true,gamma:0.02},mm:{on:true,smart:true,sizeUsd:100,dipBps:2,tgtBps:3,stopBps:30},of:{on:false},arb:{on:false}},
+  why:'Only the patient Limit-order trader runs, with $100 orders. It sets a buy order a little below the price and only sells once the price has risen past what it paid plus a 0.03% profit, after the spread. Expect a handful of trades an hour on a major pair, and small losses on days the price only falls.'},
+ balanced:{n:'Balanced',r:2,d:'Bigger orders. Pairs trading joins in, comparing this pair with a related one.',
+  set:{maxPosUsd:1000,lossLimit:150,graceMin:0,allowShort:false,q:{on:true,gamma:0.01},pr:{on:true,sizeUsd:200,zIn:2.5,zOut:0.3,stopBps:40},mm:{on:true,smart:true,sizeUsd:250,dipBps:1.5,tgtBps:2.5,stopBps:25},of:{on:false},arb:{on:false}},
+  why:'Same patient Limit-order trader with $250 orders and a slightly smaller target, plus Pairs trading, which buys this pair when it gets unusually cheap compared with a related pair (EUR vs GBP). Try this after a few days on Learner, once you understand the Trades tab.'},
  active:{n:'Active',r:3,d:'Largest orders, smaller profit targets, short selling on. For experienced users.',
-  set:{maxPosUsd:2500,lossLimit:400,graceMin:0,allowShort:true,q:{on:true,gamma:0.005},pr:{on:true,sizeUsd:400,zIn:2,zOut:0.3,stopBps:200},mm:{on:true,smart:true,sizeUsd:500,dipBps:7,tgtBps:10,stopBps:150},of:{on:true,auto:true,sizeUsd:600,thr:0.55,tpBps:15,slBps:50,holdMs:45000,coolMs:3000},arb:{on:true,sizeUsd:800,minEdgeUsd:0.3}},
+  set:{maxPosUsd:2500,lossLimit:400,graceMin:0,allowShort:true,q:{on:true,gamma:0.005},pr:{on:true,sizeUsd:400,zIn:2,zOut:0.3,stopBps:30},mm:{on:true,smart:true,sizeUsd:500,dipBps:1,tgtBps:2,stopBps:20},of:{on:false},arb:{on:false}},
   why:'More money per trade and smaller profit targets, so more trades happen and both wins and losses come faster. Short selling lets it profit from falling prices too. Only use this once Balanced has had several green days.'},
  pro:{n:'Pro HFT demo',r:3,d:'How big HFT firms trade: tight quotes, in and out in seconds. Loses at your fees. Use it to learn why.',
-  set:{maxPosUsd:2000,lossLimit:200,graceMin:60,allowShort:true,q:{on:false},pr:{on:true,sizeUsd:300,zIn:1.2,zOut:0.2,stopBps:100},mm:{on:true,smart:false,sizeUsd:200},of:{on:true,auto:false,sizeUsd:500,thr:0.5,tpBps:2,slBps:8,holdMs:4000,coolMs:1000},arb:{on:true,sizeUsd:500,minEdgeUsd:0.5}},
-  why:'This copies real high-frequency firms: quotes right at the best price and trades held for a few seconds. They profit because they pay almost no fees. At your fees, watch how quickly the Fees paid number grows. The daily loss limit waits 60 minutes before it can stop the engine, so you get a full hour of results; it still stops at once if the balance falls by half. This is a lesson, not a money-maker.'}};
-const SNAME={mm:'Market maker',of:'Order-flow',arb:'Arbitrage',pr:'Pairs'};
+  set:{maxPosUsd:2000,lossLimit:200,graceMin:60,allowShort:true,q:{on:false},pr:{on:true,sizeUsd:300,zIn:1.2,zOut:0.2,stopBps:15},mm:{on:true,smart:false,sizeUsd:200},of:{on:false},arb:{on:false}},
+  why:'This copies real high-frequency firms: orders right at the best price and trades held for seconds. They profit because they trade inside the spread. You pay the full spread on every trade, so watch how quickly small losses add up. The daily loss limit waits 60 minutes before it can stop the engine, so you get a full hour of results; it still stops at once if the balance falls by half. This is a lesson, not a money-maker.'}};
+const SNAME={mm:'Limit-order trader',of:'Order-flow',arb:'Arbitrage',pr:'Pairs'};
 const HP=new URLSearchParams(location.hash.slice(1)),BOT=HP.get('bot');// extra Lab bots run in their own frame with their own paper account
-const KEY='tickstorm.v1'+(BOT?'.b'+BOT:'');
+const KEY='forexstorm.v1'+(BOT?'.b'+BOT:'');
 const clone=o=>JSON.parse(JSON.stringify(o));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 function freshAcct(){return{cash:S.start,pos:0,avg:0,fees:0,realized:0,arbPnl:0,trips:0,wins:0,tripReal:0,tripFees:0,fills:0,orders:0,day:today(),dayStart:S.start,dayFees:0,dayTrips:0,days:[],st:{mm:{n:0,net:0,fees:0},of:{n:0,net:0,fees:0},arb:{n:0,net:0,fees:0},pr:{n:0,net:0,fees:0}},coin:{},bench:[],vault:0,vlog:[],log:[]}}
 let S=clone(DEF),A,UI={tab:'home',toured:false,bots:[]},FRESH=true;
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){FRESH=false;S=Object.assign(clone(DEF),j.S);for(const k of['mm','of','arb','pr','q'])S[k]=Object.assign(clone(DEF[k]),(j.S||{})[k]||{});A=j.A;if(j.UI)UI=Object.assign(UI,j.UI)}}catch(e){}
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.S&&!j.S.feeTier){S.feeTier='t1';S.maker=0.40;S.taker=0.80;S.cbTaker=1.20}}catch(e){}
-if(!PAIRS[S.pair])S.pair='BTC/USD';
+if(!PAIRS[S.pair])S.pair='EUR/USD';
 if(!A)A=freshAcct();
 if(!A.st){const f=freshAcct();A.st=f.st;A.days=[];A.dayFees=A.fees;A.dayTrips=A.trips}
 if(A.st&&!A.st.pr)A.st.pr={n:0,net:0,fees:0};
@@ -685,7 +697,7 @@ function rebuild(tb,ta){
     const bp=M.bidArr[0][0],ap=M.askArr[0][0],bT=tb&&tb.has(bp),aT=ta&&ta.has(ap);
     if(bT&&!aT){M.asks.delete(ap);M.askArr.shift()}else{M.bids.delete(bp);M.bidArr.shift()}}
   if(n){const t=performance.now();M.cross=(M.cross||[]).filter(x=>t-x<10000);M.cross.push(t);if(M.cross.length>=3&&M.resync){M.cross=[];M.resync()}}
-  // Kraken only keeps the client correct up to the subscribed depth: drop anything deeper
+  // OANDA only keeps the client correct up to the subscribed depth: drop anything deeper
   for(const x of M.bidArr.splice(DEPTH))M.bids.delete(x[0]);for(const x of M.askArr.splice(DEPTH))M.asks.delete(x[0]);
   if(!M.bidArr.length||!M.askArr.length){M.ready=false;return}
   const[bp,bq]=M.bidArr[0],[ap,aq]=M.askArr[0];
@@ -830,9 +842,9 @@ function ofTick(now){
     }
   }
 }
-// Pairs / mean reversion: trade this market when it is unusually cheap or dear versus BTC (or ETH when trading BTC)
+// Pairs / mean reversion: trade this market when it is unusually cheap or dear versus EUR/USD (or GBP/USD when trading EUR/USD)
 const PR={dir:0,qty:0,entryPx:0,entryT:0,pending:false,mu:0,v:0,t:0,n:0,z:0,sd:0};
-const refSym=()=>S.pair==='BTC/USD'?'ETH/USD':'BTC/USD';
+const refSym=()=>S.pair==='EUR/USD'?'GBP/USD':'EUR/USD';
 function refPx(){if(S.feed==='sim')return M.simRef||0;const t=T[refSym()];return t&&Date.now()-(t.ts||0)<120000?t.last:0}
 function prUpdate(){const r=refPx();if(!r||!M.ready||!M.sane)return;const t=performance.now();if(t-PR.t<250)return;const x=Math.log(M.mid/r);
   if(!PR.n){PR.mu=x;PR.v=0;PR.t=t;PR.n=1;return}
@@ -848,7 +860,7 @@ function prTick(now){prUpdate();if(qOn('kalman')&&QB.pk.n>=60){PR.z=QB.pk.z;PR.n
     if(PR.z*PR.dir>=-S.pr.zOut||bps<=-S.pr.stopBps||now-PR.entryT>1800000){PR.pending=true;taker(PR.dir>0?'sell':'buy',PR.qty,'Pairs',()=>{PR.pending=false;PR.dir=0})}}}
 const ARB={pending:false,cool:0,seen:0,afterFee:0,best:-1e9,was:false,gap:null};
 function arbEdge(){const c=M.cb;if(!c.bid||!M.ready||!M.sane||!(c.ask>c.bid)||Math.abs((c.bid+c.ask)/2-M.mid)/M.mid>0.02||performance.now()-c.rt>3000)return null;
-  const kb=M.bidArr[0][0],ka=M.askArr[0][0],e1=kb-c.ask,e2=c.bid-ka;return e1>=e2?{e:e1,buy:'Coinbase',sell:'Kraken',bp:c.ask,sp:kb,sz:Math.min(c.as||1e9,M.bidArr[0][1])}:{e:e2,buy:'Kraken',sell:'Coinbase',bp:ka,sp:c.bid,sz:Math.min(c.bs||1e9,M.askArr[0][1])}}
+  const kb=M.bidArr[0][0],ka=M.askArr[0][0],e1=kb-c.ask,e2=c.bid-ka;return e1>=e2?{e:e1,buy:'Coinbase',sell:'OANDA',bp:c.ask,sp:kb,sz:Math.min(c.as||1e9,M.bidArr[0][1])}:{e:e2,buy:'OANDA',sell:'Coinbase',bp:ka,sp:c.bid,sz:Math.min(c.bs||1e9,M.askArr[0][1])}}
 function arbTick(now){
   const x=arbEdge();ARB.gap=x;if(!x)return;
   const bps=x.e/M.mid*1e4;if(bps>ARB.best)ARB.best=bps;
@@ -870,9 +882,9 @@ function arbTick(now){
 /* ---------- feeds ---------- */
 let gen=0,simT=null;const sockets=[];const FS={kr:'',cb:''};
 function stopFeeds(){gen++;for(const w of sockets.splice(0))try{w.close()}catch(e){};clearInterval(simT);simT=null;M.bids.clear();M.asks.clear();M.bidArr=[];M.askArr=[];M.ready=false;M.cb={};M.hist=[];M.fillsDraw=[];M.flow=0;M.flowAbs=0;M.flowRef=0;M.lat=null;M.anchor=0;M.simRef=0;Object.assign(PR,{dir:0,pending:false,n:0,z:0,sd:0});FS.kr=FS.cb=''}
-function startFeeds(){stopFeeds();const g=gen;setTimeout(()=>{if(g===gen)qBootstrap()},50);M.lastBookT=0;M.cbT=0;M.krStartT=performance.now();M.stale=false;if(S.feed==='sim')return startSim(g);connectKraken(g);connectCoinbase(g)}
+function startFeeds(){stopFeeds();const g=gen;setTimeout(()=>{if(g===gen)qBootstrap()},50);M.lastBookT=0;M.lastMsgT=0;M.cbT=0;M.krStartT=performance.now();M.stale=false;if(S.feed==='sim')return startSim(g);connectKraken(g);connectCoinbase(g)}
 let mkWs=null,mkSaveT=0;
-function connectMarkets(){
+function _old_connectMarkets(){
   let ws;try{ws=new WebSocket('wss://ws.kraken.com/v2')}catch(e){return}mkWs=ws;
   ws.onopen=()=>ws.send(JSON.stringify({method:'subscribe',params:{channel:'instrument'}}));
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
@@ -892,14 +904,14 @@ function connectMarkets(){
   ws.onclose=()=>setTimeout(connectMarkets,15000);
 }
 // coin list grouped by market type, crypto sorted by 24h trading volume (top 100)
-function marketsUI(){const sel=document.querySelector('[data-k="pair"]');if(!sel||document.activeElement===sel)return;
+function _old_marketsUI(){const sel=document.querySelector('[data-k="pair"]');if(!sel||document.activeElement===sel)return;
   const by={crypto:[],fx:[],gold:[],stock:[]};for(const k in PAIRS)(by[PAIRS[k].cls]||by.crypto).push(k);
   const vol=k=>(T[k]||{}).volUsd||0;by.crypto.sort((a,b)=>vol(b)-vol(a));by.crypto=by.crypto.slice(0,100);
   const lab=k=>{const t=T[k];return k.replace('/USD','')+(t?'  '+(t.chg>=0?'+':'')+t.chg.toFixed(1)+'%':'')};
   sel.innerHTML=Object.keys(by).map(c=>'<optgroup label="'+CLS[c]+(c==='crypto'?' · top by 24h volume':'')+(by[c].length?'':' · not offered here')+'">'+by[c].map(k=>'<option value="'+k+'">'+lab(k)+'</option>').join('')+'</optgroup>').join('');
-  if(!PAIRS[S.pair])S.pair='BTC/USD';sel.value=S.pair;
+  if(!PAIRS[S.pair])S.pair='EUR/USD';sel.value=S.pair;
   const n=$('#mkCount');if(n)n.textContent=by.crypto.length+' crypto · '+by.fx.length+' forex · '+by.gold.length+' gold · '+by.stock.length+' stocks/ETFs available'}
-function connectKraken(g){
+function _old_connectKraken(g){
   let ws;try{ws=new WebSocket('wss://ws.kraken.com/v2')}catch(e){FS.kr='err';return}
   sockets.push(ws);let ping=null,dead=false;
   const drop=()=>{if(dead)return;dead=true;clearInterval(ping);ws.onclose=ws.onmessage=ws.onerror=null;try{ws.close()}catch(e){}
@@ -913,7 +925,7 @@ function connectKraken(g){
   ws.onerror=()=>{FS.kr='err'};
   ws.onclose=drop;
 }
-function connectCoinbase(g){
+function _old_connectCoinbase(g){
   let ws;try{ws=new WebSocket('wss://ws-feed.exchange.coinbase.com')}catch(e){FS.cb='err';return}
   sockets.push(ws);let dead=false;
   const drop=()=>{if(dead)return;dead=true;ws.onclose=ws.onmessage=ws.onerror=null;try{ws.close()}catch(e){}if(g!==gen)return;FS.cb='err';setTimeout(()=>{if(g===gen)connectCoinbase(g)},1500)};
@@ -925,7 +937,7 @@ function connectCoinbase(g){
   ws.onclose=drop;
 }
 function watchdog(){if(S.feed!=='live')return;const now=performance.now();
-  if(M.lastBookT||M.krStartT){const age=now-(M.lastBookT||M.krStartT);
+  if(M.lastBookT||M.krStartT){const age=now-Math.max(M.lastBookT||M.krStartT,M.lastMsgT||0);
     if(age>10000){if(!M.stale){M.stale=true;M.drops=(M.drops||0)+1;cancelQuotes()}
       if(!M.lastResync||now-M.lastResync>12000){M.lastResync=now;M.resync&&M.resync()}}}
   if(M.cbT&&now-M.cbT>20000&&(!M.lastCbResync||now-M.lastCbResync>20000)){M.lastCbResync=now;M.cbResync&&M.cbResync()}}
@@ -957,7 +969,7 @@ function syncBg(){if(BOT||!window.Android)return;const now=performance.now();if(
   if(any&&now-statT>15000){statT=now;const d=equity()-A.dayStart;try{window.Android.status('Balance '+f$(equity())+' · today '+f$(d,1)+(others?' · '+(others+(running?1:0))+' bots':'')+' · '+S.pair.replace('/USD',''))}catch(e){}}}
 let wl=null;
 // pick the market most likely to suit the strategy: liquid, and swinging the most today
-function pickNext(from){
+function _old_pickNext(from){
   const ok=k=>k!==from&&!A.bench.includes(k)&&PAIRS[k];
   let c=Object.keys(PAIRS).filter(k=>ok(k)&&((T[k]||{}).volUsd||0)>=2e6);
   if(!c.length)c=Object.keys(PAIRS).filter(ok);
@@ -1041,7 +1053,7 @@ function confirmReset(){openSheet('<h3>Reset paper money?</h3><p></p><div class=
 $('#resetTop').onclick=confirmReset;
 if(window.Android&&!BOT){$('#bgCard').style.display='';$('#batBtn').onclick=()=>{try{window.Android.askBattery()}catch(e){}}}
 $('#vMove').onclick=()=>{const d=equity()-A.dayStart;const v=toVault(d,'Moved by you');openSheet('<h3></h3><p></p><div class="sb"><span></span><button class="pr" id="sOk">OK</button></div>');
-  $('#sheetBody h3').textContent=v?'Moved to Vault':'Nothing to move yet';$('#sheetBody p').textContent=v?f$(v)+' of today\'s profit is now safe in your Vault.':A.pos?'The bot is holding coins right now. Profit can move once they are sold.':'Today isn\'t in profit yet.';$('#sOk').onclick=closeSheet};
+  $('#sheetBody h3').textContent=v?'Moved to Vault':'Nothing to move yet';$('#sheetBody p').textContent=v?f$(v)+' of today\'s profit is now safe in your Vault.':A.pos?'The bot is holding currency right now. Profit can move once they are sold.':'Today isn\'t in profit yet.';$('#sOk').onclick=closeSheet};
 syncInputs();renderProfs();
 
 /* ---------- Bot Lab ---------- */
@@ -1076,7 +1088,7 @@ if(BOT){UI.toured=true;const lt=document.querySelector('.tabs [data-v=lab]');if(
 }
 function renderLab(){if(BOT)return;
   const fs=document.querySelector('#frames iframe.show');if(fs){const r=LAB[fs.dataset.k]||{};$('#fTitle').textContent='Bot '+fs.dataset.k+' · '+(r.pair||'').replace('/USD','')+' · '+((PROF[r.profile]||{}).n||'Custom')}
-  const sel=$('#nbPair');if(document.activeElement!==sel){const v=sel.value;sel.innerHTML=document.querySelector('[data-k="pair"]').innerHTML;sel.value=v||'SOL/USD';if(!sel.value)sel.selectedIndex=0}
+  const sel=$('#nbPair');if(document.activeElement!==sel){const v=sel.value;sel.innerHTML=document.querySelector('[data-k="pair"]').innerHTML;sel.value=v||'GBP/USD';if(!sel.value)sel.selectedIndex=0}
   const rows=[Object.assign(myStats(),{k:'1'})].concat(UI.bots.map(b=>LAB[b.k]||{k:b.k,pair:b.pair,profile:b.style,ret:0,pct:0,day:0,fees:0,trips:0,wins:0,running:false,halted:false,loading:true}));
   rows.sort((a,b)=>b.pct-a.pct);
   $('#lb').innerHTML=rows.map((r,i)=>{const nm=(PROF[r.profile]||{}).n||'Custom';
@@ -1101,23 +1113,23 @@ for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>tab(b.dat
 
 /* help sheets */
 const H={
- equity:['Paper balance','Your pretend money: cash plus the current value of any coins the bot holds. It starts at $10,000 (change it in Settings). Today shows the change since midnight, and All time shows the change since your last reset.'],
- chart:['Price chart','The coin\'s middle price (halfway between best bid and best ask) over the last 2 minutes. Each dot is one of your paper trades: green when the bot bought, red when it sold.'],
+ equity:['Paper balance','Your pretend money: cash plus the current value of any currency the bot holds. It starts at $10,000 (change it in Settings). Today shows the change since midnight, and All time shows the change since your last reset.'],
+ chart:['Price chart','The pair\'s middle price (halfway between best bid and best ask) over the last 2 minutes. Each dot is one of your paper trades: green when the bot bought, red when it sold.'],
  edge:['Edge check','The most important card in the app. Typical move is how far the price usually moves in 5 seconds. Patient cost is what a buy plus a sell costs with maker orders that wait in the book. Fast cost is the same with instant (taker) orders. Fast trading only makes sense when the move beats the fast cost; otherwise the patient Market maker, which waits for bigger moves, is the better tool.'],
  styles:['Trading styles','Each style is a ready-made set of strategies, order sizes and safety limits. Learner is the safest. Balanced and Active trade bigger and more often. Pro HFT demo copies how professional firms trade, to show why that loses at normal fees. If you change any strategy setting yourself, the style becomes Custom.'],
  bystrat:['Which strategy earns','Each strategy\'s profit or loss after fees, and how many round trips it finished. Turn off a strategy that keeps losing over many trades; give one that is winning a little more size, slowly.'],
  days:['Your progress by day','Your paper profit or loss for each day, newest first. Green days mean the style is working in that market. Aim for several green days before moving to a bigger style.'],
  signals:['Live signals','These gauges show what the Order-flow strategy is reading on every update. Green means pressure to buy, red means pressure to sell. The further from the centre line, the stronger it is.'],
- obi:['Order-book imbalance','Compares how many coins are waiting to buy versus waiting to sell near the current price. +1 means only buyers are waiting, −1 only sellers. Big imbalances often come just before small price moves.'],
+ obi:['Order-book imbalance','Compares how much OANDA offers to buy versus to sell near the current price. +1 means only buyers are waiting, −1 only sellers. Big imbalances often come just before small price moves.'],
  flow:['Buyer vs seller flow','Who is trading aggressively over the last couple of seconds. Positive means traders are paying up to buy now; negative means they are dumping to sell now.'],
  signal:['Order-flow signal','A blend of the imbalance, the flow and the microprice. When it crosses the yellow line (your threshold), the Order-flow strategy buys. If short selling is on, crossing the lower line makes it sell.'],
- gap:['Kraken vs Coinbase gap','How much higher one exchange\'s buyers are paying than the other exchange\'s sellers are asking, in bps. A positive gap bigger than both fees combined is a real arbitrage chance, which is rare.'],
- book:['Order book','Everyone currently waiting to buy (green, left) and sell (red, right) on Kraken, best prices at the top. Bars show how many coins wait at each price. A box marks your own paper order.'],
- fees:['Fees and delay','Fees are the % the exchange charges on every trade. Maker means your order waited in the book (cheaper); taker means it traded instantly (dearer). Pick your Kraken level from the list; it follows Kraken Pro\'s fee schedule. Coinbase is set to its highest reported starter rate; change it to match your account. Order delay is how long your phone takes to reach the exchange; the bot fills at whatever the price is after that delay.'],
- risk:['Safety limits','Max position caps how much coin the bot can hold at once. The daily loss limit stops the engine automatically if today\'s loss reaches that amount. The warm-up gives a strategy that many minutes after you tap Start before the loss limit can stop it (Pro HFT demo uses 60). Whatever the settings, the engine always stops if the balance falls below half the starting money.'],
- vault:['Profit Vault','A separate savings account for profit you have already made. The bot never trades with Vault money, so a bad day later can\'t take it back. Profit moves in automatically when your daily goal is reached, or at midnight if the bot isn\'t holding coins. You can also tap Move today\'s profit whenever today is up and the bot holds no coins. Your trading balance goes back to its normal size and keeps working. All time includes the Vault.'],
- coinsw:['Switching markets','If one market keeps losing, the bot sells it, benches it for the rest of the day and moves to the market that is swinging the most today among those with plenty of trading (over $2M a day). During a warm-up it never runs out: benched markets are allowed back. It switches after a number of losing round trips in a row (your setting) or if that coin alone loses 40% of your daily loss limit. If every coin gets benched, it stops for the day. All coins are allowed again the next day.'],
- pairs:['Pairs stretch','How far this market\'s price has moved from its usual ratio to Bitcoin (or Ethereum), in z-scores. 0 means normal. −2 means unusually cheap (a green bar: a buy signal for Pairs trading); +2 means unusually dear. It takes about a minute to learn the normal ratio.'],
+ gap:['OANDA vs Coinbase gap','How much higher one exchange\'s buyers are paying than the other exchange\'s sellers are asking, in bps. A positive gap bigger than both fees combined is a real arbitrage chance, which is rare.'],
+ book:['Order book','Everyone currently waiting to buy (green, left) and sell (red, right) on OANDA, best prices at the top. Bars show how much is available at each price. A box marks your own paper order.'],
+ fees:['Costs and delay','In forex your main cost is the spread: you buy at the higher (ask) price and sell at the lower (bid) price, and the app always fills you that way. A standard OANDA account adds no commission, so leave both boxes at 0. Pick Core pricing only if your account has it. Order delay is how long your phone takes to reach the exchange; the bot fills at whatever the price is after that delay.'],
+ risk:['Safety limits','Max position caps how much currency the bot can hold at once. The daily loss limit stops the engine automatically if today\'s loss reaches that amount. The warm-up gives a strategy that many minutes after you tap Start before the loss limit can stop it (Pro HFT demo uses 60). Whatever the settings, the engine always stops if the balance falls below half the starting money.'],
+ vault:['Profit Vault','A separate savings account for profit you have already made. The bot never trades with Vault money, so a bad day later can\'t take it back. Profit moves in automatically when your daily goal is reached, or at midnight if the bot isn\'t holding any currency. You can also tap Move today\'s profit whenever today is up and the bot holds no coins. Your trading balance goes back to its normal size and keeps working. All time includes the Vault.'],
+ coinsw:['Switching markets','If one market keeps losing, the bot sells it, benches it for the rest of the day and moves to the next major pair (EUR/USD, JPY/USD, GBP/USD, AUD/USD, CAD/USD, CHF/USD, NZD/USD, then gold), which have the tightest spreads. During a warm-up it never runs out: benched markets are allowed back. It switches after a number of losing round trips in a row (your setting) or if that pair alone loses 40% of your daily loss limit. If every pair gets benched, it stops for the day. All pairs are allowed again the next day.'],
+ pairs:['Pairs stretch','How far this market\'s price has moved from its usual ratio to EUR/USD (or GBP/USD when you trade EUR/USD), in z-scores. 0 means normal. −2 means unusually cheap (a green bar: a buy signal for Pairs trading); +2 means unusually dear. It takes about a minute to learn the normal ratio.'],
  qall:['Quant brain','Five models from professional trading desks, running live on your phone. They do not make trades on their own: they decide where the Market maker puts its orders, when it should not buy, and when to leave a market. They are trained on the last 12 hours of prices when a market starts, and keep learning every minute.'],
  qk:['Kalman fair price','A Kalman filter separates the real price from the jitter of individual trades, the way a GPS smooths your position. The Market maker places its buy order below this fair price, so it buys genuine dips instead of random flickers. How much it smooths is learned from recent data.'],
  qg:['GARCH volatility','GARCH forecasts how much the price will swing next, using the fact that calm follows calm and storms follow storms. When it expects bigger swings, the bot waits for deeper dips and gives its stop loss more room, so normal noise does not knock it out.'],
@@ -1125,8 +1137,8 @@ const H={
  qa:['Avellaneda–Stoikov pricing','A classic market-making formula. It sets prices from the fair price, the volatility forecast, how busy the market is and how much the bot already holds. The more it holds, the lower it quotes, so it is less likely to buy more and more likely to sell. Your fee floor still applies to every sale.'],
  qb:['Bayesian edge','After each round trip, Bayes\' rule updates how sure the bot is that this market really beats fees, not just got lucky. It starts doubtful and needs evidence. If it drops below 15% after 6 or more round trips, the bot switches to another market.'],
  qm:['Monte Carlo','The bot simulates 1,000 possible versions of the rest of today, using the GARCH volatility and your current settings, and counts how often you reach your daily goal or hit your loss limit. It is a forecast, not a promise, and refreshes every 10 minutes.'],
- study:['Study the past','The bot downloads 1-minute prices (free, from Coinbase, or the last 12 hours from Kraken when Coinbase doesn\'t list the market). It trains on the older 70%, tries 160 Market maker settings, and judges the best one on the newest 30% it has never seen. That is called walk-forward testing; it stops the bot from fooling itself. It also checks whether the mood filter helps. Only the Market maker can be tested this way: Order-flow and Arbitrage need second-by-second order book history, which is not free.'],
- goal:['Daily profit goal','Set a dollar amount, a percentage of your balance, or both. As soon as today\'s profit reaches either one, the bot cancels its orders, sells any coins it holds at the market price (paying the fast-trade fee) and stops for the rest of the day. Many traders use a goal like this so a good day doesn\'t turn into a bad one. You can always tap Start engine again.'],
+ study:['Study the past','The bot downloads 1-minute prices for this pair from your OANDA account (free, years of history). It trains on the older 70%, tries 160 Market maker settings, and judges the best one on the newest 30% it has never seen. That is called walk-forward testing; it stops the bot from fooling itself. It also checks whether the mood filter helps. Only the Market maker can be tested this way: Order-flow and Arbitrage need second-by-second order book history, which is not free.'],
+ goal:['Daily profit goal','Set a dollar amount, a percentage of your balance, or both. As soon as today\'s profit reaches either one, the bot cancels its orders, sells any currency it holds at the market price (paying the spread) and stops for the rest of the day. Many traders use a goal like this so a good day doesn\'t turn into a bad one. You can always tap Start engine again.'],
  nostrat:['Pick a trading style first','The engine needs at least one strategy to trade. Open Strategies and tap Learner, then come back and tap Start engine.',['Go to Strategies',()=>{closeSheet();tab('strat')}]]
 };
 const scrim=$('#scrim');
@@ -1146,8 +1158,8 @@ const ART=[
  '<svg viewBox="0 0 120 90"><path d="M20 28h50M86 28h14M20 62h18M54 62h46" stroke="#36c9c0" stroke-width="5" stroke-linecap="round"/><circle cx="78" cy="28" r="9" fill="none" stroke="#36c9c0" stroke-width="5"/><circle cx="46" cy="62" r="9" fill="none" stroke="#36c9c0" stroke-width="5"/></svg>',
  '<svg viewBox="0 0 120 90"><circle cx="60" cy="45" r="32" fill="none" stroke="#36c9c0" stroke-width="5"/><path d="M52 31l22 14-22 14z" fill="#36c9c0"/></svg>'];
 const TOUR=[
- ['Welcome to TickStorm','A high-frequency trading bot for crypto. It reads the live Kraken order book many times a second and decides on every change. Professional HFT works the same way, only much faster.'],
- ['Practice money only','Every trade uses pretend dollars on real live prices. Nothing connects to a bank or exchange account, so you can experiment freely and see what would have happened.'],
+ ['Welcome to ForexStorm','A high-frequency paper-trading bot for forex. It reads live OANDA prices the moment they change and decides on every update. Professional HFT works the same way, only much faster.'],
+ ['Practice money only','Every trade uses pretend dollars on real live prices. It only reads prices from your OANDA practice account and never sends orders, so you can experiment freely and see what would have happened.'],
  ['Pick a trading style','Styles set everything for you. Learner is the safest: one patient strategy that only sells for more than it paid plus fees. Move up to Balanced and Active as you learn.'],
  ['Start, watch, get better','Tap Start engine on Home and let it run. The Coach card reads your results and tells you what to change. The Guide tab and the ? buttons explain every number.']];
 function tour(i){const t=TOUR[i],last=i===TOUR.length-1;
@@ -1169,8 +1181,8 @@ function http(url){if(window.__httpMock)return window.__httpMock(url);
   if(window.Android&&window.Android.httpGet)return new Promise((res,rej)=>{const id='h'+(++HTTP.n);HTTP.cb[id]=(c,b)=>c>=200&&c<300?res(b):rej(new Error('HTTP '+c));setTimeout(()=>{if(HTTP.cb[id]){delete HTTP.cb[id];rej(new Error('timeout'))}},20000);window.Android.httpGet(url,id)});
   return fetch(url).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()})}
 const krPair=p=>{let b=p.split('/')[0];if(b==='BTC')b='XBT';if(b==='DOGE')b='XDG';return b+'USD'};
-// Kraken 1-minute candles for the last 12 hours: lets the models start trained instead of learning for hours
-async function krakenCandles(pair,interval){const t=await http('https://api.kraken.com/0/public/OHLC?pair='+krPair(pair)+'&interval='+(interval||1));const j=JSON.parse(t);
+// OANDA 1-minute candles for the last 12 hours: lets the models start trained instead of learning for hours
+async function _old_krakenCandles(pair,interval){const t=await http('https://api.kraken.com/0/public/OHLC?pair='+krPair(pair)+'&interval='+(interval||1));const j=JSON.parse(t);
   if(j.error&&j.error.length)throw new Error(j.error[0]);const k=Object.keys(j.result).find(x=>x!=='last');
   return j.result[k].map(r=>({t:+r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4]}))}
 function synthBars(n,p0){const out=[];let px=p0,v=9;for(let i=0;i<n;i++){const u=Math.random()||1e-9,z=Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random());const r=Math.sqrt(v)*z;px*=Math.exp(r/1e4);v=0.4+0.07*r*r+0.9*v;out.push(px)}return out}
@@ -1185,7 +1197,7 @@ function qBootstrap(){QB.p72=0;QB.bars=[];QB.g=QB.h=QB.kf=null;QB.ready=false;QB
   const pair=S.pair,g0=gen;QB.boot='Loading the last 12 hours…';
   if(S.feed==='sim'){setTimeout(()=>{if(gen!==g0)return;QB.bars=synthBars(720,(T[pair]||{}).last||PAIRS[pair].base||100);QB.boot='Trained on 12 hours of practice data';qFit()},300);return}
   krakenCandles(pair,15).then(c=>{if(gen!==g0||!c.length)return;const t72=Date.now()/1000-72*3600;const k=c.find(x=>x.t>=t72);if(k)QB.p72=k.c}).catch(()=>{});
-  krakenCandles(pair,1).then(c=>{if(gen!==g0)return;QB.bars=c.map(x=>x.c);QB.boot='Trained on the last '+Math.round(c.length/60)+' hours from Kraken';qFit()})
+  krakenCandles(pair,1).then(c=>{if(gen!==g0)return;QB.bars=c.map(x=>x.c);QB.boot='Trained on the last '+Math.round(c.length/60)+' hours from OANDA';qFit()})
     .catch(()=>{if(gen!==g0)return;QB.boot='Couldn\'t load history, learning from live prices (about 1 hour)'})}
 // called every render: build 1-minute bars from live prices; update models
 function qTick(){if(!M.ready||!M.sane)return;const now=performance.now(),mid=M.mid;
@@ -1251,19 +1263,14 @@ let studying=false;
 async function studyPast(){if(studying)return;studying=true;const days=+$('#stDays').value,pair=S.pair,msg=$('#stMsg'),bw=$('#stBarW'),bar=$('#stBar');
   $('#stRep').innerHTML='';bw.style.display='';bar.style.width='0';
   const prog=(f,t)=>{bar.style.width=(f*100).toFixed(1)+'%';msg.textContent=t};
-  try{let rows=[];const cb=PAIRS[pair].cb,end0=Math.floor(Date.now()/60000)*60,need=days*1440,steps=Math.ceil(need/300);let viaCb=PAIRS[pair].cls==='crypto';
-    if(viaCb){try{for(let i=0;i<steps;i++){const end=end0-i*300*60,start=end-300*60;
-        const t=await http('https://api.exchange.coinbase.com/products/'+cb+'/candles?granularity=60&start='+new Date(start*1000).toISOString()+'&end='+new Date(end*1000).toISOString());
-        const a=JSON.parse(t);if(!Array.isArray(a))throw new Error('bad data');for(const r of a)rows.push({t:r[0],l:r[1],h:r[2],o:r[3],c:r[4]});
-        prog((i+1)/steps*0.9,'Downloading '+pair.replace('/USD','')+' history from Coinbase… '+Math.round((i+1)/steps*days)+' of '+days+' days');
-        if(i%5===4)await new Promise(r=>setTimeout(r,250))}}catch(e){if(rows.length<1440){viaCb=false;rows=[]}}}
-    if(!viaCb){prog(0.3,'Coinbase has no data for this market, so using Kraken\'s last 12 hours…');rows=await krakenCandles(pair,1)}
+  try{let rows=await oaHistory(pair,days,prog);
     const m=new Map();for(const r of rows)m.set(r.t,r);rows=[...m.values()].sort((a,b)=>a.t-b.t);
     if(rows.length<1440)throw new Error('Only '+Math.round(rows.length/60)+' hours of data were available. A study needs at least a day.');
     const c={t:rows.map(r=>r.t),o:rows.map(r=>r.o),h:rows.map(r=>r.h),l:rows.map(r=>r.l),c:rows.map(r=>r.c)};
     prog(0.93,'Training models and testing 160 settings on '+Math.round(rows.length/1440)+' days…');
     const w=qWork();if(!w)throw new Error('This device can\'t run the study in the background.');
-    const r=await w.call('study',{c,fees:{mk:MK()/100,tk:TK()/100}});if(!r||r.err)throw new Error(r&&r.err||'Study failed');
+    const hs=M.ready&&M.mid?M.spread/M.mid/2:(PAIRS[pair].o==='EUR_USD'?0.000028:0.00006);// half the spread: paid on each side of a forex trade
+    const r=await w.call('study',{c,fees:{mk:MK()/100+hs,tk:TK()/100+hs}});if(!r||r.err)throw new Error(r&&r.err||'Study failed');
     prog(1,'Done: '+Math.round(r.days)+' days of '+pair.replace('/USD','')+' studied.');showStudy(r,pair)}
   catch(e){msg.textContent='Study stopped: '+(e.message||e)+(String(e.message).includes('HTTP')||String(e.message).includes('Failed')?' Check your internet connection and try again.':'')}
   studying=false;setTimeout(()=>{bw.style.display='none'},1500)}
@@ -1271,7 +1278,7 @@ function showStudy(r,pair){const pct=v=>(v>=0?'+':'')+(v*100).toFixed(2)+'%',b=r
   const usd=x=>f$(x*sz,1)+' ('+(x*sz/bal*100>=0?'+':'')+(x*sz/bal*100).toFixed(2)+'%)';
   const row=(n,x)=>'<div class="bs"><span>'+n+'</span><span class="c">'+(x?x.trips:'–')+'</span><b class="'+(x&&x.net>0?'pos':'neg')+'">'+(x?usd(x.net):'–')+'</b></div>';
   const testDays=r.days*0.3,gateHelps=r.testG&&r.test&&r.testG.net>r.test.net;
-  const verdict=r.test.net>0&&r.test.trips>=3?'These settings made money on data they had never seen. That is a good sign, but past results never guarantee future ones.':r.test.trips<3?'Very few trades in the test period, so the result means little. Try a longer study or a livelier coin.':'Even the best settings lost money on unseen data after fees. The honest answer for this market right now: don\'t expect the Market maker to profit here.';
+  const verdict=r.test.net>0&&r.test.trips>=3?'These settings made money on data they had never seen. That is a good sign, but past results never guarantee future ones.':r.test.trips<3?'Very few trades in the test period, so the result means little. Try a longer study or a livelier pair.':'Even the best settings lost money on unseen data after fees. The honest answer for this market right now: don\'t expect the Market maker to profit here.';
   $('#stRep').innerHTML='<div style="margin-top:12px"><b>Best settings found</b><div class="mute" style="font-size:13px">Buy '+b.dip+' bps below fair price · profit target '+b.tgt+' bps after fees · stop loss '+b.stop+' bps</div></div>'+
     '<div class="bs mute" style="font-size:12px;margin-top:8px"><span>Period · with '+f$(sz)+' orders on '+f$(bal)+'</span><span class="c">Trips</span><b style="font-weight:500">Result</b></div>'+
     row('Training: older 70%',r.train)+row('Test: newest '+testDays.toFixed(0)+' days (unseen)',r.test)+row('Test with trend filter',r.testG)+
@@ -1297,7 +1304,7 @@ function render(){
   qTick();if(running&&qOn())qMC(false);
   const ok=M.ready&&FS.kr==='on';$('#dKr').className='dot'+(ok?' on':FS.kr==='err'?' err':'');
   if(M.stale&&S.feed==='live'){$('#dKr').className='dot err';$('#feedTxt').textContent='Reconnecting…'}else
-  $('#feedTxt').textContent=S.feed==='sim'?'Practice market':ok?'Live · '+Math.max(0,Math.round(M.lat||0))+' ms':FS.kr==='err'?'Offline, retrying':'Connecting';
+  $('#feedTxt').textContent=S.feed==='sim'?'Practice market':FS.kr==='nokey'?'Connect OANDA in Settings':FS.kr==='badkey'?'OANDA key refused':fxClosed()?'Market closed (weekend)':ok?'Live · '+Math.max(0,Math.round(M.lat||0))+' ms':FS.kr==='err'?'Offline, retrying':'Connecting';
   const n=activeN(),go=$('#go'),co=$('#coach'),pl=n>1?'strategies':'strategy';
   go.textContent=running?'Pause engine':'Start engine';go.classList.toggle('stop',running);
   co.className='coach'+(running?' run':halted?' halt':'');
@@ -1336,9 +1343,9 @@ function render(){
   }
   if(UI.tab==='lab'||document.querySelector('#frames.open'))renderLab();
   syncBg();
-  if(UI.tab==='set'&&window.Android&&!BOT){let ok=false;try{ok=window.Android.batteryOk()}catch(e){}const el=$('#batSt');if(el){el.textContent=ok?'✓ Allowed: Android will not put TickStorm to sleep.':'Not allowed yet: Android may stop the bot after a while in the background.';el.className='d '+(ok?'pos':'neg');$('#batBtn').style.display=ok?'none':''}}
+  if(UI.tab==='set'&&window.Android&&!BOT){let ok=false;try{ok=window.Android.batteryOk()}catch(e){}const el=$('#batSt');if(el){el.textContent=ok?'✓ Allowed: Android will not put ForexStorm to sleep.':'Not allowed yet: Android may stop the bot after a while in the background.';el.className='d '+(ok?'pos':'neg');$('#batBtn').style.display=ok?'none':''}}
   if(UI.tab==='trades'){const net=equity()-S.start;const tn=$('#tNet');tn.textContent=f$(net,1);tone(tn,net);$('#tFees').textContent=f$(A.fees);$('#tFills').textContent=A.fills;logT();
-    $('#byStrat').innerHTML='<div class="bs mute" style="font-size:12px"><span>Strategy</span><span class="c">Trips</span><b style="font-weight:500">After fees</b></div>'+['mm','of','arb','pr'].map(k=>{const z=A.st[k];return '<div class="bs"><span>'+SNAME[k]+(S[k].on?'':' <span class="mute">(off)</span>')+'</span><span class="c">'+z.n+'</span><b class="'+(z.net>0.005?'pos':z.net<-0.005?'neg':'')+'">'+f$(z.net,1)+'</b></div>'}).join('')+(A.pos?'<div class="mute" style="font-size:12px;margin-top:6px">Open position not counted yet: '+f$(A.pos*(M.mid||A.avg))+' of coin.</div>':'');
+    $('#byStrat').innerHTML='<div class="bs mute" style="font-size:12px"><span>Strategy</span><span class="c">Trips</span><b style="font-weight:500">After fees</b></div>'+['mm','of','arb','pr'].map(k=>{const z=A.st[k];return '<div class="bs"><span>'+SNAME[k]+(S[k].on?'':' <span class="mute">(off)</span>')+'</span><span class="c">'+z.n+'</span><b class="'+(z.net>0.005?'pos':z.net<-0.005?'neg':'')+'">'+f$(z.net,1)+'</b></div>'}).join('')+(A.pos?'<div class="mute" style="font-size:12px;margin-top:6px">Open position not counted yet: '+f$(A.pos*(M.mid||A.avg))+' of currency.</div>':'');
     $('#byCoin').innerHTML='<div class="bs mute" style="font-size:12px"><span>Coin</span><span class="c">Trips</span><b style="font-weight:500">After fees</b></div>'+[...new Set([S.pair,...Object.keys(A.coin),...A.bench])].map(p=>{const c=A.coin[p]||{net:0,n:0};const st=p===S.pair?' <span class="pos">● trading</span>':A.bench.includes(p)?' <span class="neg">benched today</span>':'';return '<div class="bs"><span>'+p.split('/')[0]+st+'</span><span class="c">'+c.n+'</span><b class="'+(c.net>0.005?'pos':c.net<-0.005?'neg':'')+'">'+f$(c.net,1)+'</b></div>'}).join('');
     const days=[{d:'Today',pnl:equity()-A.dayStart,trips:A.trips-A.dayTrips}].concat(A.days.map(x=>({d:x.d.slice(5).replace('-','/'),pnl:x.pnl,trips:x.trips})));const mxp=Math.max(...days.map(x=>Math.abs(x.pnl)),1);
     $('#dayList').innerHTML=days.slice(0,8).map(x=>'<div class="dy"><span>'+x.d+'</span><div class="tk"><s style="left:'+(x.pnl<0?50-Math.abs(x.pnl)/mxp*50:50)+'%;width:'+Math.abs(x.pnl)/mxp*50+'%;background:var('+(x.pnl<0?'--ask':'--bid')+')"></s></div><b class="'+(x.pnl>0.005?'pos':x.pnl<-0.005?'neg':'')+'">'+f$(x.pnl,1)+'</b></div>').join('')+(A.days.length?'':'<div class="mute" style="font-size:12.5px;margin-top:6px">Each day gets its own row here, so you can see whether you are getting better over time.</div>')}
@@ -1350,10 +1357,10 @@ function coach(){
   const add=(k,a,b)=>t.push([k,a,b]);
   if(!S.profile)add('','Pick a trading style','Go to Strategies and tap Learner. It is the safest way to start and sets everything for you.');
   else if(!n)add('','No strategy is on','Your settings have every strategy switched off. Pick a style in Strategies to turn the right ones on.');
-  else if(running&&!A.fills&&S.mm.on&&S.mm.smart)add('','Waiting for a dip','The Market maker\'s buy order (green dashed line on the chart) sits '+(S.mm.dipBps/100).toFixed(2)+'% below the recent average price. A normal dip fills it, often within minutes to an hour. To trade more often, lower "Buy when price dips…" or pick a livelier coin like SOL, XRP or DOGE in Settings.');
+  else if(running&&!A.fills&&S.mm.on&&S.mm.smart)add('','Waiting for a dip','The Limit-order trader\'s buy order (green dashed line on the chart) sits '+(S.mm.dipBps/100).toFixed(2)+'% below the recent average price. A normal dip fills it, often within minutes to an hour. To trade more often, lower "Buy when price dips…" or pick a livelier pair like GBP/USD or JPY/USD in Settings.');
   else if(!running&&!A.fills)add('','Ready when you are','Tap Start engine. With the patient Market maker the first trade can take a few minutes: it waits for the price to come to its order.');
   const wu=S.graceMin*60000-(Date.now()-(A.runStart||0));
-  if(M.stale&&running&&S.feed==='live')add('bad','Reconnecting to Kraken','Prices stopped arriving, so the bot pulled its orders. It is reconnecting and will carry on trading by itself. Nothing for you to do.');
+  if(M.stale&&running&&S.feed==='live')add('bad','Reconnecting to OANDA','Prices stopped arriving, so the bot pulled its orders. It is reconnecting and will carry on trading by itself. Nothing for you to do.');
   else if((M.drops||0)>0&&running)add('','Connection dropped '+M.drops+'× this session','Each time, the bot pulled its orders, reconnected and carried on by itself. Mobile networks drop idle connections, especially at night; Wi-Fi is steadier.');
   const ev=(A.events||[]).slice(-1)[0];if(ev&&Date.now()-ev.t<30*60000)add('','Switched to '+ev.to.split('/')[0],ev.from.split('/')[0]+' had '+ev.why+', so the bot sold it and moved to '+ev.to.split('/')[0]+'. '+ev.from.split('/')[0]+' is benched for the rest of today.');
   if(A.vault>0&&!running&&A.fills)add('good','Vault: '+f$(A.vault)+' saved','Profit in the Vault is never traded, so it stays safe whatever happens next.');
@@ -1361,14 +1368,14 @@ function coach(){
   if(running&&gl>0&&-dayLoss>0)add('good','Daily goal: '+Math.min(100,Math.round(-dayLoss/gl*100))+'% of the way','Up '+f$(-dayLoss)+' of your '+f$(gl)+' goal today. At the goal the bot cashes out and stops for the day.');
   if(running&&S.graceMin&&wu>0)add(dayLoss>S.lossLimit?'bad':'','Warm-up: '+Math.ceil(wu/60000)+' min left','The loss limit is paused until the warm-up ends. Down '+f$(Math.max(0,dayLoss))+' today'+(dayLoss>S.lossLimit?', already past your '+f$(S.lossLimit)+' limit, so the engine will stop when the warm-up ends unless you raise the limit.':'.'));
   else if(running&&dayLoss>0.7*S.lossLimit)add('bad','Close to today\'s loss limit','You are down '+f$(dayLoss)+' of your '+f$(S.lossLimit)+' limit. The engine will stop itself at the limit. That is normal protection, not a fault.');
-  if(A.pos&&M.mid){const l=(M.mid-A.avg)/A.avg*1e4*Math.sign(A.pos);if(l<-30)add('','Holding coins bought at a higher price','The bot bought at $'+fp(A.avg)+'. '+(S.mm.smart?'The fee-aware Market maker waits to sell above that price plus fees. If the price keeps falling, the stop loss sells at −'+(S.mm.stopBps/100).toFixed(1)+'%.':'It will sell when its strategy says so.'))}
+  if(A.pos&&M.mid){const l=(M.mid-A.avg)/A.avg*1e4*Math.sign(A.pos);if(l<-30)add('','Holding currency bought at a higher price','The bot bought at $'+fp(A.avg)+'. '+(S.mm.smart?'The fee-aware Market maker waits to sell above that price plus fees. If the price keeps falling, the stop loss sells at −'+(S.mm.stopBps/100).toFixed(1)+'%.':'It will sell when its strategy says so.'))}
   if(S.profile==='pro'&&A.fills>=10)add('','Lesson from the Pro demo','Fees paid grows faster than any profit, on every market. Real HFT firms pay close to 0% fees. Switch to Learner to trade the way that suits your fees.');
   for(const k of['mm','of','arb','pr']){const z=st[k];if(z.n<5||S.profile==='pro')continue;
     const bz=qOn('bayes')?qEdge(k):null;if(bz&&bz.n>=5)add(bz.p>=0.5?'good':'bad',SNAME[k]+': '+Math.round(bz.p*100)+'% likely to beat fees',bz.p>=0.5?'After '+bz.n+' round trips on '+S.pair.replace('/USD','')+', the evidence leans profitable. Stay patient; it can still change.':'After '+bz.n+' round trips the evidence leans against it on '+S.pair.replace('/USD','')+'. Consider another market, or run Study the past in the Lab.');
-    else if(z.net<0)add('bad',SNAME[k]+' is losing',f$(z.net)+' over '+z.n+' round trips. '+(k==='mm'?(S.mm.smart?'Raise its profit target, or try BTC → ETH or SOL in Settings, which swing more.':'Turn on Fee-aware pricing: tight quotes cannot beat your fees.'):k==='of'?(S.of.auto?'Raise Signal strength needed, or turn it off on quiet days.':'Turn on "Only trade when Edge check is green".'):k==='pr'?'Raise the stretch needed to enter (z-score), so it only trades bigger gaps.':'Raise Min profit after fees.'));
+    else if(z.net<0)add('bad',SNAME[k]+' is losing',f$(z.net)+' over '+z.n+' round trips. '+(k==='mm'?(S.mm.smart?'Raise its profit target, or try GBP/USD or JPY/USD in Settings, which swing more.':'Turn on Fee-aware pricing: tight quotes cannot beat your fees.'):k==='of'?(S.of.auto?'Raise Signal strength needed, or turn it off on quiet days.':'Turn on "Only trade when Edge check is green".'):k==='pr'?'Raise the stretch needed to enter (z-score), so it only trades bigger gaps.':'Raise Min profit after fees.'));
     else add('good',SNAME[k]+' is working','Up '+f$(z.net)+' over '+z.n+' round trips. Leave it be. Only raise its order size after a few green days in a row.')}
   if(running&&window.Android&&!BOT){let ok=true;try{ok=window.Android.batteryOk()}catch(e){}if(!ok)add('bad','Let it run in the background','Go to Settings → Run in the background and tap Allow. Otherwise Android may put the bot to sleep after you close the app.')}
-  if(S.start<50)add('','Small balance','With '+f$(S.start)+', each order is a few dollars, so profits are cents. Fees are a percentage, so the lesson is the same as with big money. Exchanges also have minimum order sizes, for example about $2–5 for Bitcoin on Kraken.');
+  if(S.start<50)add('','Small balance','With '+f$(S.start)+', each order is a few dollars, so profits are cents. Fees are a percentage, so the lesson is the same as with big money. OANDA lets you trade as little as 1 unit of currency, so small balances work.');
   if(A.fills>=10&&A.fees>Math.abs(equity()-S.start))add('','Fees are your biggest cost','You have paid '+f$(A.fees)+' in fees, more than your overall result. Patient styles trade less and keep more.');
   if((M.en||0)>200){const g=M.eg/M.en;
     if(g>0.3&&S.profile==='learner')add('good','The market is lively','Fast trades could beat fees '+Math.round(g*100)+'% of the time this session. If Learner has been green for a few days, try Balanced.');
@@ -1380,7 +1387,7 @@ function coach(){
   [...document.querySelectorAll('#tips .tip')].forEach((el,i)=>{el.querySelector('b').textContent=t[i][1];el.querySelector('span').textContent=t[i][2]});
 }
 function book(){
-  if(!M.ready){$('#book').innerHTML='<div class="mute">'+(S.feed==='live'?'Connecting to Kraken…':'Starting practice market…')+'</div>';$('#spr').textContent='';return}
+  if(!M.ready){$('#book').innerHTML='<div class="mute">'+(S.feed!=='live'?'Starting practice market…':FS.kr==='nokey'?'Not connected yet. Open Settings → OANDA connection and paste your practice API key. The Guide tab shows how to get one (free, 5 minutes).':FS.kr==='badkey'?'OANDA refused your API key. Make a new key and paste it again in Settings.':fxClosed()?'The forex market is closed for the weekend. It opens Sunday 5 pm New York time (5 pm Toronto).':'Connecting to OANDA…')+'</div>';$('#spr').textContent='';return}
   const a=M.askArr.slice(0,8),b=M.bidArr.slice(0,8),mx=Math.max(...a.map(x=>x[1]),...b.map(x=>x[1]));
   const me=(k,p)=>Q[k]&&Math.abs(Q[k].px-p)<1e-9?' me':'';
   const lv=(x,k)=>'<div class="lv'+me(k,x[0])+'"><i style="width:'+(x[1]/mx*100).toFixed(1)+'%"></i><span class="p">'+fp(x[0])+'</span><span>'+x[1].toFixed(4)+'</span></div>';
@@ -1420,6 +1427,93 @@ function logT(){
   el.innerHTML=A.log.slice(0,60).map(l=>'<div class="tr"><div class="n"><span class="sd '+l.side+'">'+(l.side==='both'?'BUY+SELL':l.side.toUpperCase())+'</span><span>'+l.tag+'</span></div><div class="r '+(l.pnl>0?'pos':l.pnl<0?'neg':'')+'">'+(l.pnl==null?f$(l.usd):f$(l.pnl,1))+'</div><div class="m">'+new Date(l.t).toLocaleTimeString()+(l.px?' · @ '+fp(l.px):'')+'</div><div class="m" style="text-align:right">fee '+f$(l.fee)+'</div></div>').join('');
 }
 let resizeT;addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(render,100)});
+/* ---------- ForexStorm: OANDA connection (practice account) ---------- */
+const OA_KEY='forexstorm.oanda';
+let OA=(()=>{try{return JSON.parse(localStorage.getItem(OA_KEY)||'null')||{}}catch(e){return{}}})();
+const oaBase=()=>OA.live?'https://api-fxtrade.oanda.com':'https://api-fxpractice.oanda.com';
+const oaStreamBase=()=>OA.live?'https://stream-fxtrade.oanda.com':'https://stream-fxpractice.oanda.com';
+// authenticated request: native in the Android app, fetch elsewhere (OANDA allows browser requests with a token)
+function ohttp(path,tok){const url=(path.startsWith('http')?path:oaBase()+path),t=tok||OA.token;
+  const headers={'Authorization':'Bearer '+t,'Accept-Datetime-Format':'UNIX'};
+  if(window.__ohttpMock)return window.__ohttpMock(url,headers);
+  if(window.Android&&window.Android.httpReq)return new Promise((res,rej)=>{const id=NID()+'o'+(++HTTP.n);HTTP.cb[id]=(c,b)=>c>=200&&c<300?res(b):rej(new Error('OANDA '+c+(c===401?': the API key was refused':'')));
+    setTimeout(()=>{if(HTTP.cb[id]){delete HTTP.cb[id];rej(new Error('timeout'))}},25000);window.Android.httpReq('GET',url,JSON.stringify(headers),'',id)});
+  return fetch(url,{headers}).then(r=>{if(!r.ok)throw new Error('OANDA '+r.status+(r.status===401?': the API key was refused':''));return r.text()})}
+// markets: every OANDA currency/metal pair that involves the US dollar.
+// USD/xxx pairs are flipped so every price is "1 unit in US dollars" and profits stay in USD.
+async function oaLoadMarkets(){if(!OA.token||!OA.acct)return;
+  const j=JSON.parse(await ohttp('/v3/accounts/'+OA.acct+'/instruments'));const got={};
+  for(const i of j.instruments||[]){if(i.type!=='CURRENCY'&&i.type!=='METAL')continue;const[a,b]=i.name.split('_');if(a!=='USD'&&b!=='USD')continue;
+    const inv=a==='USD',key=inv?b+'/USD':a+'/'+b,prec=+i.displayPrecision||5;
+    got[key]={o:i.name,inv,tick:inv?((PAIRS[key]||{}).tick||1e-7):Math.pow(10,-prec),cls:i.type==='METAL'?'gold':'fx',base:(PAIRS[key]||{}).base||1,cb:''}}
+  if(Object.keys(got).length){for(const k in PAIRS)if(!got[k])delete PAIRS[k];Object.assign(PAIRS,got);try{localStorage.setItem('forexstorm.mk',JSON.stringify(PAIRS))}catch(e){}}
+  if(!PAIRS[S.pair])S.pair='EUR/USD';marketsUI();syncInputs()}
+function connectMarkets(){oaLoadMarkets().catch(e=>{const n=$('#mkCount');if(n)n.textContent='Market list: '+e.message})}
+function marketsUI(){const sel=document.querySelector('[data-k="pair"]');if(!sel||document.activeElement===sel)return;
+  const by={fx:[],gold:[]};for(const k in PAIRS)(by[PAIRS[k].cls]||by.fx).push(k);
+  const MAJ=['EUR/USD','JPY/USD','GBP/USD','CHF/USD','AUD/USD','NZD/USD','CAD/USD'];by.fx.sort((a,b)=>(MAJ.indexOf(a)+1||99)-(MAJ.indexOf(b)+1||99)||a.localeCompare(b));
+  const lab=k=>k+(PAIRS[k].inv?' (flipped '+PAIRS[k].o.replace('_','/')+')':'')+(MAJ.includes(k)?'  ★':'');
+  sel.innerHTML='<optgroup label="Currencies (★ = major, tightest spreads)">'+by.fx.map(k=>'<option value="'+k+'">'+lab(k)+'</option>').join('')+'</optgroup>'+(by.gold.length?'<optgroup label="Metals">'+by.gold.map(k=>'<option value="'+k+'">'+k+'</option>').join('')+'</optgroup>':'');
+  if(!PAIRS[S.pair])S.pair='EUR/USD';sel.value=S.pair;
+  const n=$('#mkCount');if(n)n.textContent=OA.acct?by.fx.length+' currency pairs · '+by.gold.length+(by.gold.length===1?' metal':' metals')+' with the US dollar'+(OA.live?'':' · practice account'):'Connect your OANDA practice account below to load all markets.'}
+// candles (OANDA keeps years of 1-minute history)
+function oaRows(j,inv){return(j.candles||[]).filter(c=>c.complete!==false&&c.mid).map(c=>{let o=+c.mid.o,h=+c.mid.h,l=+c.mid.l,cl=+c.mid.c;if(inv){const H=1/l,L=1/h;o=1/o;cl=1/cl;h=H;l=L}return{t:Math.floor(+c.time),o,h,l,c:cl}})}
+async function krakenCandles(pair,interval){const p=PAIRS[pair];if(!p||!p.o||!OA.token)throw new Error('not connected');
+  const g=interval===15?'M15':'M1',n=interval===15?300:720;return oaRows(JSON.parse(await ohttp('/v3/instruments/'+p.o+'/candles?price=M&granularity='+g+'&count='+n)),p.inv)}
+async function oaHistory(pair,days,prog){const p=PAIRS[pair];if(!p||!p.o)throw new Error('Pick a market first.');if(!OA.token)throw new Error('Connect your OANDA practice account in Settings first.');
+  const now=Math.floor(Date.now()/1000);let from=now-days*86400;const rows=[];let guard=0;
+  while(from<now-120&&guard++<400){const j=JSON.parse(await ohttp('/v3/instruments/'+p.o+'/candles?price=M&granularity=M1&count=5000&from='+from));const r=oaRows(j,p.inv);
+    if(!r.length){from+=5000*60;continue}rows.push(...r);from=r[r.length-1].t+60;prog&&prog(Math.min(0.9,(from-(now-days*86400))/(days*86400)*0.9),'Downloading '+pair+' history from OANDA… '+Math.round((from-(now-days*86400))/86400)+' of '+days+' days')}
+  return rows}
+// live prices: OANDA's streaming feed (native in the app), or polling once a second as a fallback
+const ST={id:0,live:null};
+window.tsStream=(id,line)=>{if(ST.live&&ST.live.id===id)ST.live.onLine(line)};
+window.tsStreamEnd=(id,code,msg)=>{if(ST.live&&ST.live.id===id)ST.live.onEnd(code,msg)};
+function oaPrice(p,g){const cur=PAIRS[S.pair];if(!cur)return;const inst=p.instrument;
+  const bids=(p.bids||[]).map(x=>({price:+x.price,qty:+x.liquidity})),asks=(p.asks||[]).map(x=>({price:+x.price,qty:+x.liquidity}));if(!bids.length||!asks.length)return;
+  for(const k in PAIRS)if(PAIRS[k].o===inst){T[k]=Object.assign(T[k]||{},{ts:Date.now(),last:PAIRS[k].inv?1/((bids[0].price+asks[0].price)/2):(bids[0].price+asks[0].price)/2})}
+  if(inst!==cur.o)return;
+  M.closed=p.tradeable===false||p.status==='non-tradeable';
+  M.bids.clear();M.asks.clear();
+  if(cur.inv){for(const a of asks)M.bids.set(+(1/a.price).toPrecision(10),a.qty*a.price);for(const b of bids)M.asks.set(+(1/b.price).toPrecision(10),b.qty*b.price)}
+  else{for(const b of bids)M.bids.set(b.price,b.qty);for(const a of asks)M.asks.set(a.price,a.qty)}
+  if(cur.inv&&!cur.tickSet){cur.tick=Math.pow(10,Math.floor(Math.log10(1/((bids[0].price+asks[0].price)/2)))-5);cur.tickSet=true}
+  const t=+p.time;if(t)M.lat=Math.max(0,Date.now()-t*1000);onBook()}
+function connectOanda(g){const cur=PAIRS[S.pair];if(!OA.token||!OA.acct||!cur||!cur.o){FS.kr='nokey';return}
+  const ref=PAIRS[refSym()],ins=[cur.o].concat(ref&&ref.o&&ref.o!==cur.o?[ref.o]:[]).join(',');
+  const handle=line=>{if(g!==gen)return;M.lastMsgT=performance.now();let m;try{m=JSON.parse(line)}catch(e){return}if(m.type==='PRICE'||m.instrument)oaPrice(m,g)};
+  const end=()=>{if(g!==gen)return;FS.kr='err';M.ready=false;setTimeout(()=>{if(g===gen)connectOanda(g)},3000)};
+  if(window.Android&&window.Android.streamStart){const id=NID()+'s'+(++ST.id);ST.live={id,onLine:handle,onEnd:(c,msg)=>{if(c===401)FS.kr='badkey';else end()}};
+    sockets.push({close:()=>{try{window.Android.streamStop(id)}catch(e){}if(ST.live&&ST.live.id===id)ST.live=null}});window.Android.streamStart(oaStreamBase()+'/v3/accounts/'+OA.acct+'/pricing/stream?snapshot=true&instruments='+encodeURIComponent(ins),OA.token,id);FS.kr='on';
+    M.resync=()=>{try{window.Android.streamStop(id)}catch(e){}ST.live=null;end()};return}
+  // fallback: poll the latest prices every second
+  FS.kr='on';let busy=false;const tm=setInterval(()=>{if(g!==gen){clearInterval(tm);return}if(busy)return;busy=true;
+    ohttp('/v3/accounts/'+OA.acct+'/pricing?instruments='+encodeURIComponent(ins)).then(t=>{busy=false;M.lastMsgT=performance.now();const j=JSON.parse(t);for(const p of j.prices||[])oaPrice(p,g)}).catch(e=>{busy=false;if(/401/.test(e.message))FS.kr='badkey'})},1000);
+  M.resync=()=>{}}
+function connectKraken(g){connectOanda(g)}
+function connectCoinbase(g){}
+// connect screen
+async function oaConnect(){const tok=($('#oaTok').value||'').trim(),live=$('#oaLive').checked,msg=$('#oaMsg');if(!tok){msg.textContent='Paste your API key first.';return}
+  msg.textContent='Checking your key…';const prev=OA;OA={token:tok,live};
+  try{const j=JSON.parse(await ohttp('/v3/accounts',tok));const a=(j.accounts||[])[0];if(!a)throw new Error('No accounts found for this key.');
+    OA.acct=a.id;try{localStorage.setItem(OA_KEY,JSON.stringify(OA))}catch(e){}
+    msg.textContent='Connected to '+(live?'live':'practice')+' account '+a.id+'. Loading markets…';$('#oaTok').value='';
+    await oaLoadMarkets();startFeeds();msg.textContent='Connected to '+(live?'live':'practice')+' account '+a.id+'. Prices are streaming.';oaUI()}
+  catch(e){OA=prev;msg.textContent='Could not connect: '+(e.message||e)+'. Check that you copied the whole key and picked the right account type.'}}
+function oaUI(){const c=$('#oaState');if(c)c.textContent=OA.acct?'Connected · '+(OA.live?'live':'practice')+' account '+OA.acct:'Not connected';const d=$('#oaOff');if(d)d.style.display=OA.acct?'':'none'}
+
+function fxClosed(){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',hour12:false}).formatToParts(new Date());
+  const d=p.find(x=>x.type==='weekday').value,h=+p.find(x=>x.type==='hour').value%24;return d==='Sat'||(d==='Fri'&&h>=17)||(d==='Sun'&&h<17)}catch(e){return false}}
+function pickNext(from){const ok=k=>k!==from&&!A.bench.includes(k)&&PAIRS[k];
+  const pref=['EUR/USD','JPY/USD','GBP/USD','AUD/USD','CAD/USD','CHF/USD','NZD/USD','XAU/USD'];return pref.find(ok)||Object.keys(PAIRS).find(ok)}
+// Lab bots run in frames: forward native answers to the frame that asked
+if(!BOT){for(const fn of['tsHttp','tsStream','tsStreamEnd']){const orig=window[fn];window[fn]=(id,...a)=>{const m=/^b(\w+):/.exec(String(id));
+  if(m){const f=document.querySelector('iframe[data-k="'+m[1]+'"]');if(f&&f.contentWindow)f.contentWindow.postMessage({tsFwd:fn,a:[id,...a]},'*');return}orig(id,...a)}}}
+else addEventListener('message',e=>{const d=e.data;if(d&&d.tsFwd&&typeof window[d.tsFwd]==='function')window[d.tsFwd](...d.a)});
+const NID=()=>BOT?'b'+BOT+':':'';
+for(const k of['arb.on','of.on']){const el=document.querySelector('[data-k="'+k+'"]');const c=el&&el.closest('.card');if(c)c.style.display='none';S[k.split('.')[0]].on=false}
+{const el=document.querySelector('[data-k="mm.on"]');const c=el&&el.closest('.card');const h=c&&c.querySelector('h3');if(h&&h.firstChild)h.firstChild.textContent='Limit-order trader';}
+window.__fx={get Q(){return Q},qDown:()=>qDown(),qDip:()=>qDip(),get QB(){return QB},get S(){return S},get A(){return A},get M(){return M},PAIRS};$('#oaGo').onclick=oaConnect;$('#oaOff').onclick=()=>{OA={};try{localStorage.removeItem(OA_KEY)}catch(e){}oaUI();$('#oaMsg').textContent='Disconnected. Your key was removed from this phone.';startFeeds()};oaUI();
 marketsUI();connectMarkets();setInterval(marketsUI,30000);startFeeds();tab(UI.tab||'home');applyTheme();setInterval(render,250);
 if(!UI.toured&&!BOT)setTimeout(()=>tour(0),400);
 if(UI.wasRunning&&activeN())setTimeout(()=>{if(!running&&!halted){$('#go').click()}},3500);// resume after a restart

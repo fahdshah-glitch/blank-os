@@ -19,6 +19,11 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.util.Iterator;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Owns the single WebView that runs the trading engine. It lives in the app process, not in the
@@ -30,7 +35,7 @@ public final class Engine {
     static MutableContextWrapper ctx;
     static Activity activity;
     static volatile boolean running;
-    static volatile String status = "Paper trading on live market data";
+    static volatile String status = "Paper trading on live OANDA forex prices";
 
     static WebView get(Context c) {
         if (web == null) {
@@ -102,6 +107,79 @@ public final class Engine {
                 WebView w = web;
                 if (w != null) w.post(() -> w.evaluateJavascript(js, null));
             }).start();
+        }
+
+
+        static final ConcurrentHashMap<String, HttpURLConnection> streams = new ConcurrentHashMap<>();
+        static boolean oanda(String url) {
+            return url != null && (url.startsWith("https://api-fxpractice.oanda.com/") || url.startsWith("https://api-fxtrade.oanda.com/")
+                || url.startsWith("https://stream-fxpractice.oanda.com/") || url.startsWith("https://stream-fxtrade.oanda.com/"));
+        }
+        static void js(String code) { WebView w = web; if (w != null) w.post(() -> w.evaluateJavascript(code, null)); }
+
+        /** Authenticated OANDA request (the API key is sent only to OANDA's own servers); answers via window.tsHttp(id, code, body). */
+        @JavascriptInterface public void httpReq(String method, String url, String headersJson, String body, String id) {
+            if (!oanda(url)) { js("window.tsHttp&&window.tsHttp(" + JSONObject.quote(id) + ",0,'blocked')"); return; }
+            new Thread(() -> {
+                int code = 0; String res = "";
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setRequestMethod("GET".equals(method) || method == null ? "GET" : method);
+                    c.setRequestProperty("User-Agent", "ForexStorm/1");
+                    JSONObject h = new JSONObject(headersJson == null || headersJson.isEmpty() ? "{}" : headersJson);
+                    for (Iterator<String> it = h.keys(); it.hasNext(); ) { String k = it.next(); c.setRequestProperty(k, h.getString(k)); }
+                    c.setConnectTimeout(15000); c.setReadTimeout(30000);
+                    if (body != null && !body.isEmpty() && !"GET".equals(method)) {
+                        c.setDoOutput(true); c.setRequestProperty("Content-Type", "application/json");
+                        OutputStream o = c.getOutputStream(); o.write(body.getBytes("UTF-8")); o.close();
+                    }
+                    code = c.getResponseCode();
+                    InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
+                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                    if (in != null) { byte[] buf = new byte[16384]; int n; while ((n = in.read(buf)) > 0) out.write(buf, 0, n); in.close(); }
+                    res = out.toString("UTF-8");
+                    c.disconnect();
+                } catch (Exception e) { code = 0; res = String.valueOf(e.getMessage()); }
+                js("window.tsHttp&&window.tsHttp(" + JSONObject.quote(id) + "," + code + "," + JSONObject.quote(res) + ")");
+            }).start();
+        }
+
+        /** OANDA price stream: one JSON line per price or heartbeat, passed to window.tsStream(id, line); window.tsStreamEnd(id, code, msg) when it ends. */
+        @JavascriptInterface public void streamStart(String url, String token, String id) {
+            if (!oanda(url)) { js("window.tsStreamEnd&&window.tsStreamEnd(" + JSONObject.quote(id) + ",0,'blocked')"); return; }
+            new Thread(() -> {
+                int code = 0; String msg = "ended";
+                HttpURLConnection c = null;
+                try {
+                    c = (HttpURLConnection) new URL(url).openConnection();
+                    streams.put(id, c);
+                    c.setRequestProperty("Authorization", "Bearer " + token);
+                    c.setRequestProperty("Accept-Datetime-Format", "UNIX");
+                    c.setRequestProperty("User-Agent", "ForexStorm/1");
+                    c.setConnectTimeout(15000); c.setReadTimeout(20000); // OANDA sends a heartbeat every 5 s; 20 s of silence = dead
+                    code = c.getResponseCode();
+                    if (code == 200) {
+                        BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
+                        String line;
+                        while (streams.containsKey(id) && (line = r.readLine()) != null) {
+                            if (line.isEmpty()) continue;
+                            js("window.tsStream&&window.tsStream(" + JSONObject.quote(id) + "," + JSONObject.quote(line) + ")");
+                        }
+                        r.close();
+                    } else {
+                        InputStream e = c.getErrorStream();
+                        if (e != null) { ByteArrayOutputStream out = new ByteArrayOutputStream(); byte[] b = new byte[4096]; int n; while ((n = e.read(b)) > 0) out.write(b, 0, n); msg = out.toString("UTF-8"); }
+                    }
+                } catch (Exception e) { msg = String.valueOf(e.getMessage()); }
+                finally { try { if (c != null) c.disconnect(); } catch (Exception ignored) {} }
+                if (streams.remove(id) != null || code != 200)
+                    js("window.tsStreamEnd&&window.tsStreamEnd(" + JSONObject.quote(id) + "," + code + "," + JSONObject.quote(msg) + ")");
+            }).start();
+        }
+
+        @JavascriptInterface public void streamStop(String id) {
+            HttpURLConnection c = streams.remove(id);
+            if (c != null) new Thread(() -> { try { c.disconnect(); } catch (Exception ignored) {} }).start();
         }
 
         @JavascriptInterface public void status(String text) {
