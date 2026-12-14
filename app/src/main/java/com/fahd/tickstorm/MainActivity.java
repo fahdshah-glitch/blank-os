@@ -34,7 +34,10 @@ public class MainActivity extends Activity {
 
     // Deliberately do NOT pause the WebView or its timers in onPause: the bot must keep ticking.
 
-    @Override public void onBackPressed() { moveTaskToBack(true); }
+    @Override public void onBackPressed() {
+        // close a pop-up or return to Home first; only then send the app to the background (engine keeps running)
+        web.evaluateJavascript("(window.tsCloseSheet&&window.tsCloseSheet())||0", r -> { if (!"1".equals(r)) moveTaskToBack(true); });
+    }
 
     @Override protected void onDestroy() { stopService(new Intent(this, BotService.class)); web.destroy(); super.onDestroy(); }
 
