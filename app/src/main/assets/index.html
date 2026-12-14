@@ -1104,7 +1104,7 @@ const H={
  qa:['Avellaneda–Stoikov pricing','A classic market-making formula. It sets prices from the fair price, the volatility forecast, how busy the market is and how much the bot already holds. The more it holds, the lower it quotes, so it is less likely to buy more and more likely to sell. Your fee floor still applies to every sale.'],
  qb:['Bayesian edge','After each round trip, Bayes\' rule updates how sure the bot is that this market really beats fees, not just got lucky. It starts doubtful and needs evidence. If it drops below 15% after 6 or more round trips, the bot switches to another market.'],
  qm:['Monte Carlo','The bot simulates 1,000 possible versions of the rest of today, using the GARCH volatility and your current settings, and counts how often you reach your daily goal or hit your loss limit. It is a forecast, not a promise, and refreshes every 10 minutes.'],
- b5:['5-minute Bitcoin lab','Every 5 minutes Polymarket opens a market: will Bitcoin end the 5 minutes higher (UP) or lower (DOWN) than it started? One winning share pays $1. The lab works out a fair price from the live Bitcoin price and keeps a buy order 3¢ below fair on both sides, the way the viral post described, then re-prices on every Bitcoin tick. The twist: each re-price only reaches the market after that bot\'s delay. Your phone\'s delay is measured live; the other bot gets 2 ms. Fills follow real Polymarket trades, the 0.05 taker fee is charged when a bot buys from the ask, and each window settles on Coinbase\'s Bitcoin price (Polymarket uses Chainlink, so a very close finish can differ). It also counts how often buying both UP and DOWN costs less than $1 after fees, and for how long. Paper only: Polymarket is not allowed in Ontario.'],
+ b5:['5-minute Bitcoin lab','Every 5 minutes Polymarket opens a market: will Bitcoin end the 5 minutes higher (UP) or lower (DOWN) than it started? One winning share pays $1. The lab works out a fair price (half from the live Bitcoin price and its recent volatility, half from the market\'s own price) and keeps a buy order 3¢ below fair on both sides, never more than 1¢ above the best bid already there, the way the viral post described, then re-prices on every Bitcoin tick. The twist: each re-price only reaches the market after that bot\'s delay. Your phone\'s delay is measured live; the other bot gets 2 ms. Fills follow real Polymarket trades, the 0.05 taker fee is charged when a bot buys from the ask, and each window settles on Coinbase\'s Bitcoin price (Polymarket uses Chainlink, so a very close finish can differ). It also counts how often buying both UP and DOWN costs less than $1 after fees, and for how long. Paper only: Polymarket is not allowed in Ontario.'],
  study:['Study the past','The bot downloads 1-minute prices (free, from Polymarket, or the last 12 hours from Polymarket when Polymarket doesn\'t list the market). It trains on the older 70%, tries 160 Market maker settings, and judges the best one on the newest 30% it has never seen. That is called walk-forward testing; it stops the bot from fooling itself. It also checks whether the mood filter helps. Only the Market maker can be tested this way: Order-flow and Arbitrage need second-by-second order book history, which is not free.'],
  goal:['Daily profit goal','Set a dollar amount, a percentage of your balance, or both. As soon as today\'s profit reaches either one, the bot cancels its orders, sells any coins it holds at the market price (paying the fast-trade fee) and stops for the rest of the day. Many traders use a goal like this so a good day doesn\'t turn into a bad one. You can always tap Start engine again.'],
  nostrat:['Pick a trading style first','The engine needs at least one strategy to trade. Open Strategies and tap Learner, then come back and tap Start engine.',['Go to Strategies',()=>{closeSheet();tab('strat')}]]
@@ -1488,21 +1488,23 @@ setInterval(()=>{sesTick();if(!document.hidden)renderNow()},1000);
 /* ---------- 5-minute Bitcoin lab (paper only): pair-cost gaps + ladder simulation at your speed vs 2 ms ---------- */
 const B5={on:false,win:0,tok:null,bk:{up:{b:new Map(),a:new Map()},down:{b:new Map(),a:new Map()}},btc:0,btcT:0,strike:0,ws:null,cb:null,v:7.9e-9,lastTickT:0,
   cbLag:150,rtt:200,gap:{in:false,t0:0,n:0,ms:0,obs:0,lastT:0,best:9,maxSh:0},tmr:null,ping:null,msg:'',fail:0};
-const B5K='polystorm.b5';let B5S=(()=>{try{return JSON.parse(localStorage.getItem(B5K)||'null')}catch(e){return null}})()||{wins:0,sims:{},log:[],gaps:0,gapMs:0,obs:0};
+const B5K='polystorm.b5v2';let B5S=(()=>{try{return JSON.parse(localStorage.getItem(B5K)||'null')}catch(e){return null}})()||{wins:0,sims:{},log:[],gaps:0,gapMs:0,obs:0};
 const B5FEE=0.05,B5RUNG=5,B5CAP=300,B5EDGE=0.03;
 function b5Save(){try{localStorage.setItem(B5K,JSON.stringify(B5S))}catch(e){}}
 function b5Sims(){return[{k:'phone',n:'Your phone',lat:Math.round(Math.min(2000,Math.max(40,B5.cbLag+B5.rtt/2+30)))},{k:'fast',n:'2 ms server (like the post)',lat:2}]}
 const b5Phi=x=>{const t=1/(1+0.2316419*Math.abs(x)),d=0.3989423*Math.exp(-x*x/2),p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p};
-function b5Fair(){if(!B5.btc||!B5.strike)return 0.5;const tau=Math.max(1,B5.win+300-Date.now()/1000);return b5Phi(Math.log(B5.btc/B5.strike)/Math.sqrt(B5.v*tau))}
+function b5Model(){if(!B5.btc||!B5.strike)return 0.5;const tau=Math.max(1,B5.win+300-Date.now()/1000);return b5Phi(Math.log(B5.btc/B5.strike)/Math.sqrt(B5.v*tau))}
+function b5Mkt(){const b=b5Best(B5.bk.up.b,true),a=b5Best(B5.bk.up.a,false);return b&&a?(a+b)/2:b?b:a?a:0}
+function b5Fair(){const m=b5Mkt(),f=b5Model();return m?0.5*f+0.5*m:f}
 const b5Best=(m,hi)=>{let x=hi?0:9;for(const[p,s]of m)if(s>0)x=hi?Math.max(x,p):Math.min(x,p);return x===0||x===9?0:x};
 let B5R={};// per-sim running state for the current window
 function b5NewWindow(){B5R={};for(const s of b5Sims())B5R[s.k]={cur:{up:0,down:0},pend:[],up:{n:0,c:0},down:{n:0,c:0},fee:0,fills:0,tk:{up:{},down:{}}}}
 function b5Quote(){// on every Bitcoin tick, every bot re-prices its top bid on both sides; it only goes live after that bot's delay
   const f=b5Fair(),now=performance.now(),q={up:Math.floor((f-B5EDGE)*100)/100,down:Math.floor((1-f-B5EDGE)*100)/100};
-  for(const k of['up','down'])q[k]=q[k]<0.01?0:Math.min(0.97,q[k]);
+  for(const k of['up','down']){const bb=b5Best(B5.bk[k].b,true);if(bb)q[k]=Math.min(q[k],Math.round((bb+0.01)*100)/100);q[k]=q[k]<0.01?0:Math.min(0.97,q[k])}
   for(const s of b5Sims()){const r=B5R[s.k];if(!r)continue;r.pend.push({at:now+s.lat,q});if(r.pend.length>400)r.pend.shift()}}
 function b5Live(r,now){while(r.pend.length&&r.pend[0].at<=now)r.cur=r.pend.shift().q;return r.cur}
-function b5Fill(r,side,px,n,taker){const h=r[side];if(h.n>=B5CAP)return 0;n=Math.min(n,B5CAP-h.n);h.n+=n;h.c+=n*px;if(taker)r.fee+=n*B5FEE*px*(1-px);r.fills++;return n}
+function b5Fill(r,side,px,n,taker){const h=r[side];if(h.n>=B5CAP)return 0;n=Math.floor(Math.min(n,B5CAP-h.n));if(n<1)return 0;h.n+=n;h.c+=n*px;if(taker)r.fee+=n*B5FEE*px*(1-px);r.fills++;return n}
 function b5OnTrade(side,price,size,takerSide){if(takerSide!=='SELL')return;const now=performance.now();
   for(const s of b5Sims()){const r=B5R[s.k];if(!r)continue;const top=b5Live(r,now)[side];if(!top||top<price-1e-9)continue;
     let rem=size;for(let p=top;p>=price-1e-9&&rem>0;p=Math.round((p-0.01)*100)/100){rem-=b5Fill(r,side,p,Math.min(B5RUNG,rem),false)||rem}}}
@@ -1534,13 +1536,14 @@ function b5Ws(){try{B5.ws&&B5.ws.close()}catch(e){}clearInterval(B5.ping);const 
       if(m.event_type==='book'&&side){const k=B5.bk[side];k.b.clear();k.a.clear();for(const x of m.bids||[])k.b.set(+x.price,+x.size);for(const x of m.asks||[])k.a.set(+x.price,+x.size)}
       else if(m.event_type==='price_change'){for(const c of m.price_changes||[]){const sd=c.asset_id===tok.up?'up':c.asset_id===tok.down?'down':null;if(!sd)continue;const mp=c.side==='BUY'?B5.bk[sd].b:B5.bk[sd].a;if(+c.size>0)mp.set(+c.price,+c.size);else mp.delete(+c.price)}}
       else if(m.event_type==='last_trade_price'&&side)b5OnTrade(side,+m.price,+m.size,m.side)}
-    b5OnBook()};
+    b5OnBook();const nt=Date.now();if(nt-B5.lastTickT>=100){B5.lastTickT=nt;b5Quote()}};
   ws.onclose=()=>{if(B5.ws===ws&&B5.on)setTimeout(()=>{if(B5.ws===ws&&B5.on)b5Ws()},2000)}}
 function b5Cb(){try{B5.cb&&B5.cb.close()}catch(e){}const ws=new WebSocket('wss://ws-feed.exchange.coinbase.com');B5.cb=ws;
   ws.onopen=()=>ws.send(JSON.stringify({type:'subscribe',product_ids:['BTC-USD'],channels:['ticker','heartbeat']}));
   ws.onmessage=e=>{if(B5.cb!==ws)return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.type!=='ticker')return;const p=+m.price,t=Date.now();if(!p)return;
     const lag=t-Date.parse(m.time);if(lag>0&&lag<3000)B5.cbLag=B5.cbLag*0.9+lag*0.1;
-    if(B5.btc&&B5.btcT){const dt=Math.max(0.2,(t-B5.btcT)/1000),r=Math.log(p/B5.btc);B5.v=Math.min(1e-6,Math.max(1e-10,B5.v*0.995+0.005*r*r/dt))}
+    if(!B5.sp)B5.sp=[];if(!B5.sp.length||t-B5.sp[B5.sp.length-1][0]>=1000){B5.sp.push([t,Math.log(p)]);if(B5.sp.length>900)B5.sp.shift();
+      if(B5.sp.length>=60){let ss=0,sec=0;for(let i=1;i<B5.sp.length;i++){const d=B5.sp[i][1]-B5.sp[i-1][1];ss+=d*d;sec+=(B5.sp[i][0]-B5.sp[i-1][0])/1000}B5.v=Math.min(1e-6,Math.max(3.9e-9,ss/Math.max(1,sec)))}}
     B5.btc=p;B5.btcT=t;if(!B5.strike&&B5.win&&t>=B5.win*1000&&t-B5.win*1000<4000)B5.strike=p;if(t-B5.lastTickT>=50){B5.lastTickT=t;b5Quote()}};
   ws.onclose=()=>{if(B5.cb===ws&&B5.on)setTimeout(()=>{if(B5.cb===ws&&B5.on)b5Cb()},2000)}}
 function b5Toggle(){B5.on=!B5.on;if(B5.on){B5.win=0;B5.gap={in:false,t0:0,n:0,ms:0,obs:0,lastT:0,best:9,maxSh:0};b5Cb();b5Load();B5.tmr=setInterval(b5Load,2000)}
@@ -1553,7 +1556,7 @@ function b5Render(){const go=$('#b5Go');if(!go)return;go.textContent=B5.on?'Stop
      '<div class="b5g"><div><span>Window</span><b>'+new Date(B5.win*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · '+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+' left</b></div>'+
      '<div><span>Bitcoin vs start</span><b class="'+(B5.btc>=B5.strike?'pos':'neg')+'">'+(B5.btc?'$'+B5.btc.toFixed(0):'–')+(B5.strike?' ('+(B5.btc>=B5.strike?'+':'')+(B5.btc-B5.strike).toFixed(0)+')':' · waiting for start')+'</b></div>'+
      '<div><span>UP bid / ask</span><b>'+c2(bu)+' / '+c2(au)+'</b></div><div><span>DOWN bid / ask</span><b>'+c2(bd)+' / '+c2(ad)+'</b></div>'+
-     '<div><span>Fair UP (from Bitcoin)</span><b>'+(f*100).toFixed(0)+'¢</b></div><div><span>Buy both now costs</span><b class="'+(au&&ad&&au+ad<1?'pos':'')+'">'+(au&&ad?((au+ad)*100).toFixed(0)+'¢ for $1':'–')+'</b></div></div>'+
+     '<div><span>Fair UP · model / blend</span><b>'+(b5Model()*100).toFixed(0)+'¢ / '+(f*100).toFixed(0)+'¢</b></div><div><span>Buy both now costs</span><b class="'+(au&&ad&&au+ad<1?'pos':'')+'">'+(au&&ad?((au+ad)*100).toFixed(0)+'¢ for $1':'–')+'</b></div></div>'+
      '<div class="mute" style="font-size:12px;margin-top:6px">Your phone\'s delay: about <b>'+sims[0].lat+' ms</b> (price feed '+Math.round(B5.cbLag)+' ms + order trip '+Math.round(B5.rtt/2)+' ms). The post\'s server: 2 ms.</div>'+
      '<div class="b5t"><span></span><span>UP held</span><span>DOWN held</span><span>If now</span>'+sims.map(s=>{const r=B5R[s.k]||{up:{n:0,c:0},down:{n:0,c:0},fee:0};const ifUp=r.up.n-r.up.c-r.down.c-r.fee,ifDn=r.down.n-r.up.c-r.down.c-r.fee,cur=B5.btc>=B5.strike?ifUp:ifDn;
        return '<b>'+s.n+'</b><span>'+r.up.n+(r.up.n?' @'+c2(r.up.c/r.up.n):'')+'</span><span>'+r.down.n+(r.down.n?' @'+c2(r.down.c/r.down.n):'')+'</span><span class="'+(cur>=0?'pos':'neg')+'">'+d2(cur)+'</span>'}).join('')+'</div>'}
