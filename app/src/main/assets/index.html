@@ -725,7 +725,7 @@ function fill(side,qty,px,feePct,tag){
   const sk=tag.startsWith('Market')?'mm':tag==='Order-flow'?'of':tag==='Pairs'?'pr':null;
   if(sk){const z=A.st[sk];z.fees+=fee;z.net+=real-fee;if(real!==0)z.n++}
   addLog(tag,side,px,qty*px,fee,shown);
-  if(M.mid&&Math.abs(px-M.mid)/M.mid>0.02&&!['Kill','Cash out','Coin switch'].includes(tag))setTimeout(()=>halt('Unusual fill: a '+tag+' trade filled more than 2% away from the market price, so the engine stopped to be safe. Check the Trades tab, then tap Start engine.'),0);
+  if(M.mid&&Math.abs(px-M.mid)>0.03&&!['Kill','Cash out','Coin switch'].includes(tag))setTimeout(()=>halt('Unusual fill: a '+tag+' trade filled more than 3¢ away from the market price, so the engine stopped to be safe. Check the Trades tab, then tap Start engine.'),0);
 }
 function addLog(tag,side,px,usd,fee,pnl){A.log.unshift({t:Date.now(),tag,side,px,usd,fee,pnl});if(A.log.length>200)A.log.length=200;
   if(px){M.fillsDraw.push({t:Date.now(),px,side});if(M.fillsDraw.length>300)M.fillsDraw.shift()}}
@@ -748,7 +748,9 @@ function taker(side,qty,tag,cb){
     if(!(qty>1e-12)||!lv.length){cb&&cb(null);return}
     let left=qty,cost=0;for(const[p,q]of lv){const t=Math.min(left,q);cost+=t*p;left-=t;if(left<=1e-12)break}
     if(left>1e-12){cb&&cb(null);return;}
-    const px=cost/qty;fill(side,qty,px,TK(),tag);
+    const px=cost/qty;
+    // thin book: never sweep more than 2¢ past the best price (the stop and Kill still go through)
+    if(Math.abs(px-lv[0][0])>0.02&&!['Kill','Cash out','Coin switch','Market maker stop'].includes(tag)){cb&&cb(null);return}fill(side,qty,px,TK(),tag);
     if(S.pair!==pair0||gen!==gen0){cb&&cb(null);return} // this fill triggered a market switch: strategies must not keep state from the old market
     cb&&cb(px);
   },S.lat);
@@ -824,6 +826,7 @@ function ofTick(now){
   if(OF.dir===0){
     if(now<OF.cool)return;
     if(S.of.auto&&!(M.moveBps>2*TK()*100))return;
+    if(M.mid<0.1||M.mid>0.9)return; // long shots and near-certain outcomes: one cent is 10%+ of the price, so fast trades can't win
     let d=0;if(sc>S.of.thr)d=1;else if(sc<-S.of.thr&&S.allowShort)d=-1;
     if(!d)return;
     if(Math.abs(A.pos*M.mid+d*S.of.sizeUsd)>S.maxPosUsd)return;
