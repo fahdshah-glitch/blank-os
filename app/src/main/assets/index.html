@@ -698,7 +698,7 @@ function arbTick(now){
 /* ---------- feeds ---------- */
 let gen=0,simT=null;const sockets=[];const FS={kr:'',cb:''};
 function stopFeeds(){gen++;for(const w of sockets.splice(0))try{w.close()}catch(e){};clearInterval(simT);simT=null;M.bids.clear();M.asks.clear();M.bidArr=[];M.askArr=[];M.ready=false;M.cb={};M.hist=[];M.fillsDraw=[];M.flow=0;M.flowAbs=0;M.flowRef=0;M.lat=null;M.anchor=0;M.simRef=0;Object.assign(PR,{dir:0,pending:false,n:0,z:0,sd:0});FS.kr=FS.cb=''}
-function startFeeds(){stopFeeds();const g=gen;if(S.feed==='sim')return startSim(g);connectKraken(g);connectCoinbase(g)}
+function startFeeds(){stopFeeds();const g=gen;M.lastBookT=0;M.cbT=0;M.krStartT=performance.now();M.stale=false;if(S.feed==='sim')return startSim(g);connectKraken(g);connectCoinbase(g)}
 let mkWs=null,mkSaveT=0;
 function connectMarkets(){
   let ws;try{ws=new WebSocket('wss://ws.kraken.com/v2')}catch(e){return}mkWs=ws;
@@ -729,24 +729,35 @@ function marketsUI(){const sel=document.querySelector('[data-k="pair"]');if(!sel
   const n=$('#mkCount');if(n)n.textContent=by.crypto.length+' crypto · '+by.fx.length+' forex · '+by.gold.length+' gold · '+by.stock.length+' stocks/ETFs available'}
 function connectKraken(g){
   let ws;try{ws=new WebSocket('wss://ws.kraken.com/v2')}catch(e){FS.kr='err';return}
-  sockets.push(ws);
-  M.resync=()=>{M.resyncs=(M.resyncs||0)+1;try{ws.close()}catch(e){}};
-  ws.onopen=()=>{ws.send(JSON.stringify({method:'subscribe',params:{channel:'book',symbol:[S.pair],depth:DEPTH}}));ws.send(JSON.stringify({method:'subscribe',params:{channel:'trade',symbol:[S.pair],snapshot:false}}));FS.kr='on'};
+  sockets.push(ws);let ping=null,dead=false;
+  const drop=()=>{if(dead)return;dead=true;clearInterval(ping);ws.onclose=ws.onmessage=ws.onerror=null;try{ws.close()}catch(e){}
+    if(g!==gen)return;FS.kr='err';M.bids.clear();M.asks.clear();M.ready=false;setTimeout(()=>{if(g===gen)connectKraken(g)},400)};
+  M.resync=()=>{M.resyncs=(M.resyncs||0)+1;drop()};
+  ws.onopen=()=>{ws.send(JSON.stringify({method:'subscribe',params:{channel:'book',symbol:[S.pair],depth:DEPTH}}));ws.send(JSON.stringify({method:'subscribe',params:{channel:'trade',symbol:[S.pair],snapshot:false}}));FS.kr='on';
+    ping=setInterval(()=>{try{if(ws.readyState===1)ws.send('{"method":"ping"}')}catch(e){}},15000)};
   ws.onmessage=e=>{if(g!==gen)return;let m;try{m=JSON.parse(e.data)}catch(x){return}
     if(m.channel==='book'&&m.data){const tb=new Set(),ta=new Set();for(const d of m.data){if(m.type==='snapshot'){M.bids.clear();M.asks.clear()}applyLv(M.bids,d.bids,tb);applyLv(M.asks,d.asks,ta);if(d.timestamp)M.lat=Date.now()-Date.parse(d.timestamp)}onBook(tb,ta)}
     else if(m.channel==='trade'&&m.type==='update'&&m.data){for(const t of m.data)onTrade({side:t.side,price:+t.price,qty:+t.qty})}};
   ws.onerror=()=>{FS.kr='err'};
-  ws.onclose=()=>{if(g!==gen)return;FS.kr='err';M.bids.clear();M.asks.clear();M.ready=false;setTimeout(()=>{if(g===gen)connectKraken(g)},500)};
+  ws.onclose=drop;
 }
 function connectCoinbase(g){
   let ws;try{ws=new WebSocket('wss://ws-feed.exchange.coinbase.com')}catch(e){FS.cb='err';return}
-  sockets.push(ws);
-  ws.onopen=()=>{ws.send(JSON.stringify({type:'subscribe',product_ids:[PAIRS[S.pair].cb],channels:['ticker']}));FS.cb='on'};
-  ws.onmessage=e=>{if(g!==gen)return;let m;try{m=JSON.parse(e.data)}catch(x){return}
+  sockets.push(ws);let dead=false;
+  const drop=()=>{if(dead)return;dead=true;ws.onclose=ws.onmessage=ws.onerror=null;try{ws.close()}catch(e){}if(g!==gen)return;FS.cb='err';setTimeout(()=>{if(g===gen)connectCoinbase(g)},1500)};
+  M.cbResync=drop;
+  ws.onopen=()=>{ws.send(JSON.stringify({type:'subscribe',product_ids:[PAIRS[S.pair].cb],channels:['ticker','heartbeat']}));FS.cb='on'};
+  ws.onmessage=e=>{if(g!==gen)return;M.cbT=performance.now();watchdog();let m;try{m=JSON.parse(e.data)}catch(x){return}
     if(m.type==='ticker'){M.msgs++;M.cb={bid:+m.best_bid,ask:+m.best_ask,bs:+m.best_bid_size,as:+m.best_ask_size,rt:performance.now()};if(running&&M.ready)arbTick(performance.now())}};
   ws.onerror=()=>{FS.cb='err'};
-  ws.onclose=()=>{if(g!==gen)return;FS.cb='err';setTimeout(()=>{if(g===gen)connectCoinbase(g)},3000)};
+  ws.onclose=drop;
 }
+function watchdog(){if(S.feed!=='live')return;const now=performance.now();
+  if(M.lastBookT||M.krStartT){const age=now-(M.lastBookT||M.krStartT);
+    if(age>10000){if(!M.stale){M.stale=true;M.drops=(M.drops||0)+1;cancelQuotes()}
+      if(!M.lastResync||now-M.lastResync>12000){M.lastResync=now;M.resync&&M.resync()}}}
+  if(M.cbT&&now-M.cbT>20000&&(!M.lastCbResync||now-M.lastCbResync>20000)){M.lastCbResync=now;M.cbResync&&M.cbResync()}}
+addEventListener('online',()=>{if(S.feed==='live'){M.lastResync=performance.now();M.resync&&M.resync();M.cbResync&&M.cbResync()}});
 function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
 function startSim(g){
   const P=PAIRS[S.pair],tk=P.tick,d=dec();let mid=(T[S.pair]||{}).last||P.base||1,drift=0;const r=x=>+(Math.round(x/tk)*tk).toFixed(d);
@@ -970,10 +981,9 @@ function render(){
   if(now-lastSec>=1000){M.tps=Math.round((M.msgs-lastMsgs)*1000/(now-lastSec));lastMsgs=M.msgs;lastSec=now}
   if(M.ready&&(!M.hist.length||Date.now()-M.hist[M.hist.length-1].t>=240)){M.hist.push({t:Date.now(),m:M.mid});while(M.hist.length&&M.hist[0].t<Date.now()-120000)M.hist.shift()}
   if(M.ready&&M.hist.length>20){const past=M.hist.find(h=>h.t>=Date.now()-5000)||M.hist[0];const mv=Math.abs(M.mid-past.m)/M.mid*1e4;M.moveBps=M.moveBps?M.moveBps*0.95+mv*0.05:mv;M.en=(M.en||0)+1;if(M.moveBps>2*TK()*100)M.eg=(M.eg||0)+1}
-  if(running&&S.feed==='live'&&M.lastBookT){const age=now-M.lastBookT;
-    if(age>10000&&!M.stale){M.stale=true;cancelQuotes()}
-    if(age>60000)halt('Connection lost: no prices for a minute, so the engine paused with its orders pulled. It reconnects by itself; tap Start engine when the chip shows Live again.')}
+  watchdog();
   const ok=M.ready&&FS.kr==='on';$('#dKr').className='dot'+(ok?' on':FS.kr==='err'?' err':'');
+  if(M.stale&&S.feed==='live'){$('#dKr').className='dot err';$('#feedTxt').textContent='Reconnecting…'}else
   $('#feedTxt').textContent=S.feed==='sim'?'Practice market':ok?'Live · '+Math.max(0,Math.round(M.lat||0))+' ms':FS.kr==='err'?'Offline, retrying':'Connecting';
   const n=activeN(),go=$('#go'),co=$('#coach'),pl=n>1?'strategies':'strategy';
   go.textContent=running?'Pause engine':'Start engine';go.classList.toggle('stop',running);
@@ -1030,6 +1040,8 @@ function coach(){
   else if(running&&!A.fills&&S.mm.on&&S.mm.smart)add('','Waiting for a dip','The Market maker\'s buy order (green dashed line on the chart) sits '+(S.mm.dipBps/100).toFixed(2)+'% below the recent average price. A normal dip fills it, often within minutes to an hour. To trade more often, lower "Buy when price dips…" or pick a livelier coin like SOL, XRP or DOGE in Settings.');
   else if(!running&&!A.fills)add('','Ready when you are','Tap Start engine. With the patient Market maker the first trade can take a few minutes: it waits for the price to come to its order.');
   const wu=S.graceMin*60000-(Date.now()-(A.runStart||0));
+  if(M.stale&&running&&S.feed==='live')add('bad','Reconnecting to Kraken','Prices stopped arriving, so the bot pulled its orders. It is reconnecting and will carry on trading by itself. Nothing for you to do.');
+  else if((M.drops||0)>0&&running)add('','Connection dropped '+M.drops+'× this session','Each time, the bot pulled its orders, reconnected and carried on by itself. Mobile networks drop idle connections, especially at night; Wi-Fi is steadier.');
   const ev=(A.events||[]).slice(-1)[0];if(ev&&Date.now()-ev.t<30*60000)add('','Switched to '+ev.to.split('/')[0],ev.from.split('/')[0]+' had '+ev.why+', so the bot sold it and moved to '+ev.to.split('/')[0]+'. '+ev.from.split('/')[0]+' is benched for the rest of today.');
   if(A.vault>0&&!running&&A.fills)add('good','Vault: '+f$(A.vault)+' saved','Profit in the Vault is never traded, so it stays safe whatever happens next.');
   const gl=Math.max(S.goalUsd||0,(S.goalPct||0)/100*A.dayStart);
