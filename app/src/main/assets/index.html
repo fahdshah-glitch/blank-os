@@ -55,6 +55,9 @@ main{max-width:760px;margin:0 auto;padding:14px 14px calc(96px + env(safe-area-i
 .stats b{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stats span{font-size:11.5px;color:var(--mute)}
 .eng{display:grid;gap:12px}
+.vault{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--bid) 10%,var(--card2))}
+.vault b{display:block;font-size:18px;color:var(--bid)}
+.mini:disabled{opacity:.45}
 .mini{min-height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card2);font-size:12.5px}
 .tips{display:grid;gap:10px}
 .tip{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;font-size:13.5px}
@@ -70,6 +73,7 @@ main{max-width:760px;margin:0 auto;padding:14px 14px calc(96px + env(safe-area-i
 .go{min-height:52px;border-radius:13px;border:0;background:var(--acc);color:var(--accInk);font-size:16px;font-weight:700}
 .go.stop{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
 .kill{min-height:52px;padding:0 18px;border-radius:13px;border:1px solid color-mix(in srgb,var(--ask) 45%,transparent);background:color-mix(in srgb,var(--ask) 12%,transparent);color:var(--ask)}
+#banner.win{background:color-mix(in srgb,var(--bid) 16%,transparent);color:var(--bid)}
 #banner{display:none;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--ask) 14%,transparent);color:var(--ask);font-weight:600;font-size:14px}
 canvas{width:100%;height:170px;display:block}
 .gs{display:grid;gap:12px}
@@ -97,6 +101,7 @@ canvas{width:100%;height:170px;display:block}
     <div class="ch" style="margin:0"><div class="lbl">Paper balance <button class="q" data-h="equity">?</button></div><button class="mini" id="resetTop">Reset money</button></div>
     <div class="bal" id="eq">$10,000.00</div>
     <div class="pills"><span class="pill" id="pDay">Today $0.00</span><span class="pill" id="pTot">All time $0.00</span></div>
+    <div class="vault"><div><span class="lbl">Profit Vault <button class="q" data-h="vault">?</button></span><b id="vBal">$0.00</b></div><button class="mini" id="vMove">Move today's profit</button></div>
     <div class="stats">
       <div><b id="sFees">$0.00</b><span>Fees paid</span></div>
       <div><b id="sTrips">0</b><span>Round trips</span></div>
@@ -189,7 +194,7 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
     <div class="stt" id="sMm">Off</div>
     <div class="row" style="margin-top:6px"><div><div class="t">Fee-aware pricing</div><div class="d">Recommended. Never sells for less than it paid plus both fees plus your profit target.</div></div><input type="checkbox" class="sw" data-k="mm.smart"></div>
     <details><summary>Advanced settings</summary><div class="f">
-      <label>Order size (USD)<input type="number" data-k="mm.sizeUsd" min="10" step="10"></label>
+      <label>Order size (USD)<input type="number" data-k="mm.sizeUsd" min="1" step="1"></label>
       <label>Buy when price dips below its recent average by (bps)<input type="number" data-k="mm.dipBps" min="1" step="1"></label>
       <label>Profit target after fees (bps)<input type="number" data-k="mm.tgtBps" min="1" step="1"></label>
       <label>Stop loss (bps)<input type="number" data-k="mm.stopBps" min="20" step="10"></label>
@@ -202,7 +207,7 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
     <div class="stt" id="sOf">Off</div>
     <div class="row" style="margin-top:6px"><div><div class="t">Only trade when Edge check is green</div><div class="d">Recommended. Sits out quiet markets where fees would eat every trade.</div></div><input type="checkbox" class="sw" data-k="of.auto"></div>
     <details><summary>Advanced settings</summary><div class="f">
-      <label>Trade size (USD)<input type="number" data-k="of.sizeUsd" min="10" step="10"></label>
+      <label>Trade size (USD)<input type="number" data-k="of.sizeUsd" min="1" step="1"></label>
       <label>Signal strength needed (0.1–0.95)<input type="number" data-k="of.thr" min="0.1" max="0.95" step="0.05"></label>
       <label>Max hold (ms)<input type="number" data-k="of.holdMs" min="200" step="100"></label>
       <label>Wait between trades (ms)<input type="number" data-k="of.coolMs" min="0" step="100"></label>
@@ -216,7 +221,7 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
     <div class="stt" id="sArb">Off</div>
     <div class="mute" style="font-size:12.5px;margin-top:4px" id="arbStat"></div>
     <details><summary>Advanced settings</summary><div class="f">
-      <label>Trade size (USD)<input type="number" data-k="arb.sizeUsd" min="10" step="10"></label>
+      <label>Trade size (USD)<input type="number" data-k="arb.sizeUsd" min="1" step="1"></label>
       <label>Min profit after fees (USD)<input type="number" data-k="arb.minEdgeUsd" min="0" step="0.1"></label>
     </div></details>
   </div>
@@ -249,6 +254,7 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
     <div><b id="tFills">0</b><span>Fills</span></div>
   </div></div>
   <div class="card"><div class="ch"><h2>Which strategy earns</h2><button class="q" data-h="bystrat">?</button></div><div id="byStrat"></div></div>
+  <div class="card"><div class="ch"><h2>By coin today</h2><button class="q" data-h="coinsw">?</button></div><div id="byCoin"></div></div>
   <div class="card"><div class="ch"><h2>Your progress by day</h2><button class="q" data-h="days">?</button></div><div id="dayList"></div></div>
   <div class="card"><div class="ch"><h2>Recent trades</h2><span class="lbl">newest first</span></div><div class="tl" id="log"></div></div>
 </section>
@@ -276,15 +282,30 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
   <div class="card">
     <div class="ch" style="margin-bottom:4px"><h2>Safety limits</h2><button class="q" data-h="risk">?</button></div>
     <div class="f">
-      <label>Starting balance (USD)<input type="number" data-k="start" min="100" step="100"></label>
-      <label>Max position (USD)<input type="number" data-k="maxPosUsd" min="10" step="50"></label>
+      <label>Starting balance (USD)<input type="number" data-k="start" min="1" step="5"></label>
+      <label>Max position (USD)<input type="number" data-k="maxPosUsd" min="1" step="5"></label>
       <label>Daily loss limit (USD)<input type="number" data-k="lossLimit" min="1" step="10"></label>
+      <label>Loss-limit warm-up (minutes)<input type="number" data-k="graceMin" min="0" step="5"></label>
     </div>
+  </div>
+  <div class="card">
+    <div class="ch" style="margin-bottom:4px"><h2>Daily profit goal</h2><button class="q" data-h="goal">?</button></div>
+    <div class="f">
+      <label>Cash out at $ profit (0 = off)<input type="number" data-k="goalUsd" min="0" step="5"></label>
+      <label>or at % profit (0 = off)<input type="number" data-k="goalPct" min="0" step="0.1"></label>
+    </div>
+    <div class="mute" style="font-size:12.5px;margin-top:8px">When today's profit reaches either amount, the bot sells any coins it holds, locks in the gain and stops for the day.</div>
+    <div class="row" style="margin-top:6px"><div><div class="t">Move profit to the Vault</div><div class="d">Locked-in daily profit moves to your Profit Vault, where it is never traded.</div></div><input type="checkbox" class="sw" data-k="autoVault"></div>
+  </div>
+  <div class="card">
+    <div class="ch" style="margin-bottom:4px"><h2>Spread the risk</h2><button class="q" data-h="coinsw">?</button></div>
+    <div class="row"><div><div class="t">Switch coin when one keeps losing</div><div class="d">Sells the losing coin, benches it for today and moves on to the next one.</div></div><input type="checkbox" class="sw" data-k="autoCoin"></div>
+    <div class="f"><label>Switch after this many losing round trips in a row<input type="number" data-k="coinStreak" min="1" step="1"></label></div>
     <div class="row" style="margin-top:8px"><div><div class="t">Allow short selling</div><div class="d">Bet on prices falling. Needs a margin account in real trading.</div></div><input type="checkbox" class="sw" data-k="allowShort"></div>
   </div>
   <div class="card">
     <h2 style="margin-bottom:6px">Paper money</h2>
-    <div class="mute" style="font-size:13.5px;margin-bottom:10px">Start over with the starting balance above and clear all trades and progress.</div>
+    <div class="mute" style="font-size:13.5px;margin-bottom:10px">Start over with the starting balance above (any amount, even $5) and clear all trades and progress.</div>
     <button class="kill" id="reset" style="width:100%">Reset paper money</button>
   </div>
 </section>
@@ -379,7 +400,7 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
 const $=s=>document.querySelector(s);
 const PAIRS={'BTC/USD':{cb:'BTC-USD',tick:0.1,base:47500},'ETH/USD':{cb:'ETH-USD',tick:0.01,base:3600},'SOL/USD':{cb:'SOL-USD',tick:0.01,base:190},'XRP/USD':{cb:'XRP-USD',tick:0.00001,base:2},'DOGE/USD':{cb:'DOGE-USD',tick:0.000001,base:0.3}};
 const DEPTH=10;
-const DEF={pair:'BTC/USD',feed:'live',start:10000,feeTier:'t1',maker:0.40,taker:0.80,cbTaker:1.20,lat:80,maxPosUsd:300,lossLimit:50,allowShort:false,profile:'',
+const DEF={pair:'BTC/USD',feed:'live',start:10000,feeTier:'t1',maker:0.40,taker:0.80,cbTaker:1.20,lat:80,maxPosUsd:300,lossLimit:50,graceMin:0,goalUsd:0,goalPct:0,autoCoin:true,coinStreak:3,autoVault:true,allowShort:false,profile:'',
   mm:{on:false,smart:true,sizeUsd:100,dipBps:15,tgtBps:20,stopBps:200,improve:true,requoteMs:150},
   of:{on:false,auto:true,sizeUsd:200,thr:0.6,holdMs:60000,coolMs:5000,tpBps:20,slBps:60},
   arb:{on:false,sizeUsd:200,minEdgeUsd:0.2}};
@@ -387,27 +408,28 @@ const DEF={pair:'BTC/USD',feed:'live',start:10000,feeTier:'t1',maker:0.40,taker:
 const TIERS={t1:{n:'Starter: under $2.5K traded a month',mk:0.40,tk:0.80},t2:{n:'$2.5K+ a month',mk:0.30,tk:0.60},t3:{n:'$10K+ a month',mk:0.22,tk:0.38},t4:{n:'$25K+ a month',mk:0.20,tk:0.35},t5:{n:'$50K+ a month',mk:0.15,tk:0.30}};
 const PROF={
  learner:{n:'Learner',r:1,d:'Safest start. One patient strategy, small orders, small loss limit.',
-  set:{maxPosUsd:300,lossLimit:50,allowShort:false,mm:{on:true,smart:true,sizeUsd:100,dipBps:15,tgtBps:20,stopBps:200},of:{on:false},arb:{on:true,sizeUsd:200,minEdgeUsd:0.2}},
+  set:{maxPosUsd:300,lossLimit:50,graceMin:0,allowShort:false,mm:{on:true,smart:true,sizeUsd:100,dipBps:15,tgtBps:20,stopBps:200},of:{on:false},arb:{on:true,sizeUsd:200,minEdgeUsd:0.2}},
   why:'Only the fee-aware Market maker trades, with $100 orders. It sets a buy order below the price and only sells once it can cover both fees plus a 0.20% profit. The Arbitrage scanner also watches, but it only trades a price gap that still pays after fees. Expect few trades, slow progress and small losses on days the price only falls.'},
  balanced:{n:'Balanced',r:2,d:'Bigger orders. Order-flow joins in, but only when the market is moving enough to beat fees.',
-  set:{maxPosUsd:1000,lossLimit:150,allowShort:false,mm:{on:true,smart:true,sizeUsd:250,dipBps:10,tgtBps:15,stopBps:180},of:{on:true,auto:true,sizeUsd:300,thr:0.6,tpBps:20,slBps:60,holdMs:60000,coolMs:5000},arb:{on:true,sizeUsd:400,minEdgeUsd:0.3}},
+  set:{maxPosUsd:1000,lossLimit:150,graceMin:0,allowShort:false,mm:{on:true,smart:true,sizeUsd:250,dipBps:10,tgtBps:15,stopBps:180},of:{on:true,auto:true,sizeUsd:300,thr:0.6,tpBps:20,slBps:60,holdMs:60000,coolMs:5000},arb:{on:true,sizeUsd:400,minEdgeUsd:0.3}},
   why:'Same patient Market maker with $250 orders, plus Order-flow, which only trades while the Edge check card is green. Its profit target always sits above the round-trip fees. Try this after a few days on Learner, once you understand the Trades tab.'},
  active:{n:'Active',r:3,d:'Largest orders, smaller profit targets, short selling on. For experienced users.',
-  set:{maxPosUsd:2500,lossLimit:400,allowShort:true,mm:{on:true,smart:true,sizeUsd:500,dipBps:7,tgtBps:10,stopBps:150},of:{on:true,auto:true,sizeUsd:600,thr:0.55,tpBps:15,slBps:50,holdMs:45000,coolMs:3000},arb:{on:true,sizeUsd:800,minEdgeUsd:0.3}},
+  set:{maxPosUsd:2500,lossLimit:400,graceMin:0,allowShort:true,mm:{on:true,smart:true,sizeUsd:500,dipBps:7,tgtBps:10,stopBps:150},of:{on:true,auto:true,sizeUsd:600,thr:0.55,tpBps:15,slBps:50,holdMs:45000,coolMs:3000},arb:{on:true,sizeUsd:800,minEdgeUsd:0.3}},
   why:'More money per trade and smaller profit targets, so more trades happen and both wins and losses come faster. Short selling lets it profit from falling prices too. Only use this once Balanced has had several green days.'},
  pro:{n:'Pro HFT demo',r:3,d:'How big HFT firms trade: tight quotes, in and out in seconds. Loses at your fees. Use it to learn why.',
-  set:{maxPosUsd:2000,lossLimit:200,allowShort:true,mm:{on:true,smart:false,sizeUsd:200},of:{on:true,auto:false,sizeUsd:500,thr:0.5,tpBps:2,slBps:8,holdMs:4000,coolMs:1000},arb:{on:true,sizeUsd:500,minEdgeUsd:0.5}},
-  why:'This copies real high-frequency firms: quotes right at the best price and trades held for a few seconds. They profit because they pay almost no fees. At your fees, watch how quickly the Fees paid number grows. This is a lesson, not a money-maker.'}};
+  set:{maxPosUsd:2000,lossLimit:200,graceMin:60,allowShort:true,mm:{on:true,smart:false,sizeUsd:200},of:{on:true,auto:false,sizeUsd:500,thr:0.5,tpBps:2,slBps:8,holdMs:4000,coolMs:1000},arb:{on:true,sizeUsd:500,minEdgeUsd:0.5}},
+  why:'This copies real high-frequency firms: quotes right at the best price and trades held for a few seconds. They profit because they pay almost no fees. At your fees, watch how quickly the Fees paid number grows. The daily loss limit waits 60 minutes before it can stop the engine, so you get a full hour of results; it still stops at once if the balance falls by half. This is a lesson, not a money-maker.'}};
 const SNAME={mm:'Market maker',of:'Order-flow',arb:'Arbitrage'};
 const KEY='tickstorm.v1';
 const clone=o=>JSON.parse(JSON.stringify(o));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-function freshAcct(){return{cash:S.start,pos:0,avg:0,fees:0,realized:0,arbPnl:0,trips:0,wins:0,tripReal:0,tripFees:0,fills:0,orders:0,day:today(),dayStart:S.start,dayFees:0,dayTrips:0,days:[],st:{mm:{n:0,net:0,fees:0},of:{n:0,net:0,fees:0},arb:{n:0,net:0,fees:0}},log:[]}}
+function freshAcct(){return{cash:S.start,pos:0,avg:0,fees:0,realized:0,arbPnl:0,trips:0,wins:0,tripReal:0,tripFees:0,fills:0,orders:0,day:today(),dayStart:S.start,dayFees:0,dayTrips:0,days:[],st:{mm:{n:0,net:0,fees:0},of:{n:0,net:0,fees:0},arb:{n:0,net:0,fees:0}},coin:{},bench:[],vault:0,vlog:[],log:[]}}
 let S=clone(DEF),A,UI={tab:'home',toured:false};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){S=Object.assign(clone(DEF),j.S);for(const k of['mm','of','arb'])S[k]=Object.assign(clone(DEF[k]),(j.S||{})[k]||{});A=j.A;if(j.UI)UI=Object.assign(UI,j.UI)}}catch(e){}
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.S&&!j.S.feeTier){S.feeTier='t1';S.maker=0.40;S.taker=0.80;S.cbTaker=1.20}}catch(e){}
 if(!A)A=freshAcct();
 if(!A.st){const f=freshAcct();A.st=f.st;A.days=[];A.dayFees=A.fees;A.dayTrips=A.trips}
+if(!A.coin){A.coin={};A.bench=[];A.vault=0;A.vlog=[]}
 let saveT=0;function save(){try{localStorage.setItem(KEY,JSON.stringify({S,UI,A:Object.assign({},A,{log:A.log.slice(0,80)})}))}catch(e){}}
 
 /* ---------- market state ---------- */
@@ -438,7 +460,7 @@ function score(){decayFlow(performance.now());
   M.flowRef=M.flowRef?M.flowRef*0.995+M.flowAbs*0.005:M.flowAbs;
   const fl=M.flow/Math.max(M.flowAbs,M.flowRef,1e-9);
   const md=M.spread?Math.max(-1,Math.min(1,(M.micro-M.mid)/M.spread*2)):0;M.fl=fl;return 0.5*M.obi+0.3*fl+0.2*md}
-function onBook(tb,ta){M.msgs++;rebuild(tb,ta);if(!M.ready)return;checkDay();const now=performance.now();if(!M.sane){cancelQuotes();return}if(running){mmTick(now);ofTick(now);arbTick(now)}}
+function onBook(tb,ta){M.msgs++;rebuild(tb,ta);if(!M.ready)return;checkDay();const now=performance.now();if(!M.sane){cancelQuotes();return}if(running&&!switching&&!cashing){mmTick(now);ofTick(now);arbTick(now)}}
 function onTrade(t){M.msgs++;const now=performance.now();decayFlow(now);const s=t.side==='buy'?t.qty:-t.qty;M.flow+=s;M.flowAbs+=Math.abs(t.qty);if(running&&M.sane)mmOnTrade(t)}
 
 /* ---------- account ---------- */
@@ -451,7 +473,7 @@ function fill(side,qty,px,feePct,tag){
   A.pos=Math.abs(np*px)<0.01?0:np;if(!A.pos)A.avg=0;
   A.cash-=dq*px+fee;A.fees+=fee;A.realized+=real;A.fills++;A.tripReal+=real;A.tripFees+=fee;
   let shown=null;
-  if(A.pos===0||(old!==0&&Math.sign(A.pos)!==Math.sign(old))){const net=A.tripReal-A.tripFees;A.trips++;if(net>0)A.wins++;shown=net;A.tripReal=0;A.tripFees=0}
+  if(A.pos===0||(old!==0&&Math.sign(A.pos)!==Math.sign(old))){const net=A.tripReal-A.tripFees;A.trips++;if(net>0)A.wins++;shown=net;A.tripReal=0;A.tripFees=0;if(tag!=='Coin switch'&&tag!=='Cash out'&&tag!=='Kill')coinResult(net)}
   const sk=tag.startsWith('Market')?'mm':tag==='Order-flow'?'of':null;
   if(sk){const z=A.st[sk];z.fees+=fee;z.net+=real-fee;if(real!==0)z.n++}
   addLog(tag,side,px,qty*px,fee,shown);
@@ -459,12 +481,17 @@ function fill(side,qty,px,feePct,tag){
 function addLog(tag,side,px,usd,fee,pnl){A.log.unshift({t:Date.now(),tag,side,px,usd,fee,pnl});if(A.log.length>200)A.log.length=200;
   if(px){M.fillsDraw.push({t:Date.now(),px,side});if(M.fillsDraw.length>300)M.fillsDraw.shift()}}
 const equity=()=>A.cash+A.pos*(M.mid||A.avg||0);
-function checkDay(){if(A.day!==today()){const e=equity();A.days.unshift({d:A.day,pnl:e-A.dayStart,fees:A.fees-A.dayFees,trips:A.trips-A.dayTrips});A.days.length=Math.min(A.days.length,14);A.day=today();A.dayStart=e;A.dayFees=A.fees;A.dayTrips=A.trips}if(running&&equity()-A.dayStart<-S.lossLimit)halt('Daily loss limit reached, so the engine stopped itself. Raise the limit in Settings or reset the paper account to continue.')}
+function checkDay(){if(A.day!==today()){if(S.autoVault&&A.pos===0){const y=equity()-A.dayStart;if(y>0)toVault(y,'End of day')}A.bench=[];A.coin={};const e=equity();A.days.unshift({d:A.day,pnl:e-A.dayStart,fees:A.fees-A.dayFees,trips:A.trips-A.dayTrips});A.days.length=Math.min(A.days.length,14);A.day=today();A.dayStart=e;A.dayFees=A.fees;A.dayTrips=A.trips}if(!running)return;const e=equity(),down=A.dayStart-e;
+  const goal=Math.max(S.goalUsd||0,(S.goalPct||0)/100*A.dayStart);
+  const net=-down-Math.abs(A.pos)*(M.mid||0)*(S.taker/100+0.0002);
+  if(goal>0&&net>=goal&&!cashing){cashOut(net);return}
+  if(e<S.start*0.5){halt('Safety floor: the balance fell below half the starting money, so the engine stopped. Tap Reset money to start fresh.');return}
+  if(down>S.lossLimit&&Date.now()-(A.runStart||0)>=S.graceMin*60000)halt('Daily loss limit reached'+(S.graceMin?' after the '+S.graceMin+'-minute warm-up':'')+', so the engine stopped itself. Raise the limit in Settings or reset the paper money to continue.')}
 
 /* ---------- execution ---------- */
 function taker(side,qty,tag,cb){
   setTimeout(()=>{
-    if(!running&&tag!=='Kill'){cb&&cb(null);return}
+    if(!running&&tag!=='Kill'&&tag!=='Cash out'&&tag!=='Coin switch'){cb&&cb(null);return}
     if(side==='sell'&&!S.allowShort)qty=Math.min(qty,A.pos);
     const lv=side==='buy'?M.askArr:M.bidArr;
     if(!(qty>1e-12)||!lv.length){cb&&cb(null);return}
@@ -505,18 +532,19 @@ function mmSmart(){
   if(A.pos&&!MMs.stopping){const lossBps=(A.pos>0?(bb-A.avg):(A.avg-ba))/A.avg*1e4;
     if(lossBps<=-S.mm.stopBps){MMs.stopping=true;cancelQuotes();taker(A.pos>0?'sell':'buy',Math.abs(A.pos),'Market maker stop',()=>{MMs.stopping=false;M.anchor=M.mid});return}}
   if(MMs.stopping)return;
-  const posUsd=A.pos*M.mid,size=S.mm.sizeUsd/M.mid;
+  const posUsd=A.pos*M.mid,size=S.mm.sizeUsd/M.mid,cashQ=Math.max(0,A.cash*0.995)/M.mid;
   let pb=null,bq=0,pa=null,aq=0;
   if(A.pos>0){ // holding coins: sell all at a profit; add more only well below average cost
     pa=A.avg*(1+2*fee+tgt);aq=A.pos;
-    if(posUsd+S.mm.sizeUsd<=S.maxPosUsd){pb=Math.min(an*(1-dip),A.avg*(1-2*dip));bq=size}
+    if(posUsd+S.mm.sizeUsd<=S.maxPosUsd){pb=Math.min(an*(1-dip),A.avg*(1-2*dip));bq=Math.min(size,cashQ)}
   }else if(A.pos<0){ // short: buy back at a profit; add more only well above average
     pb=A.avg*(1-2*fee-tgt);bq=-A.pos;
     if(-posUsd+S.mm.sizeUsd<=S.maxPosUsd){pa=Math.max(an*(1+dip),A.avg*(1+2*dip));aq=size}
   }else{
-    pb=an*(1-dip);bq=size;
+    pb=an*(1-dip);bq=Math.min(size,cashQ);
     if(S.allowShort){pa=an*(1+dip);aq=size}
   }
+  if(pb!=null&&bq*M.mid<1)pb=null;
   if(pb!=null){pb=+Math.min(Math.floor(pb/tk)*tk,ba-tk).toFixed(d);place('bid',pb,bq)}else Q.bid=null;
   if(pa!=null&&aq*M.mid>=1){pa=+Math.max(Math.ceil(pa/tk)*tk,bb+tk).toFixed(d);place('ask',pa,aq)}else Q.ask=null;
 }
@@ -535,7 +563,7 @@ function ofTick(now){
     let d=0;if(sc>S.of.thr)d=1;else if(sc<-S.of.thr&&S.allowShort)d=-1;
     if(!d)return;
     if(Math.abs(A.pos*M.mid+d*S.of.sizeUsd)>S.maxPosUsd)return;
-    const qty=S.of.sizeUsd/M.mid;OF.pending=true;
+    const qty=d>0?Math.min(S.of.sizeUsd,A.cash*0.99)/M.mid:S.of.sizeUsd/M.mid;if(qty*M.mid<1)return;OF.pending=true;
     taker(d>0?'buy':'sell',qty,'Order-flow',px=>{OF.pending=false;if(px==null)return;OF.dir=d;OF.qty=qty;OF.entryPx=px;OF.entryT=performance.now()});
   }else{
     const px=OF.dir>0?M.bidArr[0][0]:M.askArr[0][0];
@@ -547,20 +575,21 @@ function ofTick(now){
   }
 }
 const ARB={pending:false,cool:0,seen:0,afterFee:0,best:-1e9,was:false,gap:null};
-function arbEdge(){const c=M.cb;if(!c.bid||!M.ready||!M.sane||!(c.ask>c.bid)||performance.now()-c.rt>3000)return null;
+function arbEdge(){const c=M.cb;if(!c.bid||!M.ready||!M.sane||!(c.ask>c.bid)||Math.abs((c.bid+c.ask)/2-M.mid)/M.mid>0.02||performance.now()-c.rt>3000)return null;
   const kb=M.bidArr[0][0],ka=M.askArr[0][0],e1=kb-c.ask,e2=c.bid-ka;return e1>=e2?{e:e1,buy:'Coinbase',sell:'Kraken',bp:c.ask,sp:kb,sz:Math.min(c.as||1e9,M.bidArr[0][1])}:{e:e2,buy:'Kraken',sell:'Coinbase',bp:ka,sp:c.bid,sz:Math.min(c.bs||1e9,M.askArr[0][1])}}
 function arbTick(now){
   const x=arbEdge();ARB.gap=x;if(!x)return;
   const bps=x.e/M.mid*1e4;if(bps>ARB.best)ARB.best=bps;
   const pos=x.e>0;if(pos&&!ARB.was)ARB.seen++;ARB.was=pos;
   if(!S.arb.on||halted||ARB.pending||now<ARB.cool)return;
-  const qty=Math.min(S.arb.sizeUsd/M.mid,x.sz),fee=(x.bp*qty*S.cbTaker+x.sp*qty*S.taker)/100;
+  const qty=Math.min(Math.min(S.arb.sizeUsd,A.cash*0.99)/M.mid,x.sz);if(qty*M.mid<1)return;
+  const fee=(x.bp*qty*S.cbTaker+x.sp*qty*S.taker)/100;
   if(x.e*qty-fee<=S.arb.minEdgeUsd)return;
   ARB.afterFee++;ARB.pending=true;
   setTimeout(()=>{ARB.pending=false;ARB.cool=performance.now()+500;
     const y=arbEdge();if(!y||!running||y.buy!==x.buy){addLog('Arbitrage (gap closed)','both',0,0,0,0);return}
     const q=Math.min(qty,y.sz),f=(y.bp*q*(y.buy==='Coinbase'?S.cbTaker:S.taker)+y.sp*q*(y.sell==='Coinbase'?S.cbTaker:S.taker))/100,net=y.e*q-f;
-    A.cash+=net;A.arbPnl+=net;A.fees+=f;A.trips++;if(net>0)A.wins++;A.st.arb.n++;A.st.arb.net+=net;A.st.arb.fees+=f;
+    A.cash+=net;A.arbPnl+=net;A.fees+=f;A.trips++;if(net>0)A.wins++;A.st.arb.n++;A.st.arb.net+=net;A.st.arb.fees+=f;coinResult(net);
     addLog('Arbitrage '+y.buy+' → '+y.sell,'both',y.sp,q*y.sp,f,net);
   },S.lat);
 }
@@ -602,20 +631,43 @@ function startSim(g){
     M.lat=20+Math.random()*40;onBook();
     const n=Math.random()<0.6?1+Math.floor(Math.random()*3):0;
     for(let i=0;i<n;i++){const buy=Math.random()<0.5+Math.max(-0.4,Math.min(0.4,drift*0.3));onTrade({side:buy?'buy':'sell',price:buy?ba:bb,qty:base*Math.random()*0.8})}
-    if(Math.random()<0.5){const o=mid*(gauss()*0.0004);M.cb={bid:r(mid+o-tk),ask:r(mid+o+tk),bs:base,as:base,rt:performance.now()};M.msgs++}
+    if(g===gen&&Math.random()<0.5){const o=mid*(gauss()*0.0004);M.cb={bid:r(mid+o-tk),ask:r(mid+o+tk),bs:base,as:base,rt:performance.now()};M.msgs++}
   },50);
 }
 
 /* ---------- controls ---------- */
 const bg=v=>{try{window.Android&&window.Android.bg(v)}catch(e){}};
 let wl=null;
-function halt(msg){halted=msg;running=false;bg(false);cancelQuotes();const b=$('#banner');b.textContent=msg;b.style.display='block'}
+const ORDER=Object.keys(PAIRS);
+function coinResult(net){const c=A.coin[S.pair]||(A.coin[S.pair]={net:0,n:0,streak:0});c.net+=net;c.n++;c.streak=net<0?c.streak+1:0;
+  if(S.autoCoin&&running&&!switching&&(c.streak>=S.coinStreak||c.net<-0.4*S.lossLimit))switchCoin(c.streak>=S.coinStreak?c.streak+' losing round trips in a row':'lost '+f$(-c.net)+' today')}
+let switching=false;
+function switchCoin(why){
+  const from=S.pair;if(!A.bench.includes(from))A.bench.push(from);
+  const next=ORDER.slice(ORDER.indexOf(from)+1).concat(ORDER.slice(0,ORDER.indexOf(from))).find(p=>!A.bench.includes(p));
+  switching=true;cancelQuotes();OF.dir=0;
+  const go=()=>{switching=false;
+    if(!next){halt('Every coin lost today, so the engine stopped. Tomorrow all coins are allowed again.');return}
+    S.pair=next;MMs.stopping=false;ARB.best=-1e9;ARB.seen=0;save();syncInputs();startFeeds();
+    A.events=(A.events||[]).slice(-9);A.events.push({t:Date.now(),from,to:next,why});
+    addLog('Switched '+from.split('/')[0]+' → '+next.split('/')[0],'both',0,0,0,null)};
+  if(A.pos!==0)taker(A.pos>0?'sell':'buy',Math.abs(A.pos),'Coin switch',go);else go();
+}
+// Profit Vault: realized profit moved out of the trading balance so later losses can't touch it
+function toVault(amt,why){amt=Math.floor(amt*100)/100;if(!(amt>0)||A.pos!==0)return 0;
+  A.cash-=amt;A.vault+=amt;A.dayStart-=amt;A.vlog.unshift({t:Date.now(),amt,why});A.vlog.length=Math.min(A.vlog.length,30);addLog('Moved to Vault','both',0,amt,0,null);save();return amt}
+let cashing=false;
+function cashOut(won){cashing=true;cancelQuotes();OF.dir=0;
+  const done=()=>{cashing=false;const r=equity()-A.dayStart;const v=S.autoVault?toVault(r,'Daily goal'):0;halt('Daily goal reached: locked in '+f$(r,1)+' today'+(v?' and moved it to your Vault':'')+'. Engine stopped. Tap Start engine if you want to keep trading anyway.');$('#banner').classList.add('win')};
+  if(A.pos!==0){running=false;taker(A.pos>0?'sell':'buy',Math.abs(A.pos),'Cash out',done)}else{running=false;done()}}
+function halt(msg){$('#banner').classList.remove('win');halted=msg;running=false;bg(false);cancelQuotes();const b=$('#banner');b.textContent=msg;b.style.display='block'}
 const activeN=()=>[S.mm.on,S.of.on,S.arb.on].filter(Boolean).length;
 $('#go').onclick=async()=>{
   if(running){running=false;cancelQuotes();bg(false);try{wl&&wl.release()}catch(e){};wl=null;return}
   if(!activeN()){showHelp('nostrat');return}
   halted='';$('#banner').style.display='none';
   if(equity()-A.dayStart<-S.lossLimit)A.dayStart=equity();
+  A.runStart=Date.now();if(A.bench.includes(S.pair)&&A.bench.length<ORDER.length){const n=ORDER.find(p=>!A.bench.includes(p));S.pair=n;syncInputs();startFeeds()}
   running=true;bg(true);try{wl=await navigator.wakeLock.request('screen')}catch(e){}
 };
 $('#kill').onclick=()=>{running=false;cancelQuotes();OF.dir=0;OF.pending=false;
@@ -632,17 +684,23 @@ for(const el of document.querySelectorAll('[data-k]')){
     if(el.type==='number'&&(el.value===''||!isFinite(v))){el.value=getK(k);return}
     if(k==='pair'&&A.pos!==0&&M.mid)fill(A.pos>0?'sell':'buy',Math.abs(A.pos),M.mid,S.taker,'Coin switch');
     setK(k,v);
+    if(k==='start'){fitToBalance();syncInputs();if(!A.fills){A=freshAcct();A.dayStart=S.start}}
     if(k==='feeTier'&&TIERS[v]){S.maker=TIERS[v].mk;S.taker=TIERS[v].tk;syncInputs()}
     if(k==='maker'||k==='taker'){S.feeTier='custom';$('#feeTier').value='custom'}
-    if(/^(mm|of|arb)\.|^(maxPosUsd|lossLimit|allowShort)$/.test(k)&&S.profile!=='custom'){S.profile='custom';renderProfs()}
+    if(/^(mm|of|arb)\.|^(maxPosUsd|lossLimit|graceMin|allowShort)$/.test(k)&&S.profile!=='custom'){S.profile='custom';renderProfs()}
     save();
     if(k==='pair'||k==='feed'){cancelQuotes();OF.dir=0;ARB.best=-1e9;ARB.seen=0;startFeeds()}
     if(k==='mm.on'&&!v)cancelQuotes();
   });
 }
 syncInputs();
+function fitToBalance(){ // keep order sizes and limits sensible for small balances
+  const b=S.start,cap=v=>Math.max(1,Math.round(Math.min(v,b)*100)/100);
+  if(S.mm.sizeUsd>b*0.5)S.mm.sizeUsd=cap(b*0.5);if(S.of.sizeUsd>b*0.5)S.of.sizeUsd=cap(b*0.5);if(S.arb.sizeUsd>b*0.5)S.arb.sizeUsd=cap(b*0.5);
+  if(S.maxPosUsd>b)S.maxPosUsd=cap(b);if(S.lossLimit>b*0.5)S.lossLimit=cap(b*0.5)}
 function applyProfile(id,goHome){const P=PROF[id].set;
   for(const k in P){if(typeof P[k]==='object')Object.assign(S[k],clone(DEF[k]),P[k]);else S[k]=P[k]}
+  fitToBalance();
   S.profile=id;cancelQuotes();syncInputs();save();renderProfs();
   if(goHome)tab('home');
   openSheet('<h3></h3><p></p><p class="pw"></p><div class="sb"><span></span><button class="pr" id="sOk">Got it</button></div>');
@@ -655,6 +713,8 @@ function confirmReset(){openSheet('<h3>Reset paper money?</h3><p></p><div class=
   $('#sheetBody p').textContent='Your balance goes back to '+f$(S.start)+' and all trades, strategy results and daily progress are cleared. Your style and settings stay the same.';
   $('#rNo').onclick=closeSheet;$('#rYes').onclick=()=>{running=false;cancelQuotes();bg(false);OF.dir=0;OF.pending=false;MMs.stopping=false;A=freshAcct();ARB.seen=ARB.afterFee=0;ARB.best=-1e9;M.fillsDraw=[];M.eg=M.en=0;halted='';$('#banner').style.display='none';logN=-1;save();closeSheet();tab('home')}}
 $('#resetTop').onclick=confirmReset;
+$('#vMove').onclick=()=>{const d=equity()-A.dayStart;const v=toVault(d,'Moved by you');openSheet('<h3></h3><p></p><div class="sb"><span></span><button class="pr" id="sOk">OK</button></div>');
+  $('#sheetBody h3').textContent=v?'Moved to Vault':'Nothing to move yet';$('#sheetBody p').textContent=v?f$(v)+' of today\'s profit is now safe in your Vault.':A.pos?'The bot is holding coins right now. Profit can move once they are sold.':'Today isn\'t in profit yet.';$('#sOk').onclick=closeSheet};
 syncInputs();renderProfs();
 
 /* tabs */
@@ -677,7 +737,10 @@ const H={
  gap:['Kraken vs Coinbase gap','How much higher one exchange\'s buyers are paying than the other exchange\'s sellers are asking, in bps. A positive gap bigger than both fees combined is a real arbitrage chance, which is rare.'],
  book:['Order book','Everyone currently waiting to buy (green, left) and sell (red, right) on Kraken, best prices at the top. Bars show how many coins wait at each price. A box marks your own paper order.'],
  fees:['Fees and delay','Fees are the % the exchange charges on every trade. Maker means your order waited in the book (cheaper); taker means it traded instantly (dearer). Pick your Kraken level from the list; it follows Kraken Pro\'s fee schedule. Coinbase is set to its highest reported starter rate; change it to match your account. Order delay is how long your phone takes to reach the exchange; the bot fills at whatever the price is after that delay.'],
- risk:['Safety limits','Max position caps how much coin the bot can hold at once. The daily loss limit stops the engine automatically if today\'s loss reaches that amount. Start small; you can always raise them.'],
+ risk:['Safety limits','Max position caps how much coin the bot can hold at once. The daily loss limit stops the engine automatically if today\'s loss reaches that amount. The warm-up gives a strategy that many minutes after you tap Start before the loss limit can stop it (Pro HFT demo uses 60). Whatever the settings, the engine always stops if the balance falls below half the starting money.'],
+ vault:['Profit Vault','A separate savings account for profit you have already made. The bot never trades with Vault money, so a bad day later can\'t take it back. Profit moves in automatically when your daily goal is reached, or at midnight if the bot isn\'t holding coins. You can also tap Move today\'s profit whenever today is up and the bot holds no coins. Your trading balance goes back to its normal size and keeps working. All time includes the Vault.'],
+ coinsw:['Switching coins','If one coin keeps losing, the bot sells it, benches it for the rest of the day and moves to the next coin: BTC, ETH, SOL, XRP, DOGE. It switches after a number of losing round trips in a row (your setting) or if that coin alone loses 40% of your daily loss limit. If every coin gets benched, it stops for the day. All coins are allowed again the next day.'],
+ goal:['Daily profit goal','Set a dollar amount, a percentage of your balance, or both. As soon as today\'s profit reaches either one, the bot cancels its orders, sells any coins it holds at the market price (paying the fast-trade fee) and stops for the rest of the day. Many traders use a goal like this so a good day doesn\'t turn into a bad one. You can always tap Start engine again.'],
  nostrat:['Pick a trading style first','The engine needs at least one strategy to trade. Open Strategies and tap Learner, then come back and tap Start engine.',['Go to Strategies',()=>{closeSheet();tab('strat')}]]
 };
 const scrim=$('#scrim');
@@ -728,7 +791,8 @@ function render(){
   $('#coachT').textContent=running?'Trading on paper':'Engine stopped';
   $('#coachS').textContent=running?n+' '+pl+' active · '+M.tps+' market updates a second':!n?'Step 1: open Strategies and turn one on.':'Ready: '+n+' '+pl+' selected. Tap Start engine.';
   if(UI.tab==='home'){
-    const eq=equity(),day=eq-A.dayStart,tot=eq-S.start;
+    const eq=equity(),day=eq-A.dayStart,tot=eq+A.vault-S.start;
+    $('#vBal').textContent=f$(A.vault);$('#vMove').disabled=!(day>0.01&&A.pos===0);
     $('#eq').textContent=f$(eq);
     const pd=$('#pDay');pd.textContent='Today '+f$(day,1);pd.className='pill '+(day>0.005?'pos':day<-0.005?'neg':'');
     const pt=$('#pTot');pt.textContent='All time '+f$(tot,1);pt.className='pill '+(tot>0.005?'pos':tot<-0.005?'neg':'');
@@ -757,6 +821,7 @@ function render(){
   }
   if(UI.tab==='trades'){const net=equity()-S.start;const tn=$('#tNet');tn.textContent=f$(net,1);tone(tn,net);$('#tFees').textContent=f$(A.fees);$('#tFills').textContent=A.fills;logT();
     $('#byStrat').innerHTML='<div class="bs mute" style="font-size:12px"><span>Strategy</span><span class="c">Trips</span><b style="font-weight:500">After fees</b></div>'+['mm','of','arb'].map(k=>{const z=A.st[k];return '<div class="bs"><span>'+SNAME[k]+(S[k].on?'':' <span class="mute">(off)</span>')+'</span><span class="c">'+z.n+'</span><b class="'+(z.net>0.005?'pos':z.net<-0.005?'neg':'')+'">'+f$(z.net,1)+'</b></div>'}).join('')+(A.pos?'<div class="mute" style="font-size:12px;margin-top:6px">Open position not counted yet: '+f$(A.pos*(M.mid||A.avg))+' of coin.</div>':'');
+    $('#byCoin').innerHTML='<div class="bs mute" style="font-size:12px"><span>Coin</span><span class="c">Trips</span><b style="font-weight:500">After fees</b></div>'+ORDER.map(p=>{const c=A.coin[p]||{net:0,n:0};const st=p===S.pair?' <span class="pos">● trading</span>':A.bench.includes(p)?' <span class="neg">benched today</span>':'';return '<div class="bs"><span>'+p.split('/')[0]+st+'</span><span class="c">'+c.n+'</span><b class="'+(c.net>0.005?'pos':c.net<-0.005?'neg':'')+'">'+f$(c.net,1)+'</b></div>'}).join('');
     const days=[{d:'Today',pnl:equity()-A.dayStart,trips:A.trips-A.dayTrips}].concat(A.days.map(x=>({d:x.d.slice(5).replace('-','/'),pnl:x.pnl,trips:x.trips})));const mxp=Math.max(...days.map(x=>Math.abs(x.pnl)),1);
     $('#dayList').innerHTML=days.slice(0,8).map(x=>'<div class="dy"><span>'+x.d+'</span><div class="tk"><s style="left:'+(x.pnl<0?50-Math.abs(x.pnl)/mxp*50:50)+'%;width:'+Math.abs(x.pnl)/mxp*50+'%;background:var('+(x.pnl<0?'--ask':'--bid')+')"></s></div><b class="'+(x.pnl>0.005?'pos':x.pnl<-0.005?'neg':'')+'">'+f$(x.pnl,1)+'</b></div>').join('')+(A.days.length?'':'<div class="mute" style="font-size:12.5px;margin-top:6px">Each day gets its own row here, so you can see whether you are getting better over time.</div>')}
   if(now-saveT>2000){saveT=now;save()}
@@ -769,11 +834,18 @@ function coach(){
   else if(!n)add('','No strategy is on','Your settings have every strategy switched off. Pick a style in Strategies to turn the right ones on.');
   else if(running&&!A.fills&&S.mm.on&&S.mm.smart)add('','Waiting for a dip','The Market maker\'s buy order (green dashed line on the chart) sits '+(S.mm.dipBps/100).toFixed(2)+'% below the recent average price. A normal dip fills it, often within minutes to an hour. To trade more often, lower "Buy when price dips…" or pick a livelier coin like SOL, XRP or DOGE in Settings.');
   else if(!running&&!A.fills)add('','Ready when you are','Tap Start engine. With the patient Market maker the first trade can take a few minutes: it waits for the price to come to its order.');
-  if(running&&dayLoss>0.7*S.lossLimit)add('bad','Close to today\'s loss limit','You are down '+f$(dayLoss)+' of your '+f$(S.lossLimit)+' limit. The engine will stop itself at the limit. That is normal protection, not a fault.');
+  const wu=S.graceMin*60000-(Date.now()-(A.runStart||0));
+  const ev=(A.events||[]).slice(-1)[0];if(ev&&Date.now()-ev.t<30*60000)add('','Switched to '+ev.to.split('/')[0],ev.from.split('/')[0]+' had '+ev.why+', so the bot sold it and moved to '+ev.to.split('/')[0]+'. '+ev.from.split('/')[0]+' is benched for the rest of today.');
+  if(A.vault>0&&!running&&A.fills)add('good','Vault: '+f$(A.vault)+' saved','Profit in the Vault is never traded, so it stays safe whatever happens next.');
+  const gl=Math.max(S.goalUsd||0,(S.goalPct||0)/100*A.dayStart);
+  if(running&&gl>0&&-dayLoss>0)add('good','Daily goal: '+Math.min(100,Math.round(-dayLoss/gl*100))+'% of the way','Up '+f$(-dayLoss)+' of your '+f$(gl)+' goal today. At the goal the bot cashes out and stops for the day.');
+  if(running&&S.graceMin&&wu>0)add(dayLoss>S.lossLimit?'bad':'','Warm-up: '+Math.ceil(wu/60000)+' min left','The loss limit is paused until the warm-up ends. Down '+f$(Math.max(0,dayLoss))+' today'+(dayLoss>S.lossLimit?', already past your '+f$(S.lossLimit)+' limit, so the engine will stop when the warm-up ends unless you raise the limit.':'.'));
+  else if(running&&dayLoss>0.7*S.lossLimit)add('bad','Close to today\'s loss limit','You are down '+f$(dayLoss)+' of your '+f$(S.lossLimit)+' limit. The engine will stop itself at the limit. That is normal protection, not a fault.');
   if(A.pos&&M.mid){const l=(M.mid-A.avg)/A.avg*1e4*Math.sign(A.pos);if(l<-30)add('','Holding coins bought at a higher price','The bot bought at $'+fp(A.avg)+'. '+(S.mm.smart?'The fee-aware Market maker waits to sell above that price plus fees. If the price keeps falling, the stop loss sells at −'+(S.mm.stopBps/100).toFixed(1)+'%.':'It will sell when its strategy says so.'))}
   for(const k of['mm','of','arb']){const z=st[k];if(z.n<5)continue;
     if(z.net<0)add('bad',SNAME[k]+' is losing',f$(z.net)+' over '+z.n+' round trips. '+(k==='mm'?(S.mm.smart?'Raise its profit target, or try BTC → ETH or SOL in Settings, which swing more.':'Turn on Fee-aware pricing: tight quotes cannot beat your fees.'):k==='of'?(S.of.auto?'Raise Signal strength needed, or turn it off on quiet days.':'Turn on "Only trade when Edge check is green".'):'Raise Min profit after fees.'));
     else add('good',SNAME[k]+' is working','Up '+f$(z.net)+' over '+z.n+' round trips. Leave it be. Only raise its order size after a few green days in a row.')}
+  if(S.start<50)add('','Small balance','With '+f$(S.start)+', each order is a few dollars, so profits are cents. Fees are a percentage, so the lesson is the same as with big money. Exchanges also have minimum order sizes, for example about $2–5 for Bitcoin on Kraken.');
   if(A.fills>=10&&A.fees>Math.abs(equity()-S.start))add('','Fees are your biggest cost','You have paid '+f$(A.fees)+' in fees, more than your overall result. Patient styles trade less and keep more.');
   if((M.en||0)>200){const g=M.eg/M.en;
     if(g>0.3&&S.profile==='learner')add('good','The market is lively','Fast trades could beat fees '+Math.round(g*100)+'% of the time this session. If Learner has been green for a few days, try Balanced.');
