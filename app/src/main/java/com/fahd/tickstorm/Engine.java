@@ -14,6 +14,11 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 /**
  * Owns the single WebView that runs the trading engine. It lives in the app process, not in the
@@ -75,6 +80,28 @@ public final class Engine {
             try {
                 if (on) app.startForegroundService(i); else app.stopService(i);
             } catch (Exception ignored) {}
+        }
+
+        /** Download public market data natively (no browser CORS limits); answers via window.tsHttp(id, code, body). */
+        @JavascriptInterface public void httpGet(String url, String id) {
+            if (url == null || !(url.startsWith("https://api.kraken.com/") || url.startsWith("https://api.exchange.coinbase.com/"))) return;
+            new Thread(() -> {
+                int code = 0; String body = "";
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setRequestProperty("User-Agent", "TickStorm/3");
+                    c.setConnectTimeout(15000); c.setReadTimeout(20000);
+                    code = c.getResponseCode();
+                    InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
+                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                    if (in != null) { byte[] buf = new byte[16384]; int n; while ((n = in.read(buf)) > 0) out.write(buf, 0, n); in.close(); }
+                    body = out.toString("UTF-8");
+                    c.disconnect();
+                } catch (Exception e) { code = 0; body = String.valueOf(e.getMessage()); }
+                final String js = "window.tsHttp&&window.tsHttp(" + JSONObject.quote(id) + "," + code + "," + JSONObject.quote(body) + ")";
+                WebView w = web;
+                if (w != null) w.post(() -> w.evaluateJavascript(js, null));
+            }).start();
         }
 
         @JavascriptInterface public void status(String text) {
