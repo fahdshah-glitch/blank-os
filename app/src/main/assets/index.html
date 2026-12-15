@@ -930,9 +930,9 @@ function startSim(g){
 const bg=v=>{UI.wasRunning=!!v;save()};// remember so the engine resumes by itself if Android restarts the app
 let lastBg=null,statT=0;const T0=performance.now();
 function syncBg(){if(BOT||!window.Android)return;const now=performance.now();if(now-T0<6000)return;
-  const others=Object.values(LAB).filter(x=>x.running).length,any=running||others>0;
+  const others=Object.values(LAB).filter(x=>x.running).length,lab=!!(window.__labOn&&window.__labOn()),any=running||others>0||lab;
   if(any!==lastBg){lastBg=any;try{window.Android.bg(any)}catch(e){}}
-  if(any&&now-statT>15000){statT=now;const d=equity()-A.dayStart;try{window.Android.status('Balance '+f$(equity())+' · today '+f$(d,1)+(others?' · '+(others+(running?1:0))+' bots':'')+' · '+S.pair.replace('/USD',''))}catch(e){}}}
+  if(any&&now-statT>15000){statT=now;const d=equity()-A.dayStart;try{window.Android.status((running||others?'Balance '+f$(equity())+' · today '+f$(d,1)+(others?' · '+(others+(running?1:0))+' bots':'')+' · '+S.pair.replace('/USD',''):'')+(lab?(running||others?' · ':'')+'5-minute lab watching':''))}catch(e){}}}
 let wl=null;
 // pick the market most likely to suit the strategy: liquid, and swinging the most today
 function pickNext(from){
@@ -1566,7 +1566,7 @@ function b5Cb(){try{B5.cb&&B5.cb.close()}catch(e){}const ws=new WebSocket('wss:/
       if(B5.sp.length>=60){let ss=0,sec=0;for(let i=1;i<B5.sp.length;i++){const d=B5.sp[i][1]-B5.sp[i-1][1];ss+=d*d;sec+=(B5.sp[i][0]-B5.sp[i-1][0])/1000}B5.v=Math.min(1e-6,Math.max(3.9e-9,ss/Math.max(1,sec)))}}
     B5.btc=p;B5.btcT=t;if(!B5.strike&&B5.win&&t>=B5.win*1000&&t-B5.win*1000<4000)B5.strike=p;if(t-B5.lastTickT>=50){B5.lastTickT=t;b5Quote()}};
   ws.onclose=()=>{if(B5.cb===ws&&B5.on)setTimeout(()=>{if(B5.cb===ws&&B5.on)b5Cb()},2000)}}
-function b5Toggle(){B5.on=!B5.on;if(B5.on){B5.win=0;B5.gap={in:false,t0:0,n:0,ms:0,obs:0,lastT:0,best:9,maxSh:0};b5Cb();b5Load();B5.tmr=setInterval(b5Load,2000)}
+function b5Toggle(){B5.on=!B5.on;try{localStorage.setItem('polystorm.b5on',B5.on?'1':'')}catch(e){}if(B5.on){B5.win=0;B5.gap={in:false,t0:0,n:0,ms:0,obs:0,lastT:0,best:9,maxSh:0};b5Cb();b5Load();B5.tmr=setInterval(b5Load,2000)}
   else{clearInterval(B5.tmr);clearInterval(B5.ping);try{B5.ws&&B5.ws.close()}catch(e){}try{B5.cb&&B5.cb.close()}catch(e){}B5.ws=B5.cb=null;B5.tok=null}b5Render()}
 const c2=x=>x?(x*100).toFixed(0)+'¢':'–',d2=x=>(x>=0?'+$':'−$')+Math.abs(x).toFixed(2);
 function b5Render(){const go=$('#b5Go');if(!go)return;go.textContent=B5.on?'Stop watching':'Start watching';go.classList.toggle('stop',B5.on);
@@ -1588,7 +1588,7 @@ function b5Render(){const go=$('#b5Go');if(!go)return;go.textContent=B5.on?'Stop
   $('#b5Log').innerHTML=S2.log.slice(0,12).map(l=>{const a=l.r.phone||{},b=l.r.fast||{},a2=l.r.phoneS,b2=l.r.fastS;return '<div class="tr"><div class="n"><span class="sd '+(l.up?'buy':'sell')+'">'+(l.up?'UP':'DOWN')+(l.src==='official'?' ✓':'')+'</span><span>'+new Date(l.t*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · BTC '+(l.end>=l.strike?'+':'')+(l.end-l.strike).toFixed(0)+(l.src==='official'&&l.guess!==l.up?' · Coinbase said '+(l.guess?'UP':'DOWN'):'')+'</span></div><div class="r">'+
     '<span class="'+((a.pnl||0)>=0?'pos':'neg')+'">You '+(a.pnl==null?'no fills':d2(a.pnl))+'</span> · <span class="'+((b.pnl||0)>=0?'pos':'neg')+'">2 ms '+(b.pnl==null?'no fills':d2(b.pnl))+'</span>'+(a2?'<br><span class="mute" style="font-size:11.5px">in line: you '+(a2.pnl==null?'no fills':d2(a2.pnl))+' · 2 ms '+(b2&&b2.pnl!=null?d2(b2.pnl):'no fills')+'</span>':'')+'</div></div>'}).join('')||'<div class="mute" style="font-size:12.5px">Finished windows will appear here.</div>'}
 setInterval(()=>{if(!document.hidden&&(B5.on||!$('#b5Live').innerHTML))b5Render()},500);
-window.__b5={B5,settle:b5Settle,R:()=>B5R,S:()=>B5S,load:b5Load};$('#b5Go').onclick=b5Toggle;$('#b5Reset').onclick=()=>{B5S={wins:0,sims:{},log:[],gaps:0,gapMs:0,obs:0,ver:3};b5Save();b5Render()};
+window.__b5={B5,settle:b5Settle,R:()=>B5R,S:()=>B5S,load:b5Load};$('#b5Go').onclick=b5Toggle;window.__labOn=()=>B5.on;if(!BOT){try{if(localStorage.getItem('polystorm.b5on'))setTimeout(()=>{if(!B5.on)b5Toggle()},3000)}catch(e){}}$('#b5Reset').onclick=()=>{B5S={wins:0,sims:{},log:[],gaps:0,gapMs:0,obs:0,ver:3};b5Save();b5Render()};
 marketsUI();connectMarkets();setInterval(marketsUI,30000);startFeeds();document.querySelectorAll('[data-k="arb.on"],[data-k="pr.on"],[data-k="allowShort"],[data-k="cbTaker"]').forEach(e=>e.disabled=true);tab(UI.tab||'home');applyTheme();setInterval(render,250);
 if(!UI.toured&&!BOT)setTimeout(()=>tour(0),400);
 if(UI.wasRunning&&activeN())setTimeout(()=>{if(!running&&!halted){$('#go').click()}},3500);// resume after a restart
