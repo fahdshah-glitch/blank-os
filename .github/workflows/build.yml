@@ -1,0 +1,17 @@
+name: Build Storm for Linux
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh src/make-installer.sh && cp src/storm-install.sh storm-install.sh && bash -n storm-install.sh
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: storm-linux-v1.${{ github.run_number }}
+          name: Storm for Linux v1.${{ github.run_number }}
+          files: storm-install.sh
