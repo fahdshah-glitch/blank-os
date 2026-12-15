@@ -110,6 +110,14 @@ public final class Engine {
             BotService.refresh(app);
         }
 
+        /** True while the phone is plugged in (charger, USB or wireless). */
+        @JavascriptInterface public boolean charging() {
+            try {
+                Intent b = app.registerReceiver(null, new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                return b != null && b.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0;
+            } catch (Exception e) { return false; }
+        }
+
         @JavascriptInterface public boolean batteryOk() {
             PowerManager pm = (PowerManager) app.getSystemService(Context.POWER_SERVICE);
             return pm != null && pm.isIgnoringBatteryOptimizations(app.getPackageName());

@@ -195,6 +195,13 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
 .fs-help.on{display:flex}.fs-help>div{background:var(--card);color:var(--ink);border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-width:720px;width:100%;max-height:80vh;overflow:auto}
 .fs-help h3{margin:0 0 8px}.fs-help p{margin:0 0 14px;line-height:1.55}
 .fs-help button{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card2)}
+.fs-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.fs-row span{display:flex;flex-direction:column;gap:2px}.fs-row b{font-size:14px}.fs-row small{font-size:12px;color:var(--mute)}
+.fs-row input[type=checkbox]{width:44px;height:26px;appearance:none;border-radius:13px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:background .2s}
+.fs-row input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+.fs-row input[type=checkbox]:checked{background:var(--acc)}.fs-row input[type=checkbox]:checked::after{left:21px}
+.fs-row input[type=time]{font:inherit;font-size:12px;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:1px 4px}
+#bgMore.off{opacity:.45;pointer-events:none}
 </style></head><body>
 <div class="fs-top"><div class="fs-logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13h4l2-6 4 12 3-9 2 3h5"/></svg></div><h1>FiveStorm</h1><button class="q" data-h="about" aria-label="Help">?</button></div>
 <div class="fs-wrap">
@@ -205,13 +212,23 @@ input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%
     <div id="b5Live" style="margin-top:10px"></div><div id="b5Stats"></div><div id="b5Log" style="margin-top:6px"></div>
   </div>
 
-  <div class="card"><div class="ch"><h2>Keep it running</h2></div><div class="mute" style="font-size:13px">While it is watching, FiveStorm keeps itself awake with a notification, so it can run all night. If Android asks, allow it to run in the background (Settings → Apps → FiveStorm → Battery → Unrestricted). After a restart it starts watching again by itself.</div></div>
+  <div class="card" id="bgCard">
+    <div class="ch"><h2>Background running</h2><button class="q" data-h="bg">?</button></div>
+    <label class="fs-row"><span><b>Run in the background</b><small>Keeps watching when the app is closed or the screen is off (shows a notification).</small></span><input type="checkbox" id="bgOn"></label>
+    <div id="bgMore">
+      <label class="fs-row"><span><b>Only while charging</b><small>Runs in the background only when the phone is plugged in.</small></span><input type="checkbox" id="bgChg"></label>
+      <label class="fs-row"><span><b>Only at night</b><small>From <input type="time" id="bgFrom" value="22:00"> to <input type="time" id="bgTo" value="08:00"></small></span><input type="checkbox" id="bgNight"></label>
+      <label class="fs-row"><span><b>Start by itself</b><small>Starts watching on its own at night or when you plug in. FiveStorm waits quietly in the notification bar for that (open it once after restarting the phone).</small></span><input type="checkbox" id="bgAuto"></label>
+    </div>
+    <div class="mute" id="bgState" style="font-size:12.5px;margin-top:8px"></div>
+    <div class="mute" style="font-size:12px;margin-top:6px">If Android still stops it at night: Settings → Apps → FiveStorm → Battery → <b>Unrestricted</b>.</div>
+  </div>
 </div>
 <div class="fs-help" id="help"><div><h3 id="hT"></h3><p id="hP"></p><button id="hC">Close</button></div></div>
 <script>
 const $=s=>document.querySelector(s);const BOT=null;
 function http(url){if(window.__httpMock)return window.__httpMock(url);return fetch(url).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()})}
-const H={about:['FiveStorm','A stand-alone version of the 5-minute Bitcoin lab. Every 5 minutes Polymarket opens a market: will Bitcoin end higher (UP) or lower (DOWN) than it started? A winning share pays $1. Four pretend bots trade it at once: one with your phone\'s real delay and one with a 2 ms server, each in two versions (always first in line, or waiting behind everyone). Results are settled on Polymarket\'s official result. Paper only: Polymarket is not allowed in Ontario.'],b5:['How the lab works','Every 5 minutes Polymarket opens a market: will Bitcoin end the 5 minutes higher (UP) or lower (DOWN) than it started? One winning share pays $1. The lab works out a fair price (half from the live Bitcoin price and its recent volatility, half from the market\'s own price) and keeps a buy order 3¢ below fair on both sides, never more than 1¢ above the best bid already there, the way the viral post described, then re-prices on every Bitcoin tick. The twist: each re-price only reaches the market after that bot\'s delay. Your phone\'s delay is measured live; the other bot gets 2 ms. Fills follow real Polymarket trades (the two \"waits in line\" bots never bid above the best price already offered and wait behind everyone queued there, as if faster rivals always beat them to the front), the 0.05 taker fee is charged when a bot buys from the ask, and each window is settled on Polymarket\'s own official result once it is posted (Coinbase\'s price is only a fallback). It also counts how often buying both UP and DOWN costs less than $1 after fees, and for how long. Paper only: Polymarket is not allowed in Ontario.']};
+const H={about:['FiveStorm','A stand-alone version of the 5-minute Bitcoin lab. Every 5 minutes Polymarket opens a market: will Bitcoin end higher (UP) or lower (DOWN) than it started? A winning share pays $1. Four pretend bots trade it at once: one with your phone\'s real delay and one with a 2 ms server, each in two versions (always first in line, or waiting behind everyone). Results are settled on Polymarket\'s official result. Paper only: Polymarket is not allowed in Ontario.'],bg:['Background running','With this on, FiveStorm keeps watching when you close the app or turn the screen off: Android shows a notification while it runs. You can limit it to when the phone is charging, to night hours, or both (then either one is enough). With "Start by itself" it also begins watching on its own at those times. Turn "Run in the background" off and the lab only runs while the app is open on screen.'],b5:['How the lab works','Every 5 minutes Polymarket opens a market: will Bitcoin end the 5 minutes higher (UP) or lower (DOWN) than it started? One winning share pays $1. The lab works out a fair price (half from the live Bitcoin price and its recent volatility, half from the market\'s own price) and keeps a buy order 3¢ below fair on both sides, never more than 1¢ above the best bid already there, the way the viral post described, then re-prices on every Bitcoin tick. The twist: each re-price only reaches the market after that bot\'s delay. Your phone\'s delay is measured live; the other bot gets 2 ms. Fills follow real Polymarket trades (the two \"waits in line\" bots never bid above the best price already offered and wait behind everyone queued there, as if faster rivals always beat them to the front), the 0.05 taker fee is charged when a bot buys from the ask, and each window is settled on Polymarket\'s own official result once it is posted (Coinbase\'s price is only a fallback). It also counts how often buying both UP and DOWN costs less than $1 after fees, and for how long. Paper only: Polymarket is not allowed in Ontario.']};
 function showHelp(k){const h=H[k]||H.about;$('#hT').textContent=h[0];$('#hP').textContent=h[1];$('#help').classList.add('on')}
 document.addEventListener('click',e=>{const q=e.target.closest('.q');if(q)showHelp(q.dataset.h)});
 $('#hC').onclick=()=>$('#help').classList.remove('on');$('#help').onclick=e=>{if(e.target.id==='help')$('#help').classList.remove('on')};
@@ -318,9 +335,30 @@ function b5Render(){const go=$('#b5Go');if(!go)return;go.textContent=B5.on?'Stop
 setInterval(()=>{if(!document.hidden&&(B5.on||!$('#b5Live').innerHTML))b5Render()},500);
 window.__b5={B5,settle:b5Settle,R:()=>B5R,S:()=>B5S,load:b5Load};$('#b5Go').onclick=b5Toggle;$('#b5Reset').onclick=()=>{B5S={wins:0,sims:{},log:[],gaps:0,gapMs:0,obs:0,ver:4};b5Save();b5Render()};
 
-/* stay awake while watching (foreground notification), resume after a restart */
-let fsBg=null;setInterval(()=>{if(!window.Android)return;try{if(B5.on!==fsBg){fsBg=B5.on;window.Android.bg(B5.on)}
-  if(B5.on){const z=(B5S.sims||{}).phone;window.Android.status('Watching · '+B5S.wins+' windows'+(z?' · your phone '+(z.pnl>=0?'+$':'−$')+Math.abs(z.pnl).toFixed(0):''))}}catch(e){}},5000);
+/* background running: when, and whether to start by itself */
+const BGK='fivestorm.bg';let BG=(()=>{try{return JSON.parse(localStorage.getItem(BGK)||'null')}catch(e){return null}})()||{on:true,chg:false,night:false,from:'22:00',to:'08:00',auto:false};
+let CHG=null;try{navigator.getBattery&&navigator.getBattery().then(b=>{const u=()=>{CHG=b.charging};u();b.addEventListener('chargingchange',u)})}catch(e){}
+function charging(){try{if(window.Android&&window.Android.charging)return!!window.Android.charging()}catch(e){}return CHG===null?null:CHG}
+const mins=t=>{const[h,m]=(t||'0:0').split(':').map(Number);return h*60+m};
+function atNight(){const d=new Date(),n=d.getHours()*60+d.getMinutes(),a=mins(BG.from),b=mins(BG.to);return a<=b?(n>=a&&n<b):(n>=a||n<b)}
+function bgAllowed(){if(!BG.on)return false;if(!BG.chg&&!BG.night)return true;return(BG.chg&&charging()===true)||(BG.night&&atNight())}
+function bgSave(){try{localStorage.setItem(BGK,JSON.stringify(BG))}catch(e){}}
+function bgUI(){$('#bgOn').checked=BG.on;$('#bgChg').checked=BG.chg;$('#bgNight').checked=BG.night;$('#bgAuto').checked=BG.auto;$('#bgFrom').value=BG.from;$('#bgTo').value=BG.to;$('#bgMore').classList.toggle('off',!BG.on);
+  const c=charging(),ok=bgAllowed();
+  $('#bgState').textContent=!BG.on?'Off: the lab runs only while FiveStorm is open on screen.':
+    (ok?'Background running is allowed right now':'Background running is paused right now')+(BG.chg?' · '+(c===true?'charging':c===false?'not charging':'charging unknown'):'')+(BG.night?' · '+(atNight()?'night hours':'daytime'):'')+(BG.auto?' · starts by itself':'')+'.'}
+for(const[id,k]of[['bgOn','on'],['bgChg','chg'],['bgNight','night'],['bgAuto','auto']])$('#'+id).addEventListener('change',e=>{BG[k]=e.target.checked;bgSave();bgTick()});
+for(const[id,k]of[['bgFrom','from'],['bgTo','to']])$('#'+id).addEventListener('change',e=>{BG[k]=e.target.value||BG[k];bgSave();bgTick()});
+let fsBg=null;
+function bgTick(){const allow=bgAllowed();
+  if(allow&&BG.auto&&(BG.chg||BG.night)&&!B5.on)b5Toggle();// its time: start watching on its own
+  const waiting=!B5.on&&BG.on&&BG.auto&&(BG.chg||BG.night);// stay quietly in the notification bar so it can start on time
+  const want=(B5.on&&allow)||waiting;
+  try{if(window.Android){if(want!==fsBg){fsBg=want;window.Android.bg(want)}
+    if(want){const z=(B5S.sims||{}).phone;window.Android.status(B5.on?'Watching · '+B5S.wins+' windows'+(z?' · your phone '+(z.pnl>=0?'+$':'−$')+Math.abs(z.pnl).toFixed(0):''):'Waiting to start'+(BG.night?' at '+BG.from:'')+(BG.chg?(BG.night?' or':'')+' when charging':''))}}}catch(e){}
+  bgUI()}
+setInterval(bgTick,5000);
 try{if(localStorage.getItem('fivestorm.on'))setTimeout(()=>{if(!B5.on)b5Toggle()},1500)}catch(e){}
+setTimeout(bgTick,2000);
 b5Render();
 </script></body></html>
