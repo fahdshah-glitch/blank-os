@@ -22,7 +22,7 @@ public class BotService extends Service {
     static Notification build(Context c) {
         PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(c, "bot")
-                .setContentTitle("PolyStorm engine is running")
+                .setContentTitle("FiveStorm lab is running")
                 .setContentText(Engine.status)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setOngoing(true)
@@ -49,13 +49,13 @@ public class BotService extends Service {
         // If Android killed the app and restarted this service, bring the engine back; the page resumes trading by itself.
         Engine.get(this);
         if (cpu == null) {
-            cpu = ((PowerManager) getSystemService(Context.POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "polystorm:engine");
+            cpu = ((PowerManager) getSystemService(Context.POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fivestorm:engine");
             cpu.acquire();
         }
         if (wifi == null) {
             WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
             int mode = Build.VERSION.SDK_INT >= 29 ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
-            wifi = wm.createWifiLock(mode, "polystorm:wifi");
+            wifi = wm.createWifiLock(mode, "fivestorm:wifi");
             wifi.acquire();
         }
         return START_STICKY;
