@@ -272,20 +272,24 @@ function b5OnBook(){const now=performance.now();
   const sum=au+ad,net=1-sum-B5FEE*(au*(1-au)+ad*(1-ad)),g=B5.gap;if(g.lastT){const dt=Math.min(t-g.lastT,2000);g.obs+=dt;B5S.obs+=dt;if(g.in){g.ms+=dt;B5S.gapMs+=dt}}g.lastT=t;g.best=Math.min(g.best,sum);
   if(net>0&&!g.in){g.in=true;g.n++;B5S.gaps++;g.maxSh=Math.max(g.maxSh,Math.min(B5.bk.up.a.get(au)||0,B5.bk.down.a.get(ad)||0))}else if(net<=0)g.in=false}
 // a finished window waits for Polymarket's official result (which side paid $1); Coinbase is only the fallback
-function b5Settle(){if(!B5.tok||!B5.strike||!B5.btc)return;B5.pendS=B5.pendS||[];B5.pendS.push({t:B5.win,strike:B5.strike,end:B5.btc,R:B5R,guess:B5.btc>=B5.strike,tries:0,next:Date.now()+20000})}
+function b5Settle(){B5.pendS=B5.pendS||[];
+  if(!B5.tok){// the market never loaded for this window (phone paused the app or no internet): show it instead of skipping it silently
+    B5S.log.unshift({t:B5.win,missed:true,r:{}});B5S.log.sort((a,b)=>b.t-a.t);B5S.log.length=Math.min(B5S.log.length,40);B5S.missed=(B5S.missed||0)+1;b5Save();return}
+  const ok=B5.strike&&B5.btc;B5.pendS.push({t:B5.win,strike:B5.strike||0,end:B5.btc||0,R:B5R,guess:ok?B5.btc>=B5.strike:null,tries:0,next:Date.now()+20000})}
 async function b5Official(){const P=B5.pendS||[];if(!P.length)return;const now=Date.now();
   for(const sn of P.slice()){if(now<sn.next||sn.busy)continue;sn.busy=true;sn.tries++;let up=null;
     try{const j=JSON.parse(await http('https://gamma-api.polymarket.com/events?slug=btc-updown-5m-'+sn.t));const m=(j[0]||{}).markets&&j[0].markets[0];
       if(m){const out=JSON.parse(m.outcomes||'["Up","Down"]'),pr=JSON.parse(m.outcomePrices||'[]').map(Number),iu=Math.max(0,out.findIndex(x=>/up/i.test(x)));
         if(pr.length===2&&(pr[iu]>=0.99||pr[1-iu]>=0.99))up=pr[iu]>=0.99}}catch(e){}
     sn.busy=false;sn.next=Date.now()+15000;
-    if(up!==null)b5Finish(sn,up,'official');else if(sn.tries>=60)b5Finish(sn,sn.guess,'coinbase')}}
+    if(up!==null)b5Finish(sn,up,'official');else if(sn.tries>=60&&sn.guess!==null)b5Finish(sn,sn.guess,'coinbase');else if(sn.tries>=240)B5.pendS=B5.pendS.filter(x=>x!==sn)}}
 function b5Finish(sn,up,src){B5.pendS=(B5.pendS||[]).filter(x=>x!==sn);const ln={t:sn.t,up,src,guess:sn.guess,strike:sn.strike,end:sn.end,r:{}};
-  if(src==='official'){B5S.off=(B5S.off||0)+1;if(sn.guess!==up)B5S.miss=(B5S.miss||0)+1}
+  if(src==='official'&&sn.guess!==null){B5S.off=(B5S.off||0)+1;if(sn.guess!==up)B5S.miss=(B5S.miss||0)+1}
   for(const s of b5Sims()){const r=sn.R[s.k];if(!r)continue;const pnl=(up?r.up.n:r.down.n)-r.up.c-r.down.c-r.fee;const z=B5S.sims[s.k]||(B5S.sims[s.k]={pnl:0,w:0,l:0,n:0});
     if(r.fills){z.pnl+=pnl;z.n++;if(pnl>=0)z.w++;else z.l++}ln.r[s.k]={pnl:r.fills?pnl:null,u:r.up.n,d:r.down.n,uc:r.up.n?r.up.c/r.up.n:0,dc:r.down.n?r.down.c/r.down.n:0}}
   B5S.wins++;B5S.log.unshift(ln);B5S.log.sort((a,b)=>b.t-a.t);B5S.log.length=Math.min(B5S.log.length,40);b5Save()}
-async function b5Load(){if(!B5.on)return;b5Official();const w=Math.floor(Date.now()/300000)*300;
+let b5LastT=0;window.tsTick=()=>{if(B5.on&&Date.now()-b5LastT>1900)b5Load()};
+async function b5Load(){if(!B5.on)return;{const n=Date.now();if(b5LastT&&n-b5LastT>30000){B5S.pauseN=(B5S.pauseN||0)+1;B5S.pauseMs=(B5S.pauseMs||0)+(n-b5LastT);b5Save()}b5LastT=n}b5Official();const w=Math.floor(Date.now()/300000)*300;
   if(w!==B5.win){if(B5.win)b5Settle();B5.win=w;B5.tok=null;B5.strike=0;clearInterval(B5.ping);try{B5.ws&&B5.ws.close()}catch(e){}B5.ws=null;b5NewWindow();for(const k of['up','down']){B5.bk[k].b.clear();B5.bk[k].a.clear()}B5.gap.in=false}
   if(!B5.tok){try{const j=JSON.parse(await http('https://gamma-api.polymarket.com/events?slug=btc-updown-5m-'+w));const m=(j[0]||{}).markets&&j[0].markets[0];if(!m)throw new Error('not listed yet');
       const ids=JSON.parse(m.clobTokenIds||'[]'),out=JSON.parse(m.outcomes||'["Up","Down"]');const iu=out.findIndex(x=>/up/i.test(x));
@@ -311,7 +315,7 @@ function b5Cb(){try{B5.cb&&B5.cb.close()}catch(e){}const ws=new WebSocket('wss:/
       if(B5.sp.length>=60){let ss=0,sec=0;for(let i=1;i<B5.sp.length;i++){const d=B5.sp[i][1]-B5.sp[i-1][1];ss+=d*d;sec+=(B5.sp[i][0]-B5.sp[i-1][0])/1000}B5.v=Math.min(1e-6,Math.max(3.9e-9,ss/Math.max(1,sec)))}}
     B5.btc=p;B5.btcT=t;if(!B5.strike&&B5.win&&t>=B5.win*1000&&t-B5.win*1000<4000)B5.strike=p;if(t-B5.lastTickT>=50){B5.lastTickT=t;b5Quote()}};
   ws.onclose=()=>{if(B5.cb===ws&&B5.on)setTimeout(()=>{if(B5.cb===ws&&B5.on)b5Cb()},2000)}}
-function b5Toggle(){B5.on=!B5.on;try{localStorage.setItem('fivestorm.on',B5.on?'1':'')}catch(e){}if(B5.on){B5.win=0;B5.gap={in:false,t0:0,n:0,ms:0,obs:0,lastT:0,best:9,maxSh:0};b5Cb();b5Load();B5.tmr=setInterval(b5Load,2000)}
+function b5Toggle(){B5.on=!B5.on;b5LastT=0;try{localStorage.setItem('fivestorm.on',B5.on?'1':'')}catch(e){}if(B5.on){B5.win=0;B5.gap={in:false,t0:0,n:0,ms:0,obs:0,lastT:0,best:9,maxSh:0};b5Cb();b5Load();B5.tmr=setInterval(b5Load,2000)}
   else{clearInterval(B5.tmr);clearInterval(B5.ping);try{B5.ws&&B5.ws.close()}catch(e){}try{B5.cb&&B5.cb.close()}catch(e){}B5.ws=B5.cb=null;B5.tok=null}b5Render()}
 const c2=x=>x?(x*100).toFixed(0)+'¢':'–',d2=x=>(x>=0?'+$':'−$')+Math.abs(x).toFixed(2);
 function b5Render(){const go=$('#b5Go');if(!go)return;go.textContent=B5.on?'Stop watching':'Start watching';go.classList.toggle('stop',B5.on);
@@ -329,8 +333,8 @@ function b5Render(){const go=$('#b5Go');if(!go)return;go.textContent=B5.on?'Stop
   $('#b5Stats').innerHTML='<h3 style="margin:12px 0 6px">Results so far ('+S2.wins+' windows)</h3>'+
     '<div class="b5t"><span></span><span>Windows traded</span><span>Won / lost</span><span>Total</span>'+sims.map(s=>{const z=S2.sims[s.k]||{pnl:0,w:0,l:0,n:0};return '<b>'+s.n+'</b><span>'+z.n+'</span><span>'+z.w+' / '+z.l+'</span><span class="'+(z.pnl>=0?'pos':'neg')+'">'+d2(z.pnl)+'</span>'}).join('')+'</div>'+
     '<div class="mute" style="font-size:12.5px;margin-top:8px">Real "buy both for under $1 after fees" gaps seen: <b>'+S2.gaps+'</b>, open '+(S2.obs?(S2.gapMs/S2.obs*100).toFixed(2):'0')+'% of the time'+(g.n?', average '+Math.round(g.ms/g.n)+' ms each this session':'')+'. Cheapest pair this session: '+(g.best<9?(g.best*100).toFixed(0)+'¢':'–')+'. A gap shorter than your delay is gone before your order arrives.</div>'+
-    '<div class="mute" style="font-size:12.5px;margin-top:6px">Windows are settled on Polymarket\'s official result (✓) about a minute after they close'+(B5S.off?'; Coinbase\'s call disagreed with it in <b>'+(B5S.miss||0)+' of '+B5S.off+'</b>':'')+'. '+((B5.pendS||[]).length?(B5.pendS.length+' waiting for the official result.'):'')+'</div>';
-  $('#b5Log').innerHTML=S2.log.slice(0,12).map(l=>{const a=l.r.phone||{},b=l.r.fast||{},a2=l.r.phoneS,b2=l.r.fastS;return '<div class="tr"><div class="n"><span class="sd '+(l.up?'buy':'sell')+'">'+(l.up?'UP':'DOWN')+(l.src==='official'?' ✓':'')+'</span><span>'+new Date(l.t*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · BTC '+(l.end>=l.strike?'+':'')+(l.end-l.strike).toFixed(0)+(l.src==='official'&&l.guess!==l.up?' · Coinbase said '+(l.guess?'UP':'DOWN'):'')+'</span></div><div class="r">'+
+    '<div class="mute" style="font-size:12.5px;margin-top:6px">Windows are settled on Polymarket\'s official result (✓) about a minute after they close'+(B5S.off?'; Coinbase\'s call disagreed with it in <b>'+(B5S.miss||0)+' of '+B5S.off+'</b>':'')+'. '+((B5.pendS||[]).length?(B5.pendS.length+' waiting for the official result. '):'')+(B5S.pauseN?'The phone paused the lab '+B5S.pauseN+' time'+(B5S.pauseN>1?'s':'')+' ('+Math.round(B5S.pauseMs/60000)+' min in total)'+(B5S.missed?', '+B5S.missed+' window'+(B5S.missed>1?'s':'')+' not watched':'')+'.':'')+'</div>';
+  $('#b5Log').innerHTML=S2.log.slice(0,12).map(l=>{if(l.missed)return '<div class="tr"><div class="n"><span class="sd">—</span><span>'+new Date(l.t*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · not watched</span></div><div class="r mute" style="font-size:12px">the app was paused or offline</div></div>';const a=l.r.phone||{},b=l.r.fast||{},a2=l.r.phoneS,b2=l.r.fastS;return '<div class="tr"><div class="n"><span class="sd '+(l.up?'buy':'sell')+'">'+(l.up?'UP':'DOWN')+(l.src==='official'?' ✓':'')+'</span><span>'+new Date(l.t*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · BTC '+(l.strike?(l.end>=l.strike?'+':'')+(l.end-l.strike).toFixed(0):'?')+(l.src==='official'&&l.guess!=null&&l.guess!==l.up?' · Coinbase said '+(l.guess?'UP':'DOWN'):'')+'</span></div><div class="r">'+
     '<span class="'+((a.pnl||0)>=0?'pos':'neg')+'">You '+(a.pnl==null?'no fills':d2(a.pnl))+'</span> · <span class="'+((b.pnl||0)>=0?'pos':'neg')+'">2 ms '+(b.pnl==null?'no fills':d2(b.pnl))+'</span>'+(a2?'<br><span class="mute" style="font-size:11.5px">in line: you '+(a2.pnl==null?'no fills':d2(a2.pnl))+' · 2 ms '+(b2&&b2.pnl!=null?d2(b2.pnl):'no fills')+'</span>':'')+'</div></div>'}).join('')||'<div class="mute" style="font-size:12.5px">Finished windows will appear here.</div>'}
 setInterval(()=>{if(!document.hidden&&(B5.on||!$('#b5Live').innerHTML))b5Render()},500);
 window.__b5={B5,settle:b5Settle,R:()=>B5R,S:()=>B5S,load:b5Load};$('#b5Go').onclick=b5Toggle;$('#b5Reset').onclick=()=>{B5S={wins:0,sims:{},log:[],gaps:0,gapMs:0,obs:0,ver:4};b5Save();b5Render()};
