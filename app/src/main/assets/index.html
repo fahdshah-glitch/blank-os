@@ -1491,8 +1491,8 @@ setInterval(()=>{sesTick();if(!document.hidden)renderNow()},1000);
 const B5={on:false,win:0,tok:null,bk:{up:{b:new Map(),a:new Map()},down:{b:new Map(),a:new Map()}},btc:0,btcT:0,strike:0,ws:null,cb:null,v:7.9e-9,lastTickT:0,
   cbLag:150,rtt:200,gap:{in:false,t0:0,n:0,ms:0,obs:0,lastT:0,best:9,maxSh:0},tmr:null,ping:null,msg:'',fail:0};
 const B5K='polystorm.b5v2';let B5S=(()=>{try{return JSON.parse(localStorage.getItem(B5K)||'null')}catch(e){return null}})()||{wins:0,sims:{},log:[],gaps:0,gapMs:0,obs:0};
-if(B5S.ver!==3){B5S={wins:0,sims:{},log:[],gaps:0,gapMs:0,obs:0,ver:3}}
-if(B5S.ver!==2&&B5S.ver!==3){delete B5S.sims.phoneS;delete B5S.sims.fastS;for(const l of B5S.log){delete l.r.phoneS;delete l.r.fastS}B5S.ver=2}
+if(B5S.ver!==4){B5S={wins:0,sims:{},log:[],gaps:0,gapMs:0,obs:0,ver:4}}
+if(false){delete B5S.sims.phoneS;delete B5S.sims.fastS;for(const l of B5S.log){delete l.r.phoneS;delete l.r.fastS}B5S.ver=2}
 const B5FEE=0.05,B5RUNG=5,B5CAP=300,B5EDGE=0.03;
 function b5Save(){try{localStorage.setItem(B5K,JSON.stringify(B5S))}catch(e){}}
 function b5Sims(){const L=Math.round(Math.min(2000,Math.max(40,B5.cbLag+B5.rtt/2+30)));return[{k:'phone',n:'Your phone',lat:L},{k:'fast',n:'2 ms server',lat:2},{k:'phoneS',n:'Phone · waits in line',lat:L,strict:true},{k:'fastS',n:'2 ms · waits in line',lat:2,strict:true}]}
@@ -1513,7 +1513,7 @@ function b5Live(r,now){while(r.pend.length&&r.pend[0].at<=now){const q=r.pend.sh
     // strict: a new price puts the bot at the back of the line: everyone already waiting at each price is ahead of it
     if(r.qa)for(const k of['up','down'])if(q[k]!==r.cur[k])r.qa[k]=new Map(B5.bk[k].b);r.cur=q}return r.cur}
 function b5Fill(r,side,px,n,taker){const h=r[side];if(h.n>=B5CAP)return 0;n=Math.floor(Math.min(n,B5CAP-h.n));if(n<1)return 0;h.n+=n;h.c+=n*px;if(taker)r.fee+=n*B5FEE*px*(1-px);r.fills++;return n}
-function b5OnTrade(side,price,size,takerSide){if(takerSide!=='SELL')return;const now=performance.now();
+function b5OnTrade(side,price,size,takerSide){if(takerSide!=='SELL'||!B5.tok)return;const bb=b5Best(B5.bk[side].b,true),ba=b5Best(B5.bk[side].a,false);if(!bb||!ba||price<bb-0.10)return;const now=performance.now();
   for(const s of b5Sims()){const r=B5R[s.k];if(!r)continue;const top=b5Live(r,now)[side];if(!top||top<price-1e-9)continue;
     let rem=size;for(let p=top;p>=price-1e-9&&rem>0;p=Math.round((p-0.01)*100)/100){
       if(r.qa){const qa=r.qa[side],lvl=B5.bk[side].b.get(p);let ah=Math.min(qa.get(p)||0,lvl==null?0:lvl);const dec=Math.min(ah,rem);qa.set(p,ah-dec);rem-=dec;if(rem<=0)break}
@@ -1541,7 +1541,7 @@ function b5Finish(sn,up,src){B5.pendS=(B5.pendS||[]).filter(x=>x!==sn);const ln=
     if(r.fills){z.pnl+=pnl;z.n++;if(pnl>=0)z.w++;else z.l++}ln.r[s.k]={pnl:r.fills?pnl:null,u:r.up.n,d:r.down.n,uc:r.up.n?r.up.c/r.up.n:0,dc:r.down.n?r.down.c/r.down.n:0}}
   B5S.wins++;B5S.log.unshift(ln);B5S.log.sort((a,b)=>b.t-a.t);B5S.log.length=Math.min(B5S.log.length,40);b5Save()}
 async function b5Load(){if(!B5.on)return;b5Official();const w=Math.floor(Date.now()/300000)*300;
-  if(w!==B5.win){if(B5.win)b5Settle();B5.win=w;B5.tok=null;B5.strike=0;b5NewWindow();for(const k of['up','down']){B5.bk[k].b.clear();B5.bk[k].a.clear()}B5.gap.in=false}
+  if(w!==B5.win){if(B5.win)b5Settle();B5.win=w;B5.tok=null;B5.strike=0;clearInterval(B5.ping);try{B5.ws&&B5.ws.close()}catch(e){}B5.ws=null;b5NewWindow();for(const k of['up','down']){B5.bk[k].b.clear();B5.bk[k].a.clear()}B5.gap.in=false}
   if(!B5.tok){try{const j=JSON.parse(await http('https://gamma-api.polymarket.com/events?slug=btc-updown-5m-'+w));const m=(j[0]||{}).markets&&j[0].markets[0];if(!m)throw new Error('not listed yet');
       const ids=JSON.parse(m.clobTokenIds||'[]'),out=JSON.parse(m.outcomes||'["Up","Down"]');const iu=out.findIndex(x=>/up/i.test(x));
       B5.tok={up:ids[iu<0?0:iu],down:ids[iu<0?1:1-iu],q:(j[0].title||m.question||'')};B5.fail=0;B5.msg='';b5Ws()}
@@ -1551,7 +1551,7 @@ async function b5Load(){if(!B5.on)return;b5Official();const w=Math.floor(Date.no
 function b5Ws(){try{B5.ws&&B5.ws.close()}catch(e){}clearInterval(B5.ping);const tok=B5.tok;if(!tok)return;
   const ws=new WebSocket('wss://ws-subscriptions-clob.polymarket.com/ws/market');B5.ws=ws;let pt=0;
   ws.onopen=()=>{ws.send(JSON.stringify({assets_ids:[tok.up,tok.down],type:'market',custom_feature_enabled:true}));B5.ping=setInterval(()=>{try{pt=performance.now();ws.send('PING')}catch(e){}},10000)};
-  ws.onmessage=e=>{if(B5.ws!==ws)return;if(e.data==='PONG'){if(pt)B5.rtt=B5.rtt*0.7+(performance.now()-pt)*0.3;return}let d;try{d=JSON.parse(e.data)}catch(x){return}
+  ws.onmessage=e=>{if(B5.ws!==ws||B5.tok!==tok)return;if(e.data==='PONG'){if(pt)B5.rtt=B5.rtt*0.7+(performance.now()-pt)*0.3;return}let d;try{d=JSON.parse(e.data)}catch(x){return}
     for(const m of Array.isArray(d)?d:[d]){const side=m.asset_id===tok.up?'up':m.asset_id===tok.down?'down':null;
       if(m.event_type==='book'&&side){const k=B5.bk[side];k.b.clear();k.a.clear();for(const x of m.bids||[])k.b.set(+x.price,+x.size);for(const x of m.asks||[])k.a.set(+x.price,+x.size)}
       else if(m.event_type==='price_change'){for(const c of m.price_changes||[]){const sd=c.asset_id===tok.up?'up':c.asset_id===tok.down?'down':null;if(!sd)continue;const mp=c.side==='BUY'?B5.bk[sd].b:B5.bk[sd].a;if(+c.size>0)mp.set(+c.price,+c.size);else mp.delete(+c.price)}}
@@ -1588,7 +1588,7 @@ function b5Render(){const go=$('#b5Go');if(!go)return;go.textContent=B5.on?'Stop
   $('#b5Log').innerHTML=S2.log.slice(0,12).map(l=>{const a=l.r.phone||{},b=l.r.fast||{},a2=l.r.phoneS,b2=l.r.fastS;return '<div class="tr"><div class="n"><span class="sd '+(l.up?'buy':'sell')+'">'+(l.up?'UP':'DOWN')+(l.src==='official'?' ✓':'')+'</span><span>'+new Date(l.t*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · BTC '+(l.end>=l.strike?'+':'')+(l.end-l.strike).toFixed(0)+(l.src==='official'&&l.guess!==l.up?' · Coinbase said '+(l.guess?'UP':'DOWN'):'')+'</span></div><div class="r">'+
     '<span class="'+((a.pnl||0)>=0?'pos':'neg')+'">You '+(a.pnl==null?'no fills':d2(a.pnl))+'</span> · <span class="'+((b.pnl||0)>=0?'pos':'neg')+'">2 ms '+(b.pnl==null?'no fills':d2(b.pnl))+'</span>'+(a2?'<br><span class="mute" style="font-size:11.5px">in line: you '+(a2.pnl==null?'no fills':d2(a2.pnl))+' · 2 ms '+(b2&&b2.pnl!=null?d2(b2.pnl):'no fills')+'</span>':'')+'</div></div>'}).join('')||'<div class="mute" style="font-size:12.5px">Finished windows will appear here.</div>'}
 setInterval(()=>{if(!document.hidden&&(B5.on||!$('#b5Live').innerHTML))b5Render()},500);
-window.__b5={B5,settle:b5Settle,R:()=>B5R,S:()=>B5S,load:b5Load};$('#b5Go').onclick=b5Toggle;window.__labOn=()=>B5.on;if(!BOT){try{if(localStorage.getItem('polystorm.b5on'))setTimeout(()=>{if(!B5.on)b5Toggle()},3000)}catch(e){}}$('#b5Reset').onclick=()=>{B5S={wins:0,sims:{},log:[],gaps:0,gapMs:0,obs:0,ver:3};b5Save();b5Render()};
+window.__b5={B5,settle:b5Settle,R:()=>B5R,S:()=>B5S,load:b5Load};$('#b5Go').onclick=b5Toggle;window.__labOn=()=>B5.on;if(!BOT){try{if(localStorage.getItem('polystorm.b5on'))setTimeout(()=>{if(!B5.on)b5Toggle()},3000)}catch(e){}}$('#b5Reset').onclick=()=>{B5S={wins:0,sims:{},log:[],gaps:0,gapMs:0,obs:0,ver:4};b5Save();b5Render()};
 marketsUI();connectMarkets();setInterval(marketsUI,30000);startFeeds();document.querySelectorAll('[data-k="arb.on"],[data-k="pr.on"],[data-k="allowShort"],[data-k="cbTaker"]').forEach(e=>e.disabled=true);tab(UI.tab||'home');applyTheme();setInterval(render,250);
 if(!UI.toured&&!BOT)setTimeout(()=>tour(0),400);
 if(UI.wasRunning&&activeN())setTimeout(()=>{if(!running&&!halted){$('#go').click()}},3500);// resume after a restart
