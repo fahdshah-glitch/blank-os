@@ -69,6 +69,20 @@ public final class Engine {
         }
     }
 
+    // While running in the background Android slows a hidden page's timers down to about once a minute.
+    // A native once-a-second heartbeat keeps the page's own clock ticking on time.
+    static final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    static boolean beating;
+    static final Runnable beat = new Runnable() { public void run() {
+        if (!beating) return;
+        WebView w = web;
+        if (w != null) { w.onResume(); w.resumeTimers(); w.evaluateJavascript("window.tsTick&&window.tsTick()", null); }
+        main.postDelayed(this, 1000);
+    }};
+    static void heartbeat(boolean on) {
+        main.post(() -> { if (on && !beating) { beating = true; main.post(beat); } else if (!on) { beating = false; main.removeCallbacks(beat); } });
+    }
+
     static final class Bridge {
         private final Context app;
         Bridge(Context app) { this.app = app; }
@@ -76,6 +90,7 @@ public final class Engine {
         /** Engine (or any Lab bot) running: keep the background service up; stopped: let it go. */
         @JavascriptInterface public void bg(boolean on) {
             running = on;
+            heartbeat(on);
             Intent i = new Intent(app, BotService.class);
             try {
                 if (on) app.startForegroundService(i); else app.stopService(i);
