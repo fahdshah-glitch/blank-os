@@ -20,7 +20,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HOME, ".local", "share", "storm")
 PROF = os.path.join(HOME, ".config", "storm")
 STATE = os.path.join(DATA, "state.json")
-APPS = {"tickstorm": "TickStorm", "polystorm": "PolyStorm", "forexstorm": "ForexStorm"}
+APPS = {"tickstorm": "TickStorm", "polystorm": "PolyStorm", "forexstorm": "ForexStorm", "fivestorm": "FiveStorm"}
 ALLOW = ("api.kraken.com", "api.exchange.coinbase.com", "gamma-api.polymarket.com", "data-api.polymarket.com",
          "clob.polymarket.com", "api-fxpractice.oanda.com", "api-fxtrade.oanda.com",
          "stream-fxpractice.oanda.com", "stream-fxtrade.oanda.com")

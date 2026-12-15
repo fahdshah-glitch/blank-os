@@ -15,7 +15,7 @@ chmod +x "$HOME/.local/bin/storm"
 for rc in "$HOME/.bashrc" "$HOME/.profile"; do
   grep -q 'storm: local bin' "$rc" 2>/dev/null || printf '\n# storm: local bin\nexport PATH="$HOME/.local/bin:$PATH"\n' >> "$rc"
 done
-for a in tickstorm:TickStorm:"Crypto HFT paper-trading bot" polystorm:PolyStorm:"Polymarket paper bot and 5-minute Bitcoin lab" forexstorm:ForexStorm:"Forex paper-trading bot on OANDA prices"; do
+for a in tickstorm:TickStorm:"Crypto HFT paper-trading bot" polystorm:PolyStorm:"Polymarket paper bot and 5-minute Bitcoin lab" forexstorm:ForexStorm:"Forex paper-trading bot on OANDA prices" fivestorm:FiveStorm:"5-minute Bitcoin lab (paper)"; do
   k=${a%%:*}; rest=${a#*:}; n=${rest%%:*}; d=${rest#*:}
   cat > "$HOME/.local/share/applications/storm-$k.desktop" <<EOD
 [Desktop Entry]
@@ -51,5 +51,5 @@ else
 fi
 echo
 echo "Done. Open them from your app list (TickStorm, PolyStorm, ForexStorm),"
-echo "or type:  storm open tickstorm   (or polystorm / forexstorm)"
+echo "or type:  storm open tickstorm   (or polystorm / forexstorm / fivestorm)"
 echo "(In this same window, type the full path once:  $HOME/.local/bin/storm open polystorm )"

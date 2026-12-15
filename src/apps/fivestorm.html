@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FiveStorm</title>
+<meta name="theme-color" content="#0b1117">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark light;--bg:light-dark(#f2f5f7,#0b1117);--card:light-dark(#ffffff,#121a22);--card2:light-dark(#edf1f4,#17212b);--line:light-dark(#dde4ea,#1f2b36);--ink:light-dark(#0e1a24,#e8eef4);--mute:light-dark(#5a6b7a,#8494a4);--bid:light-dark(#08876c,#1fc79f);--ask:light-dark(#cf3442,#f2606c);--acc:light-dark(#0a7480,#36c9c0);--accInk:light-dark(#ffffff,#05201f);--warn:light-dark(#9a5d00,#f2b84b);--shadow:light-dark(0 1px 2px rgba(16,30,45,.06),none)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h2{font-size:15px;font-weight:700;margin:0}
+button{font:inherit;font-weight:600;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pos{color:var(--bid)}.neg{color:var(--ask)}.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.nowl{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:14px;line-height:1.4}.nowl i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--acc);margin-top:6px}.nowl i.off{background:var(--mute)}.sesg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;border-top:1px solid var(--line);padding-top:10px}.sesg b{display:block;font-size:15px}.sesg span{font-size:11.5px;color:var(--mute)}
+.b5g{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:4px}.b5g span{display:block;font-size:11.5px;color:var(--mute)}.b5g b{font-size:14px}.b5t{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:6px 8px;margin-top:10px;font-size:12.5px;align-items:center}.b5t>span:nth-child(-n+4){color:var(--mute);font-size:11.5px}
+
+
+.bar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
+.bar>div{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;letter-spacing:-.01em}
+.logo svg{width:30px;height:30px;border-radius:8px}
+.chip{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:99px;background:var(--card2);color:var(--mute);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}.dot.on{background:var(--bid);box-shadow:0 0 0 3px color-mix(in srgb,var(--bid) 25%,transparent)}.dot.err{background:var(--ask)}
+.sp{flex:1}
+.ib{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;padding:0}
+.ib svg{width:18px;height:18px}
+
+
+main{max-width:760px;margin:0 auto;padding:14px 14px calc(96px + env(safe-area-inset-bottom))}
+.view{display:none;gap:12px;flex-direction:column}.view.on{display:flex}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.q{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--mute);font-size:12px;font-weight:700;padding:0;line-height:20px;flex:none}
+.lbl{font-size:12.5px;color:var(--mute);font-weight:500;display:flex;align-items:center;gap:6px}
+
+
+.hero{padding:18px 16px 14px;background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 16%,var(--card)),var(--card) 60%)}
+.bal{font-size:36px;font-weight:800;letter-spacing:-.025em;line-height:1.1;margin:4px 0 8px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px;background:var(--card2)}
+.pill.pos{background:color-mix(in srgb,var(--bid) 15%,transparent)}.pill.neg{background:color-mix(in srgb,var(--ask) 15%,transparent)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.stats b{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats span{font-size:11.5px;color:var(--mute)}
+.eng{display:grid;gap:12px}
+.vault{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--bid) 10%,var(--card2))}
+.vault b{display:block;font-size:18px;color:var(--bid)}
+.mini:disabled{opacity:.45}
+.mini{min-height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card2);font-size:12.5px}
+.tips{display:grid;gap:10px}
+.qrows{display:grid;gap:8px}.qr{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}.qr b{text-align:right;font-size:14px}
+.mood{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--card2)}.mood i{display:block;height:100%}
+.tip{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;font-size:13.5px}
+.tip i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:14px;background:var(--card2);color:var(--acc)}
+.tip.bad i{color:var(--ask)}.tip.good i{color:var(--bid)}
+.tip b{display:block;font-size:14px}.tip span{color:var(--mute)}
+.lvl{font-size:12px;font-weight:700;padding:3px 9px;border-radius:7px;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
+.coach{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.coach i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--mute)}
+.coach.run i{background:var(--bid);animation:pulse 1.6s infinite}.coach.halt i{background:var(--ask)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bid) 50%,transparent)}70%{box-shadow:0 0 0 7px color-mix(in srgb,var(--bid) 0%,transparent)}}
+.btns{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.go{min-height:52px;border-radius:13px;border:0;background:var(--acc);color:var(--accInk);font-size:16px;font-weight:700}
+.go.stop{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
+.kill{min-height:52px;padding:0 18px;border-radius:13px;border:1px solid color-mix(in srgb,var(--ask) 45%,transparent);background:color-mix(in srgb,var(--ask) 12%,transparent);color:var(--ask)}
+#banner.win{background:color-mix(in srgb,var(--bid) 16%,transparent);color:var(--bid)}
+#banner{display:none;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--ask) 14%,transparent);color:var(--ask);font-weight:600;font-size:14px}
+canvas{width:100%;height:170px;display:block}
+.gs{display:grid;gap:12px}
+.gg .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:5px}
+.meter{position:relative;height:8px;border-radius:4px;background:var(--card2)}
+.meter b{position:absolute;top:0;bottom:0;left:50%;border-radius:4px}
+.meter::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--line)}
+.meter u{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:1px;background:var(--warn)}
+.edge{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.ebar{display:grid;gap:6px;margin:10px 0 6px;font-size:12.5px}
+.ebar div{display:grid;grid-template-columns:96px minmax(0,1fr) 62px;gap:8px;align-items:center}
+.ebar s{display:block;height:10px;border-radius:5px;text-decoration:none}
+.ebar b{text-align:right}
+.book{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;font-size:12.5px}
+.bh{display:flex;justify-content:space-between;color:var(--mute);font-size:11.5px;padding:0 6px 4px}
+.lv{position:relative;display:flex;justify-content:space-between;padding:3px 6px;border-radius:4px;overflow:hidden}
+.lv i{position:absolute;top:0;bottom:0;opacity:.16}
+.b .lv i{right:0;background:var(--bid)}.a .lv i{left:0;background:var(--ask)}
+.lv span{position:relative}.b .lv .p{color:var(--bid);font-weight:600}.a .lv .p{color:var(--ask);font-weight:600}
+.lv.me{outline:1.5px solid var(--acc);outline-offset:-1.5px}
+.spr{text-align:center;font-size:13px;margin-top:8px;color:var(--mute)}.spr b{color:var(--ink)}
+
+
+.st h3{margin:0;font-size:16px;font-weight:700}
+.st p{margin:8px 0 0;font-size:13.5px;color:var(--mute)}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc);margin-left:6px;vertical-align:2px}
+.badge.adv{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.sw{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:15px;background:var(--card2);border:1px solid var(--line);position:relative;flex:none;cursor:pointer;margin:0;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--mute);transition:transform .2s,background .2s}
+.sw:checked{background:var(--acc);border-color:var(--acc)}.sw:checked::after{transform:translateX(20px);background:#fff}
+.stt{font-size:12.5px;margin-top:10px;font-weight:600}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--acc);list-style:none;min-height:32px;display:flex;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"›";margin-left:6px;transition:transform .2s;font-size:18px}details[open] summary::after{transform:rotate(90deg)}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.f label{font-size:12.5px;color:var(--mute);display:grid;gap:4px;align-content:end}
+input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:var(--card2);color:var(--ink)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.row+.row{border-top:1px solid var(--line)}
+.row .t{font-size:14.5px;font-weight:600}.row .d{font-size:12.5px;color:var(--mute)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--card2)}
+.seg button{min-height:42px;border:0;border-radius:9px;background:none;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.profs{display:grid;gap:8px}
+.pf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;padding:12px 14px;border-radius:13px;border:1.5px solid var(--line);background:var(--card2);min-height:44px}
+.pf b{font-size:15px}.pf span{grid-column:1/-1;font-size:12.5px;color:var(--mute);font-weight:500}
+.pf.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card))}
+.risk{display:flex;gap:3px;align-items:center;font-size:11.5px;color:var(--mute);font-weight:600}.risk i{width:7px;height:7px;border-radius:2px;background:var(--line)}.risk i.on{background:var(--warn)}
+
+
+.tl{display:grid}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.tr:last-child{border:0}
+.tr .n{font-weight:600;font-size:14px;display:flex;gap:6px;align-items:center}
+.sd{font-size:11px;font-weight:700;padding:1px 7px;border-radius:5px;flex:none}
+.sd.buy{background:color-mix(in srgb,var(--bid) 16%,transparent);color:var(--bid)}.sd.sell{background:color-mix(in srgb,var(--ask) 16%,transparent);color:var(--ask)}.sd.both{background:var(--card2);color:var(--mute)}
+.tr .m{font-size:12.5px;color:var(--mute)}
+.tr .r{text-align:right;font-weight:700;font-size:14px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sum div{background:var(--card2);border-radius:12px;padding:10px}
+.sum b{display:block;font-size:17px}.sum span{font-size:12px;color:var(--mute)}
+.bs{display:grid;grid-template-columns:minmax(0,1fr) 54px 86px;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.bs:last-child{border:0}.bs b{text-align:right}.bs .c{text-align:right;color:var(--mute);font-size:12.5px}
+.dy{display:grid;grid-template-columns:86px minmax(0,1fr) 80px;gap:8px;align-items:center;padding:6px 0;font-size:13px}
+.dy .tk{position:relative;height:10px;background:var(--card2);border-radius:5px}
+.dy .tk s{position:absolute;top:0;bottom:0;border-radius:5px;text-decoration:none}
+.dy b{text-align:right}
+
+
+.lb{display:grid;gap:8px}
+.bot{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:12px;border-radius:13px;background:var(--card2)}
+.bot .rk{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:800;background:var(--card);font-size:13px}
+.bot.lead .rk{background:var(--acc);color:var(--accInk)}
+.bot .nm{font-weight:700;font-size:14.5px}.bot .sub{font-size:12.5px;color:var(--mute)}
+.bot .rt{text-align:right;font-weight:800;font-size:16px}
+.bot .act{grid-column:2/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+#frames{position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;overflow:hidden}
+#frames iframe{width:360px;height:640px;border:0}
+#frames.open{inset:0;width:auto;height:auto;opacity:1;pointer-events:auto;z-index:70;background:var(--bg)}
+#frames.open iframe{position:absolute;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
+#frames.open iframe.show{top:calc(56px + env(safe-area-inset-top));width:100%;height:calc(100% - 56px - env(safe-area-inset-top));opacity:1;pointer-events:auto}
+#fbar{display:none;position:absolute;left:0;right:0;top:0;height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;align-items:center;gap:10px;background:var(--card);border-bottom:1px solid var(--line)}
+#frames.open #fbar{display:flex}
+#fbar b{font-size:16px}
+.bot{cursor:pointer}.bot .open{font-size:12.5px;color:var(--acc);font-weight:600}
+
+
+.steps{counter-reset:s;display:grid;gap:14px;margin:4px 0 0;padding:0;list-style:none}
+.steps li{counter-increment:s;display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px}
+.steps li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--acc);color:var(--accInk);font-weight:800;display:grid;place-items:center;font-size:14px}
+.steps b{display:block;font-size:15px}.steps span{font-size:13.5px;color:var(--mute)}
+.gl div{padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px}.gl div:last-child{border:0}
+.gl b{display:block;font-size:14px;margin-bottom:2px}
+.gl span{color:var(--mute)}
+.wbtn{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card2)}
+
+
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs>div{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.tabs button{border:0;background:none;display:grid;justify-items:center;gap:3px;padding:6px 0;min-height:52px;font-size:10.5px;font-weight:600;color:var(--mute)}
+.tabs svg{width:22px;height:22px}
+.tabs button.on{color:var(--acc)}
+
+
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
+.scrim.on{display:flex}
+.sheet{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 16px}
+.sheet h3{margin:0 0 8px;font-size:20px;font-weight:800;letter-spacing:-.01em}
+.sheet p{margin:0 0 14px;color:var(--mute);font-size:14.5px}
+.tourArt{height:130px;border-radius:16px;margin-bottom:16px;display:grid;place-items:center;background:linear-gradient(150deg,color-mix(in srgb,var(--acc) 28%,var(--card2)),var(--card2))}
+.tourArt svg{width:120px;height:90px}
+.dots{display:flex;gap:6px;justify-content:center;margin:4px 0 16px}.dots i{width:7px;height:7px;border-radius:4px;background:var(--line)}.dots i.on{background:var(--acc);width:20px}
+.sb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+.sb button{min-height:50px;border-radius:13px;border:1px solid var(--line);background:var(--card2);padding:0 18px}
+.sb .pr{background:var(--acc);color:var(--accInk);border:0}
+
+.fs-top{display:flex;align-items:center;gap:10px;padding:14px 16px calc(10px) 16px;padding-top:max(14px,env(safe-area-inset-top));position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+.fs-logo{width:38px;height:38px;border-radius:11px;background:var(--card2);display:grid;place-items:center}
+.fs-top h1{font-size:19px;margin:0;font-weight:800;flex:1}
+.fs-wrap{max-width:720px;margin:0 auto;padding:12px 12px 40px}
+.fs-wrap .card{margin-bottom:12px}
+.fs-help{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.fs-help.on{display:flex}.fs-help>div{background:var(--card);color:var(--ink);border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-width:720px;width:100%;max-height:80vh;overflow:auto}
+.fs-help h3{margin:0 0 8px}.fs-help p{margin:0 0 14px;line-height:1.55}
+.fs-help button{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card2)}
+</style></head><body>
+<div class="fs-top"><div class="fs-logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13h4l2-6 4 12 3-9 2 3h5"/></svg></div><h1>FiveStorm</h1><button class="q" data-h="about" aria-label="Help">?</button></div>
+<div class="fs-wrap">
+  <div class="card" id="b5Card">
+    <div class="ch"><h2>Live lab</h2><button class="q" data-h="b5">?</button></div>
+    <div class="mute" style="font-size:12.5px;margin-bottom:8px">Paper test of the "ladder" idea from that viral post, on Polymarket's live Bitcoin Up or Down 5-minute markets. Pretend bots bid on UP and DOWN: one with your phone's real delay, one with a 2 ms server, plus a copy of each that never outbids anyone: it only joins the best price already offered and waits behind everyone there. Nothing is ever sent to Polymarket.</div>
+    <div style="display:flex;gap:8px"><button class="go" id="b5Go" style="flex:1;min-height:46px;font-size:15px">Start watching</button><button class="mini" id="b5Reset" style="min-height:46px">Reset</button></div>
+    <div id="b5Live" style="margin-top:10px"></div><div id="b5Stats"></div><div id="b5Log" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card"><div class="ch"><h2>Keep it running</h2></div><div class="mute" style="font-size:13px">While it is watching, FiveStorm keeps itself awake with a notification, so it can run all night. If Android asks, allow it to run in the background (Settings → Apps → FiveStorm → Battery → Unrestricted). After a restart it starts watching again by itself.</div></div>
+</div>
+<div class="fs-help" id="help"><div><h3 id="hT"></h3><p id="hP"></p><button id="hC">Close</button></div></div>
+<script>
+const $=s=>document.querySelector(s);const BOT=null;
+function http(url){if(window.__httpMock)return window.__httpMock(url);return fetch(url).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()})}
+const H={about:['FiveStorm','A stand-alone version of the 5-minute Bitcoin lab. Every 5 minutes Polymarket opens a market: will Bitcoin end higher (UP) or lower (DOWN) than it started? A winning share pays $1. Four pretend bots trade it at once: one with your phone\'s real delay and one with a 2 ms server, each in two versions (always first in line, or waiting behind everyone). Results are settled on Polymarket\'s official result. Paper only: Polymarket is not allowed in Ontario.'],b5:['How the lab works','Every 5 minutes Polymarket opens a market: will Bitcoin end the 5 minutes higher (UP) or lower (DOWN) than it started? One winning share pays $1. The lab works out a fair price (half from the live Bitcoin price and its recent volatility, half from the market\'s own price) and keeps a buy order 3¢ below fair on both sides, never more than 1¢ above the best bid already there, the way the viral post described, then re-prices on every Bitcoin tick. The twist: each re-price only reaches the market after that bot\'s delay. Your phone\'s delay is measured live; the other bot gets 2 ms. Fills follow real Polymarket trades (the two \"waits in line\" bots never bid above the best price already offered and wait behind everyone queued there, as if faster rivals always beat them to the front), the 0.05 taker fee is charged when a bot buys from the ask, and each window is settled on Polymarket\'s own official result once it is posted (Coinbase\'s price is only a fallback). It also counts how often buying both UP and DOWN costs less than $1 after fees, and for how long. Paper only: Polymarket is not allowed in Ontario.']};
+function showHelp(k){const h=H[k]||H.about;$('#hT').textContent=h[0];$('#hP').textContent=h[1];$('#help').classList.add('on')}
+document.addEventListener('click',e=>{const q=e.target.closest('.q');if(q)showHelp(q.dataset.h)});
+$('#hC').onclick=()=>$('#help').classList.remove('on');$('#help').onclick=e=>{if(e.target.id==='help')$('#help').classList.remove('on')};
+/* ---------- 5-minute Bitcoin lab (paper only): pair-cost gaps + ladder simulation at your speed vs 2 ms ---------- */
+const B5={on:false,win:0,tok:null,bk:{up:{b:new Map(),a:new Map()},down:{b:new Map(),a:new Map()}},btc:0,btcT:0,strike:0,ws:null,cb:null,v:7.9e-9,lastTickT:0,
+  cbLag:150,rtt:200,gap:{in:false,t0:0,n:0,ms:0,obs:0,lastT:0,best:9,maxSh:0},tmr:null,ping:null,msg:'',fail:0};
+const B5K='fivestorm.results';let B5S=(()=>{try{return JSON.parse(localStorage.getItem(B5K)||'null')}catch(e){return null}})()||{wins:0,sims:{},log:[],gaps:0,gapMs:0,obs:0};
+if(B5S.ver!==4){B5S={wins:0,sims:{},log:[],gaps:0,gapMs:0,obs:0,ver:4}}
+if(false){delete B5S.sims.phoneS;delete B5S.sims.fastS;for(const l of B5S.log){delete l.r.phoneS;delete l.r.fastS}B5S.ver=2}
+const B5FEE=0.05,B5RUNG=5,B5CAP=300,B5EDGE=0.03;
+function b5Save(){try{localStorage.setItem(B5K,JSON.stringify(B5S))}catch(e){}}
+function b5Sims(){const L=Math.round(Math.min(2000,Math.max(40,B5.cbLag+B5.rtt/2+30)));return[{k:'phone',n:'Your phone',lat:L},{k:'fast',n:'2 ms server',lat:2},{k:'phoneS',n:'Phone · waits in line',lat:L,strict:true},{k:'fastS',n:'2 ms · waits in line',lat:2,strict:true}]}
+const b5Phi=x=>{const t=1/(1+0.2316419*Math.abs(x)),d=0.3989423*Math.exp(-x*x/2),p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p};
+function b5Model(){if(!B5.btc||!B5.strike)return 0.5;const tau=Math.max(1,B5.win+300-Date.now()/1000);return b5Phi(Math.log(B5.btc/B5.strike)/Math.sqrt(B5.v*tau))}
+function b5Mkt(){const b=b5Best(B5.bk.up.b,true),a=b5Best(B5.bk.up.a,false);return b&&a?(a+b)/2:b?b:a?a:0}
+function b5Fair(){const m=b5Mkt(),f=b5Model();return m?0.5*f+0.5*m:f}
+const b5Best=(m,hi)=>{let x=hi?0:9;for(const[p,s]of m)if(s>0)x=hi?Math.max(x,p):Math.min(x,p);return x===0||x===9?0:x};
+let B5R={};// per-sim running state for the current window
+function b5NewWindow(){B5R={};for(const s of b5Sims())B5R[s.k]={cur:{up:0,down:0},pend:[],up:{n:0,c:0},down:{n:0,c:0},fee:0,fills:0,tk:{up:{},down:{}},qa:s.strict?{up:new Map(),down:new Map()}:null}}
+function b5Quote(){// on every Bitcoin tick, every bot re-prices its top bid on both sides; it only goes live after that bot's delay
+  const f=b5Fair(),now=performance.now(),q={up:Math.floor((f-B5EDGE)*100)/100,down:Math.floor((1-f-B5EDGE)*100)/100};
+  const qj={up:q.up,down:q.down};// strict bots never jump the line: they only join the best bid already there
+  for(const k of['up','down']){const bb=b5Best(B5.bk[k].b,true);if(bb){q[k]=Math.min(q[k],Math.round((bb+0.01)*100)/100);qj[k]=Math.min(qj[k],bb)}
+    q[k]=q[k]<0.01?0:Math.min(0.97,q[k]);qj[k]=qj[k]<0.01?0:Math.min(0.97,qj[k])}
+  for(const s of b5Sims()){const r=B5R[s.k];if(!r)continue;r.pend.push({at:now+s.lat,q:s.strict?qj:q});if(r.pend.length>400)r.pend.shift()}}
+function b5Live(r,now){while(r.pend.length&&r.pend[0].at<=now){const q=r.pend.shift().q;
+    // strict: a new price puts the bot at the back of the line: everyone already waiting at each price is ahead of it
+    if(r.qa)for(const k of['up','down'])if(q[k]!==r.cur[k])r.qa[k]=new Map(B5.bk[k].b);r.cur=q}return r.cur}
+function b5Fill(r,side,px,n,taker){const h=r[side];if(h.n>=B5CAP)return 0;n=Math.floor(Math.min(n,B5CAP-h.n));if(n<1)return 0;h.n+=n;h.c+=n*px;if(taker)r.fee+=n*B5FEE*px*(1-px);r.fills++;return n}
+function b5OnTrade(side,price,size,takerSide){if(takerSide!=='SELL'||!B5.tok)return;const bb=b5Best(B5.bk[side].b,true),ba=b5Best(B5.bk[side].a,false);if(!bb||!ba||price<bb-0.10)return;const now=performance.now();
+  for(const s of b5Sims()){const r=B5R[s.k];if(!r)continue;const top=b5Live(r,now)[side];if(!top||top<price-1e-9)continue;
+    let rem=size;for(let p=top;p>=price-1e-9&&rem>0;p=Math.round((p-0.01)*100)/100){
+      if(r.qa){const qa=r.qa[side],lvl=B5.bk[side].b.get(p);let ah=Math.min(qa.get(p)||0,lvl==null?0:lvl);const dec=Math.min(ah,rem);qa.set(p,ah-dec);rem-=dec;if(rem<=0)break}
+      rem-=b5Fill(r,side,p,Math.min(B5RUNG,rem),false)||rem}}}
+function b5OnBook(){const now=performance.now();
+  for(const s of b5Sims()){const r=B5R[s.k];if(!r)continue;const q=b5Live(r,now);
+    for(const side of['up','down']){const ask=b5Best(B5.bk[side].a,false);if(q[side]&&ask&&ask<=q[side]+1e-9){const avail=(B5.bk[side].a.get(ask)||0)-(r.tk[side][ask]||0);// never take the same shares twice
+      if(avail>=1){const n=b5Fill(r,side,ask,Math.min(B5RUNG,avail),true);r.tk[side][ask]=(r.tk[side][ask]||0)+n}}}}
+  // pair cost: buying one UP and one DOWN at the asks
+  const au=b5Best(B5.bk.up.a,false),ad=b5Best(B5.bk.down.a,false),t=Date.now();if(!au||!ad)return;
+  const sum=au+ad,net=1-sum-B5FEE*(au*(1-au)+ad*(1-ad)),g=B5.gap;if(g.lastT){const dt=Math.min(t-g.lastT,2000);g.obs+=dt;B5S.obs+=dt;if(g.in){g.ms+=dt;B5S.gapMs+=dt}}g.lastT=t;g.best=Math.min(g.best,sum);
+  if(net>0&&!g.in){g.in=true;g.n++;B5S.gaps++;g.maxSh=Math.max(g.maxSh,Math.min(B5.bk.up.a.get(au)||0,B5.bk.down.a.get(ad)||0))}else if(net<=0)g.in=false}
+// a finished window waits for Polymarket's official result (which side paid $1); Coinbase is only the fallback
+function b5Settle(){if(!B5.tok||!B5.strike||!B5.btc)return;B5.pendS=B5.pendS||[];B5.pendS.push({t:B5.win,strike:B5.strike,end:B5.btc,R:B5R,guess:B5.btc>=B5.strike,tries:0,next:Date.now()+20000})}
+async function b5Official(){const P=B5.pendS||[];if(!P.length)return;const now=Date.now();
+  for(const sn of P.slice()){if(now<sn.next||sn.busy)continue;sn.busy=true;sn.tries++;let up=null;
+    try{const j=JSON.parse(await http('https://gamma-api.polymarket.com/events?slug=btc-updown-5m-'+sn.t));const m=(j[0]||{}).markets&&j[0].markets[0];
+      if(m){const out=JSON.parse(m.outcomes||'["Up","Down"]'),pr=JSON.parse(m.outcomePrices||'[]').map(Number),iu=Math.max(0,out.findIndex(x=>/up/i.test(x)));
+        if(pr.length===2&&(pr[iu]>=0.99||pr[1-iu]>=0.99))up=pr[iu]>=0.99}}catch(e){}
+    sn.busy=false;sn.next=Date.now()+15000;
+    if(up!==null)b5Finish(sn,up,'official');else if(sn.tries>=60)b5Finish(sn,sn.guess,'coinbase')}}
+function b5Finish(sn,up,src){B5.pendS=(B5.pendS||[]).filter(x=>x!==sn);const ln={t:sn.t,up,src,guess:sn.guess,strike:sn.strike,end:sn.end,r:{}};
+  if(src==='official'){B5S.off=(B5S.off||0)+1;if(sn.guess!==up)B5S.miss=(B5S.miss||0)+1}
+  for(const s of b5Sims()){const r=sn.R[s.k];if(!r)continue;const pnl=(up?r.up.n:r.down.n)-r.up.c-r.down.c-r.fee;const z=B5S.sims[s.k]||(B5S.sims[s.k]={pnl:0,w:0,l:0,n:0});
+    if(r.fills){z.pnl+=pnl;z.n++;if(pnl>=0)z.w++;else z.l++}ln.r[s.k]={pnl:r.fills?pnl:null,u:r.up.n,d:r.down.n,uc:r.up.n?r.up.c/r.up.n:0,dc:r.down.n?r.down.c/r.down.n:0}}
+  B5S.wins++;B5S.log.unshift(ln);B5S.log.sort((a,b)=>b.t-a.t);B5S.log.length=Math.min(B5S.log.length,40);b5Save()}
+async function b5Load(){if(!B5.on)return;b5Official();const w=Math.floor(Date.now()/300000)*300;
+  if(w!==B5.win){if(B5.win)b5Settle();B5.win=w;B5.tok=null;B5.strike=0;clearInterval(B5.ping);try{B5.ws&&B5.ws.close()}catch(e){}B5.ws=null;b5NewWindow();for(const k of['up','down']){B5.bk[k].b.clear();B5.bk[k].a.clear()}B5.gap.in=false}
+  if(!B5.tok){try{const j=JSON.parse(await http('https://gamma-api.polymarket.com/events?slug=btc-updown-5m-'+w));const m=(j[0]||{}).markets&&j[0].markets[0];if(!m)throw new Error('not listed yet');
+      const ids=JSON.parse(m.clobTokenIds||'[]'),out=JSON.parse(m.outcomes||'["Up","Down"]');const iu=out.findIndex(x=>/up/i.test(x));
+      B5.tok={up:ids[iu<0?0:iu],down:ids[iu<0?1:1-iu],q:(j[0].title||m.question||'')};B5.fail=0;B5.msg='';b5Ws()}
+    catch(e){B5.fail++;B5.msg='Looking up this window\'s market… ('+(e.message||e)+')'}}
+  if(!B5.strike&&!B5.sk&&Date.now()-w*1000>4000){B5.sk=1;// joined mid-window: the starting price is the open of that minute on Coinbase
+    try{const a=JSON.parse(await http('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60&start='+new Date(w*1000).toISOString()+'&end='+new Date((w+60)*1000).toISOString()));const c=a.find(x=>x[0]===w)||a[a.length-1];if(c&&B5.win===w&&!B5.strike)B5.strike=+c[3]}catch(e){}B5.sk=0}}
+function b5Ws(){try{B5.ws&&B5.ws.close()}catch(e){}clearInterval(B5.ping);const tok=B5.tok;if(!tok)return;
+  const ws=new WebSocket('wss://ws-subscriptions-clob.polymarket.com/ws/market');B5.ws=ws;let pt=0;
+  ws.onopen=()=>{ws.send(JSON.stringify({assets_ids:[tok.up,tok.down],type:'market',custom_feature_enabled:true}));B5.ping=setInterval(()=>{try{pt=performance.now();ws.send('PING')}catch(e){}},10000)};
+  ws.onmessage=e=>{if(B5.ws!==ws||B5.tok!==tok)return;if(e.data==='PONG'){if(pt)B5.rtt=B5.rtt*0.7+(performance.now()-pt)*0.3;return}let d;try{d=JSON.parse(e.data)}catch(x){return}
+    for(const m of Array.isArray(d)?d:[d]){const side=m.asset_id===tok.up?'up':m.asset_id===tok.down?'down':null;
+      if(m.event_type==='book'&&side){const k=B5.bk[side];k.b.clear();k.a.clear();for(const x of m.bids||[])k.b.set(+x.price,+x.size);for(const x of m.asks||[])k.a.set(+x.price,+x.size)}
+      else if(m.event_type==='price_change'){for(const c of m.price_changes||[]){const sd=c.asset_id===tok.up?'up':c.asset_id===tok.down?'down':null;if(!sd)continue;const mp=c.side==='BUY'?B5.bk[sd].b:B5.bk[sd].a;if(+c.size>0)mp.set(+c.price,+c.size);else mp.delete(+c.price)}}
+      else if(m.event_type==='last_trade_price'&&side)b5OnTrade(side,+m.price,+m.size,m.side)}
+    b5OnBook();const nt=Date.now();if(nt-B5.lastTickT>=100){B5.lastTickT=nt;b5Quote()}};
+  ws.onclose=()=>{if(B5.ws===ws&&B5.on)setTimeout(()=>{if(B5.ws===ws&&B5.on)b5Ws()},2000)}}
+function b5Cb(){try{B5.cb&&B5.cb.close()}catch(e){}const ws=new WebSocket('wss://ws-feed.exchange.coinbase.com');B5.cb=ws;
+  ws.onopen=()=>ws.send(JSON.stringify({type:'subscribe',product_ids:['BTC-USD'],channels:['ticker','heartbeat']}));
+  ws.onmessage=e=>{if(B5.cb!==ws)return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.type!=='ticker')return;const p=+m.price,t=Date.now();if(!p)return;
+    const lag=t-Date.parse(m.time);if(lag>0&&lag<3000)B5.cbLag=B5.cbLag*0.9+lag*0.1;
+    if(!B5.sp)B5.sp=[];if(!B5.sp.length||t-B5.sp[B5.sp.length-1][0]>=1000){B5.sp.push([t,Math.log(p)]);if(B5.sp.length>900)B5.sp.shift();
+      if(B5.sp.length>=60){let ss=0,sec=0;for(let i=1;i<B5.sp.length;i++){const d=B5.sp[i][1]-B5.sp[i-1][1];ss+=d*d;sec+=(B5.sp[i][0]-B5.sp[i-1][0])/1000}B5.v=Math.min(1e-6,Math.max(3.9e-9,ss/Math.max(1,sec)))}}
+    B5.btc=p;B5.btcT=t;if(!B5.strike&&B5.win&&t>=B5.win*1000&&t-B5.win*1000<4000)B5.strike=p;if(t-B5.lastTickT>=50){B5.lastTickT=t;b5Quote()}};
+  ws.onclose=()=>{if(B5.cb===ws&&B5.on)setTimeout(()=>{if(B5.cb===ws&&B5.on)b5Cb()},2000)}}
+function b5Toggle(){B5.on=!B5.on;try{localStorage.setItem('fivestorm.on',B5.on?'1':'')}catch(e){}if(B5.on){B5.win=0;B5.gap={in:false,t0:0,n:0,ms:0,obs:0,lastT:0,best:9,maxSh:0};b5Cb();b5Load();B5.tmr=setInterval(b5Load,2000)}
+  else{clearInterval(B5.tmr);clearInterval(B5.ping);try{B5.ws&&B5.ws.close()}catch(e){}try{B5.cb&&B5.cb.close()}catch(e){}B5.ws=B5.cb=null;B5.tok=null}b5Render()}
+const c2=x=>x?(x*100).toFixed(0)+'¢':'–',d2=x=>(x>=0?'+$':'−$')+Math.abs(x).toFixed(2);
+function b5Render(){const go=$('#b5Go');if(!go)return;go.textContent=B5.on?'Stop watching':'Start watching';go.classList.toggle('stop',B5.on);
+  const L=$('#b5Live');if(!B5.on){L.innerHTML='<div class="mute" style="font-size:12.5px">Not running. Keep the app open while it watches (or leave the engine running so the phone doesn\'t pause it).</div>'}
+  else{const left=Math.max(0,B5.win+300-Date.now()/1000),au=b5Best(B5.bk.up.a,false),ad=b5Best(B5.bk.down.a,false),bu=b5Best(B5.bk.up.b,true),bd=b5Best(B5.bk.down.b,true),f=b5Fair(),sims=b5Sims();
+    L.innerHTML=(B5.msg?'<div class="mute" style="font-size:12.5px">'+B5.msg+'</div>':'')+
+     '<div class="b5g"><div><span>Window</span><b>'+new Date(B5.win*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · '+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+' left</b></div>'+
+     '<div><span>Bitcoin vs start</span><b class="'+(B5.btc>=B5.strike?'pos':'neg')+'">'+(B5.btc?'$'+B5.btc.toFixed(0):'–')+(B5.strike?' ('+(B5.btc>=B5.strike?'+':'')+(B5.btc-B5.strike).toFixed(0)+')':' · waiting for start')+'</b></div>'+
+     '<div><span>UP bid / ask</span><b>'+c2(bu)+' / '+c2(au)+'</b></div><div><span>DOWN bid / ask</span><b>'+c2(bd)+' / '+c2(ad)+'</b></div>'+
+     '<div><span>Fair UP · model / blend</span><b>'+(b5Model()*100).toFixed(0)+'¢ / '+(f*100).toFixed(0)+'¢</b></div><div><span>Buy both now costs</span><b class="'+(au&&ad&&au+ad<1?'pos':'')+'">'+(au&&ad?((au+ad)*100).toFixed(0)+'¢ for $1':'–')+'</b></div></div>'+
+     '<div class="mute" style="font-size:12px;margin-top:6px">Your phone\'s delay: about <b>'+sims[0].lat+' ms</b> (price feed '+Math.round(B5.cbLag)+' ms + order trip '+Math.round(B5.rtt/2)+' ms). The post\'s server: 2 ms.</div>'+
+     '<div class="b5t"><span></span><span>UP held</span><span>DOWN held</span><span>If now</span>'+sims.map(s=>{const r=B5R[s.k]||{up:{n:0,c:0},down:{n:0,c:0},fee:0};const ifUp=r.up.n-r.up.c-r.down.c-r.fee,ifDn=r.down.n-r.up.c-r.down.c-r.fee,cur=B5.btc>=B5.strike?ifUp:ifDn;
+       return '<b>'+s.n+'</b><span>'+r.up.n+(r.up.n?' @'+c2(r.up.c/r.up.n):'')+'</span><span>'+r.down.n+(r.down.n?' @'+c2(r.down.c/r.down.n):'')+'</span><span class="'+(cur>=0?'pos':'neg')+'">'+d2(cur)+'</span>'}).join('')+'</div>'}
+  const g=B5.gap,S2=B5S,sims=b5Sims();
+  $('#b5Stats').innerHTML='<h3 style="margin:12px 0 6px">Results so far ('+S2.wins+' windows)</h3>'+
+    '<div class="b5t"><span></span><span>Windows traded</span><span>Won / lost</span><span>Total</span>'+sims.map(s=>{const z=S2.sims[s.k]||{pnl:0,w:0,l:0,n:0};return '<b>'+s.n+'</b><span>'+z.n+'</span><span>'+z.w+' / '+z.l+'</span><span class="'+(z.pnl>=0?'pos':'neg')+'">'+d2(z.pnl)+'</span>'}).join('')+'</div>'+
+    '<div class="mute" style="font-size:12.5px;margin-top:8px">Real "buy both for under $1 after fees" gaps seen: <b>'+S2.gaps+'</b>, open '+(S2.obs?(S2.gapMs/S2.obs*100).toFixed(2):'0')+'% of the time'+(g.n?', average '+Math.round(g.ms/g.n)+' ms each this session':'')+'. Cheapest pair this session: '+(g.best<9?(g.best*100).toFixed(0)+'¢':'–')+'. A gap shorter than your delay is gone before your order arrives.</div>'+
+    '<div class="mute" style="font-size:12.5px;margin-top:6px">Windows are settled on Polymarket\'s official result (✓) about a minute after they close'+(B5S.off?'; Coinbase\'s call disagreed with it in <b>'+(B5S.miss||0)+' of '+B5S.off+'</b>':'')+'. '+((B5.pendS||[]).length?(B5.pendS.length+' waiting for the official result.'):'')+'</div>';
+  $('#b5Log').innerHTML=S2.log.slice(0,12).map(l=>{const a=l.r.phone||{},b=l.r.fast||{},a2=l.r.phoneS,b2=l.r.fastS;return '<div class="tr"><div class="n"><span class="sd '+(l.up?'buy':'sell')+'">'+(l.up?'UP':'DOWN')+(l.src==='official'?' ✓':'')+'</span><span>'+new Date(l.t*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · BTC '+(l.end>=l.strike?'+':'')+(l.end-l.strike).toFixed(0)+(l.src==='official'&&l.guess!==l.up?' · Coinbase said '+(l.guess?'UP':'DOWN'):'')+'</span></div><div class="r">'+
+    '<span class="'+((a.pnl||0)>=0?'pos':'neg')+'">You '+(a.pnl==null?'no fills':d2(a.pnl))+'</span> · <span class="'+((b.pnl||0)>=0?'pos':'neg')+'">2 ms '+(b.pnl==null?'no fills':d2(b.pnl))+'</span>'+(a2?'<br><span class="mute" style="font-size:11.5px">in line: you '+(a2.pnl==null?'no fills':d2(a2.pnl))+' · 2 ms '+(b2&&b2.pnl!=null?d2(b2.pnl):'no fills')+'</span>':'')+'</div></div>'}).join('')||'<div class="mute" style="font-size:12.5px">Finished windows will appear here.</div>'}
+setInterval(()=>{if(!document.hidden&&(B5.on||!$('#b5Live').innerHTML))b5Render()},500);
+window.__b5={B5,settle:b5Settle,R:()=>B5R,S:()=>B5S,load:b5Load};$('#b5Go').onclick=b5Toggle;$('#b5Reset').onclick=()=>{B5S={wins:0,sims:{},log:[],gaps:0,gapMs:0,obs:0,ver:4};b5Save();b5Render()};
+
+/* stay awake while watching (foreground notification), resume after a restart */
+let fsBg=null;setInterval(()=>{if(!window.Android)return;try{if(B5.on!==fsBg){fsBg=B5.on;window.Android.bg(B5.on)}
+  if(B5.on){const z=(B5S.sims||{}).phone;window.Android.status('Watching · '+B5S.wins+' windows'+(z?' · your phone '+(z.pnl>=0?'+$':'−$')+Math.abs(z.pnl).toFixed(0):''))}}catch(e){}},5000);
+try{if(localStorage.getItem('fivestorm.on'))setTimeout(()=>{if(!B5.on)b5Toggle()},1500)}catch(e){}
+b5Render();
+</script></body></html>
