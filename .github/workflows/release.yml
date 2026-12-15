@@ -1,0 +1,17 @@
+name: Publish Wi-Fi fix
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash -n blank-wifi-fix.sh
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: wifi-fix-v1.${{ github.run_number }}
+          name: Blank OS Wi-Fi stability pack v1.${{ github.run_number }}
+          files: blank-wifi-fix.sh
