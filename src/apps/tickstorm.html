@@ -966,9 +966,9 @@ function startSim(g){
 const bg=v=>{UI.wasRunning=!!v;save()};// remember so the engine resumes by itself if Android restarts the app
 let lastBg=null,statT=0;const T0=performance.now();
 function syncBg(){if(BOT||!window.Android)return;const now=performance.now();if(now-T0<6000)return;
-  const others=Object.values(LAB).filter(x=>x.running).length,any=running||others>0;
+  const others=Object.values(LAB).filter(x=>x.running).length,lab=!!(window.__labOn&&window.__labOn()),any=running||others>0||lab;
   if(any!==lastBg){lastBg=any;try{window.Android.bg(any)}catch(e){}}
-  if(any&&now-statT>15000){statT=now;const d=equity()-A.dayStart;try{window.Android.status('Balance '+f$(equity())+' · today '+f$(d,1)+(others?' · '+(others+(running?1:0))+' bots':'')+' · '+S.pair.replace('/USD',''))}catch(e){}}}
+  if(any&&now-statT>15000){statT=now;const d=equity()-A.dayStart;try{window.Android.status((running||others?'Balance '+f$(equity())+' · today '+f$(d,1)+(others?' · '+(others+(running?1:0))+' bots':'')+' · '+S.pair.replace('/USD',''):'')+(lab?(running||others?' · ':'')+'5-minute lab watching':''))}catch(e){}}}
 let wl=null;
 // pick the market most likely to suit the strategy: liquid, and swinging the most today
 function pickNext(from){
@@ -1510,7 +1510,7 @@ function x5Start(){
     if(m.method==='pong'){if(X5.pingT)X5.rtt=X5.rtt*0.7+(performance.now()-X5.pingT)*0.3;return}
     if(m.channel==='ticker'&&m.data&&m.data[0]){const d=m.data[0],now=performance.now();if(+d.bid&&+d.ask){X5.kB=+d.bid;X5.kA=+d.ask;X5.kT=now;X5.kHist.push([now,X5.kB,X5.kA]);while(X5.kHist.length&&now-X5.kHist[0][0]>15000)X5.kHist.shift()}}};
   kr.onclose=()=>{if(X5.kr===kr&&X5.on)setTimeout(()=>{if(X5.kr===kr&&X5.on){try{X5.cb&&X5.cb.close()}catch(e){}x5Start()}},2000)}}
-function x5Toggle(){X5.on=!X5.on;if(X5.on){X5.win=0;X5.prevRet=null;x5Start();X5.tm=setInterval(x5Calls,1000)}else{clearInterval(X5.tm);clearInterval(X5.pi);for(const w of[X5.cb,X5.kr])try{w&&w.close()}catch(e){}X5.cb=X5.kr=null}x5Render()}
+function x5Toggle(){X5.on=!X5.on;try{localStorage.setItem('tickstorm.x5on',X5.on?'1':'')}catch(e){}if(X5.on){X5.win=0;X5.prevRet=null;x5Start();X5.tm=setInterval(x5Calls,1000)}else{clearInterval(X5.tm);clearInterval(X5.pi);for(const w of[X5.cb,X5.kr])try{w&&w.close()}catch(e){}X5.cb=X5.kr=null}x5Render()}
 const x5d=v=>(v>=0?'+$':'−$')+Math.abs(v).toFixed(2);
 function x5Render(){const go=$('#x5Go');if(!go)return;go.textContent=X5.on?'Stop watching':'Start watching';go.classList.toggle('stop',X5.on);
   const S5=X5S,fee=TK(),R=(k,n)=>{const z=S5.race[k]||{n:0,gross:0,net:0,w:0};return '<b>'+n+'</b><span>'+z.n+'</span><span class="'+(z.gross>=0?'pos':'neg')+'">'+x5d(z.gross)+'</span><span class="'+(z.net>=0?'pos':'neg')+'">'+x5d(z.net)+'</span>'};
@@ -1526,7 +1526,7 @@ function x5Render(){const go=$('#x5Go');if(!go)return;go.textContent=X5.on?'Stop
     '<div class="b5t"><span></span><span>Windows</span><span>Before fees</span><span>After fees</span>'+C('mom','Follow the last 5 min')+C('rev','Bet on a bounce back')+C('up','Always buy')+'</div>';
   $('#x5Log').innerHTML=S5.log.slice(0,8).map(l=>'<div class="tr"><div class="n"><span class="sd '+(l.dir>0?'buy':'sell')+'">'+(l.dir>0?'BUY':'SELL')+'</span><span>'+new Date(l.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'})+' · '+l.lat+' ms</span></div><div class="r"><span class="'+(l.g>=0?'pos':'neg')+'">'+x5d(l.g)+' before</span> · <span class="'+(l.n>=0?'pos':'neg')+'">'+x5d(l.n)+' after fees</span></div></div>').join('')}
 setInterval(()=>{if(!document.hidden&&$('#x5Live'))x5Render()},700);
-$('#x5Go').onclick=x5Toggle;$('#x5Reset').onclick=()=>{X5S={race:{},calls:{},log:[],sig:0};x5Save();x5Render()};
+$('#x5Go').onclick=x5Toggle;window.__labOn=()=>X5.on;if(!BOT){try{if(localStorage.getItem('tickstorm.x5on'))setTimeout(()=>{if(!X5.on)x5Toggle()},3000)}catch(e){}}$('#x5Reset').onclick=()=>{X5S={race:{},calls:{},log:[],sig:0};x5Save();x5Render()};
 window.__x5={X5,S:()=>X5S,calls:x5Calls};
 marketsUI();connectMarkets();setInterval(marketsUI,30000);startFeeds();tab(UI.tab||'home');applyTheme();setInterval(render,250);
 if(!UI.toured&&!BOT)setTimeout(()=>tour(0),400);
