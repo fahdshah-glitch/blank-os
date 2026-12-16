@@ -99,13 +99,14 @@ public final class Engine {
 
         /** Download public market data natively (no browser CORS limits); answers via window.tsHttp(id, code, body). */
         @JavascriptInterface public void httpGet(String url, String id) {
-            if (url == null || !(url.startsWith("https://api.kraken.com/") || url.startsWith("https://api.exchange.coinbase.com/")
-                || url.startsWith("https://gamma-api.polymarket.com/") || url.startsWith("https://data-api.polymarket.com/") || url.startsWith("https://clob.polymarket.com/"))) return;
+            if (url == null || !(url.startsWith("https://api.elections.kalshi.com/") || url.startsWith("https://external-api.kalshi.com/")
+                || url.startsWith("https://query1.finance.yahoo.com/") || url.startsWith("https://query2.finance.yahoo.com/"))) return;
             new Thread(() -> {
                 int code = 0; String body = "";
                 try {
                     HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-                    c.setRequestProperty("User-Agent", "TickStorm/3");
+                    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) ForecastStorm/1");
+                    c.setRequestProperty("Accept", "application/json");
                     c.setConnectTimeout(15000); c.setReadTimeout(20000);
                     code = c.getResponseCode();
                     InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();

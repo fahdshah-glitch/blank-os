@@ -3,7 +3,7 @@ android {
     namespace 'com.fahd.tickstorm'
     compileSdk 34
     defaultConfig {
-        applicationId 'com.fahd.fivestorm'
+        applicationId 'com.fahd.forecaststorm'
         minSdk 26
         targetSdk 34
         versionCode 3
