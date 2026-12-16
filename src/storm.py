@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Storm apps for Linux (TickStorm, PolyStorm, ForexStorm) - made for Blank OS.
+"""Storm apps for Linux (TickStorm, PolyStorm, ForexStorm, FiveStorm, ForecastStorm) - made for Blank OS.
 
   storm serve        small local server (127.0.0.1:8791): serves the apps and does the jobs
                      the Android app did natively (web requests, the OANDA price stream, saved key)
@@ -20,10 +20,11 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HOME, ".local", "share", "storm")
 PROF = os.path.join(HOME, ".config", "storm")
 STATE = os.path.join(DATA, "state.json")
-APPS = {"tickstorm": "TickStorm", "polystorm": "PolyStorm", "forexstorm": "ForexStorm", "fivestorm": "FiveStorm"}
+APPS = {"tickstorm": "TickStorm", "polystorm": "PolyStorm", "forexstorm": "ForexStorm", "fivestorm": "FiveStorm", "forecaststorm": "ForecastStorm"}
 ALLOW = ("api.kraken.com", "api.exchange.coinbase.com", "gamma-api.polymarket.com", "data-api.polymarket.com",
          "clob.polymarket.com", "api-fxpractice.oanda.com", "api-fxtrade.oanda.com",
-         "stream-fxpractice.oanda.com", "stream-fxtrade.oanda.com")
+         "stream-fxpractice.oanda.com", "stream-fxtrade.oanda.com",
+         "api.elections.kalshi.com", "external-api.kalshi.com", "query1.finance.yahoo.com", "query2.finance.yahoo.com")
 if os.environ.get("STORM_TEST_HOST"):
     ALLOW = ALLOW + (os.environ["STORM_TEST_HOST"],)
 os.makedirs(DATA, exist_ok=True)
@@ -142,7 +143,7 @@ class H(BaseHTTPRequestHandler):
             if not allowed(url):
                 return self._send(200, json.dumps({"code": 0, "body": "blocked"}))
             h = {k: v for k, v in (j.get("headers") or {}).items() if isinstance(v, str)}
-            h.setdefault("User-Agent", "Storm/1 (Linux)")
+            h.setdefault("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) Storm/1")
             data = j.get("body") or None
             method = (j.get("method") or "GET").upper()
             req = urllib.request.Request(url, data=data.encode() if data and method != "GET" else None, headers=h, method=method)

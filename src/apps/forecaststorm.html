@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ForecastStorm</title>
+<meta name="theme-color" content="#0b1117">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark light;--bg:light-dark(#f2f5f7,#0b1117);--card:light-dark(#ffffff,#121a22);--card2:light-dark(#edf1f4,#17212b);--line:light-dark(#dde4ea,#1f2b36);--ink:light-dark(#0e1a24,#e8eef4);--mute:light-dark(#5a6b7a,#8494a4);--bid:light-dark(#08876c,#1fc79f);--ask:light-dark(#cf3442,#f2606c);--acc:light-dark(#0a7480,#36c9c0);--accInk:light-dark(#ffffff,#05201f);--warn:light-dark(#9a5d00,#f2b84b);--shadow:light-dark(0 1px 2px rgba(16,30,45,.06),none)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h2{font-size:15px;font-weight:700;margin:0}
+button{font:inherit;font-weight:600;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pos{color:var(--bid)}.neg{color:var(--ask)}.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.nowl{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:14px;line-height:1.4}.nowl i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--acc);margin-top:6px}.nowl i.off{background:var(--mute)}.sesg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;border-top:1px solid var(--line);padding-top:10px}.sesg b{display:block;font-size:15px}.sesg span{font-size:11.5px;color:var(--mute)}
+.b5g{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:4px}.b5g span{display:block;font-size:11.5px;color:var(--mute)}.b5g b{font-size:14px}.b5t{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:6px 8px;margin-top:10px;font-size:12.5px;align-items:center}.b5t>span:nth-child(-n+4){color:var(--mute);font-size:11.5px}
+
+
+.bar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
+.bar>div{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;letter-spacing:-.01em}
+.logo svg{width:30px;height:30px;border-radius:8px}
+.chip{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:99px;background:var(--card2);color:var(--mute);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}.dot.on{background:var(--bid);box-shadow:0 0 0 3px color-mix(in srgb,var(--bid) 25%,transparent)}.dot.err{background:var(--ask)}
+.sp{flex:1}
+.ib{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;padding:0}
+.ib svg{width:18px;height:18px}
+
+
+main{max-width:760px;margin:0 auto;padding:14px 14px calc(96px + env(safe-area-inset-bottom))}
+.view{display:none;gap:12px;flex-direction:column}.view.on{display:flex}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.q{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--mute);font-size:12px;font-weight:700;padding:0;line-height:20px;flex:none}
+.lbl{font-size:12.5px;color:var(--mute);font-weight:500;display:flex;align-items:center;gap:6px}
+
+
+.hero{padding:18px 16px 14px;background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 16%,var(--card)),var(--card) 60%)}
+.bal{font-size:36px;font-weight:800;letter-spacing:-.025em;line-height:1.1;margin:4px 0 8px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px;background:var(--card2)}
+.pill.pos{background:color-mix(in srgb,var(--bid) 15%,transparent)}.pill.neg{background:color-mix(in srgb,var(--ask) 15%,transparent)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.stats b{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats span{font-size:11.5px;color:var(--mute)}
+.eng{display:grid;gap:12px}
+.vault{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--bid) 10%,var(--card2))}
+.vault b{display:block;font-size:18px;color:var(--bid)}
+.mini:disabled{opacity:.45}
+.mini{min-height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card2);font-size:12.5px}
+.tips{display:grid;gap:10px}
+.qrows{display:grid;gap:8px}.qr{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}.qr b{text-align:right;font-size:14px}
+.mood{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--card2)}.mood i{display:block;height:100%}
+.tip{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;font-size:13.5px}
+.tip i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:14px;background:var(--card2);color:var(--acc)}
+.tip.bad i{color:var(--ask)}.tip.good i{color:var(--bid)}
+.tip b{display:block;font-size:14px}.tip span{color:var(--mute)}
+.lvl{font-size:12px;font-weight:700;padding:3px 9px;border-radius:7px;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
+.coach{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.coach i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--mute)}
+.coach.run i{background:var(--bid);animation:pulse 1.6s infinite}.coach.halt i{background:var(--ask)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bid) 50%,transparent)}70%{box-shadow:0 0 0 7px color-mix(in srgb,var(--bid) 0%,transparent)}}
+.btns{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.go{min-height:52px;border-radius:13px;border:0;background:var(--acc);color:var(--accInk);font-size:16px;font-weight:700}
+.go.stop{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
+.kill{min-height:52px;padding:0 18px;border-radius:13px;border:1px solid color-mix(in srgb,var(--ask) 45%,transparent);background:color-mix(in srgb,var(--ask) 12%,transparent);color:var(--ask)}
+#banner.win{background:color-mix(in srgb,var(--bid) 16%,transparent);color:var(--bid)}
+#banner{display:none;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--ask) 14%,transparent);color:var(--ask);font-weight:600;font-size:14px}
+canvas{width:100%;height:170px;display:block}
+.gs{display:grid;gap:12px}
+.gg .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:5px}
+.meter{position:relative;height:8px;border-radius:4px;background:var(--card2)}
+.meter b{position:absolute;top:0;bottom:0;left:50%;border-radius:4px}
+.meter::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--line)}
+.meter u{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:1px;background:var(--warn)}
+.edge{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.ebar{display:grid;gap:6px;margin:10px 0 6px;font-size:12.5px}
+.ebar div{display:grid;grid-template-columns:96px minmax(0,1fr) 62px;gap:8px;align-items:center}
+.ebar s{display:block;height:10px;border-radius:5px;text-decoration:none}
+.ebar b{text-align:right}
+.book{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;font-size:12.5px}
+.bh{display:flex;justify-content:space-between;color:var(--mute);font-size:11.5px;padding:0 6px 4px}
+.lv{position:relative;display:flex;justify-content:space-between;padding:3px 6px;border-radius:4px;overflow:hidden}
+.lv i{position:absolute;top:0;bottom:0;opacity:.16}
+.b .lv i{right:0;background:var(--bid)}.a .lv i{left:0;background:var(--ask)}
+.lv span{position:relative}.b .lv .p{color:var(--bid);font-weight:600}.a .lv .p{color:var(--ask);font-weight:600}
+.lv.me{outline:1.5px solid var(--acc);outline-offset:-1.5px}
+.spr{text-align:center;font-size:13px;margin-top:8px;color:var(--mute)}.spr b{color:var(--ink)}
+
+
+.st h3{margin:0;font-size:16px;font-weight:700}
+.st p{margin:8px 0 0;font-size:13.5px;color:var(--mute)}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc);margin-left:6px;vertical-align:2px}
+.badge.adv{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.sw{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:15px;background:var(--card2);border:1px solid var(--line);position:relative;flex:none;cursor:pointer;margin:0;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--mute);transition:transform .2s,background .2s}
+.sw:checked{background:var(--acc);border-color:var(--acc)}.sw:checked::after{transform:translateX(20px);background:#fff}
+.stt{font-size:12.5px;margin-top:10px;font-weight:600}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--acc);list-style:none;min-height:32px;display:flex;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"›";margin-left:6px;transition:transform .2s;font-size:18px}details[open] summary::after{transform:rotate(90deg)}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.f label{font-size:12.5px;color:var(--mute);display:grid;gap:4px;align-content:end}
+input[type=number],select{font:inherit;font-size:16px;min-height:46px;width:100%;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:var(--card2);color:var(--ink)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.row+.row{border-top:1px solid var(--line)}
+.row .t{font-size:14.5px;font-weight:600}.row .d{font-size:12.5px;color:var(--mute)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--card2)}
+.seg button{min-height:42px;border:0;border-radius:9px;background:none;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.profs{display:grid;gap:8px}
+.pf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;padding:12px 14px;border-radius:13px;border:1.5px solid var(--line);background:var(--card2);min-height:44px}
+.pf b{font-size:15px}.pf span{grid-column:1/-1;font-size:12.5px;color:var(--mute);font-weight:500}
+.pf.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card))}
+.risk{display:flex;gap:3px;align-items:center;font-size:11.5px;color:var(--mute);font-weight:600}.risk i{width:7px;height:7px;border-radius:2px;background:var(--line)}.risk i.on{background:var(--warn)}
+
+
+.tl{display:grid}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.tr:last-child{border:0}
+.tr .n{font-weight:600;font-size:14px;display:flex;gap:6px;align-items:center}
+.sd{font-size:11px;font-weight:700;padding:1px 7px;border-radius:5px;flex:none}
+.sd.buy{background:color-mix(in srgb,var(--bid) 16%,transparent);color:var(--bid)}.sd.sell{background:color-mix(in srgb,var(--ask) 16%,transparent);color:var(--ask)}.sd.both{background:var(--card2);color:var(--mute)}
+.tr .m{font-size:12.5px;color:var(--mute)}
+.tr .r{text-align:right;font-weight:700;font-size:14px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sum div{background:var(--card2);border-radius:12px;padding:10px}
+.sum b{display:block;font-size:17px}.sum span{font-size:12px;color:var(--mute)}
+.bs{display:grid;grid-template-columns:minmax(0,1fr) 54px 86px;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.bs:last-child{border:0}.bs b{text-align:right}.bs .c{text-align:right;color:var(--mute);font-size:12.5px}
+.dy{display:grid;grid-template-columns:86px minmax(0,1fr) 80px;gap:8px;align-items:center;padding:6px 0;font-size:13px}
+.dy .tk{position:relative;height:10px;background:var(--card2);border-radius:5px}
+.dy .tk s{position:absolute;top:0;bottom:0;border-radius:5px;text-decoration:none}
+.dy b{text-align:right}
+
+
+.lb{display:grid;gap:8px}
+.bot{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:12px;border-radius:13px;background:var(--card2)}
+.bot .rk{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:800;background:var(--card);font-size:13px}
+.bot.lead .rk{background:var(--acc);color:var(--accInk)}
+.bot .nm{font-weight:700;font-size:14.5px}.bot .sub{font-size:12.5px;color:var(--mute)}
+.bot .rt{text-align:right;font-weight:800;font-size:16px}
+.bot .act{grid-column:2/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+#frames{position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;overflow:hidden}
+#frames iframe{width:360px;height:640px;border:0}
+#frames.open{inset:0;width:auto;height:auto;opacity:1;pointer-events:auto;z-index:70;background:var(--bg)}
+#frames.open iframe{position:absolute;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
+#frames.open iframe.show{top:calc(56px + env(safe-area-inset-top));width:100%;height:calc(100% - 56px - env(safe-area-inset-top));opacity:1;pointer-events:auto}
+#fbar{display:none;position:absolute;left:0;right:0;top:0;height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;align-items:center;gap:10px;background:var(--card);border-bottom:1px solid var(--line)}
+#frames.open #fbar{display:flex}
+#fbar b{font-size:16px}
+.bot{cursor:pointer}.bot .open{font-size:12.5px;color:var(--acc);font-weight:600}
+
+
+.steps{counter-reset:s;display:grid;gap:14px;margin:4px 0 0;padding:0;list-style:none}
+.steps li{counter-increment:s;display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px}
+.steps li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--acc);color:var(--accInk);font-weight:800;display:grid;place-items:center;font-size:14px}
+.steps b{display:block;font-size:15px}.steps span{font-size:13.5px;color:var(--mute)}
+.gl div{padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px}.gl div:last-child{border:0}
+.gl b{display:block;font-size:14px;margin-bottom:2px}
+.gl span{color:var(--mute)}
+.wbtn{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card2)}
+
+
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs>div{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.tabs button{border:0;background:none;display:grid;justify-items:center;gap:3px;padding:6px 0;min-height:52px;font-size:10.5px;font-weight:600;color:var(--mute)}
+.tabs svg{width:22px;height:22px}
+.tabs button.on{color:var(--acc)}
+
+
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
+.scrim.on{display:flex}
+.sheet{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 16px}
+.sheet h3{margin:0 0 8px;font-size:20px;font-weight:800;letter-spacing:-.01em}
+.sheet p{margin:0 0 14px;color:var(--mute);font-size:14.5px}
+.tourArt{height:130px;border-radius:16px;margin-bottom:16px;display:grid;place-items:center;background:linear-gradient(150deg,color-mix(in srgb,var(--acc) 28%,var(--card2)),var(--card2))}
+.tourArt svg{width:120px;height:90px}
+.dots{display:flex;gap:6px;justify-content:center;margin:4px 0 16px}.dots i{width:7px;height:7px;border-radius:4px;background:var(--line)}.dots i.on{background:var(--acc);width:20px}
+.sb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+.sb button{min-height:50px;border-radius:13px;border:1px solid var(--line);background:var(--card2);padding:0 18px}
+.sb .pr{background:var(--acc);color:var(--accInk);border:0}
+
+.fs-top{display:flex;align-items:center;gap:10px;padding:14px 16px calc(10px) 16px;padding-top:max(14px,env(safe-area-inset-top));position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+.fs-logo{width:38px;height:38px;border-radius:11px;background:var(--card2);display:grid;place-items:center}
+.fs-top h1{font-size:19px;margin:0;font-weight:800;flex:1}
+.fs-wrap{max-width:720px;margin:0 auto;padding:12px 12px 40px}
+.fs-wrap .card{margin-bottom:12px}
+.fs-help{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.fs-help.on{display:flex}.fs-help>div{background:var(--card);color:var(--ink);border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-width:720px;width:100%;max-height:80vh;overflow:auto}
+.fs-help h3{margin:0 0 8px}.fs-help p{margin:0 0 14px;line-height:1.55}
+.fs-help button{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card2)}
+.fs-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.fs-row span{display:flex;flex-direction:column;gap:2px}.fs-row b{font-size:14px}.fs-row small{font-size:12px;color:var(--mute)}
+.fs-row input[type=checkbox]{width:44px;height:26px;appearance:none;border-radius:13px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:background .2s}
+.fs-row input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+.fs-row input[type=checkbox]:checked{background:var(--acc)}.fs-row input[type=checkbox]:checked::after{left:21px}
+.fs-row input[type=time]{font:inherit;font-size:12px;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:1px 4px}
+#bgMore.off{opacity:.45;pointer-events:none}
+.fs-tabs{position:sticky;top:66px;z-index:4;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px 12px;background:var(--bg);max-width:720px;margin:0 auto}
+.fs-tabs button{min-height:40px;border:0;border-radius:10px;background:var(--card2);color:var(--mute);font-size:13.5px}
+.fs-tabs button.on{background:var(--acc);color:var(--accInk)}
+.fs-wrap .view{display:none}.fs-wrap .view.on{display:block}
+table.mt{width:100%;border-collapse:collapse;font-size:12.5px}table.mt th{color:var(--mute);font-weight:600;text-align:right;padding:4px 6px;font-size:11.5px}table.mt th:first-child,table.mt td:first-child{text-align:left}table.mt td{text-align:right;padding:5px 6px;border-top:1px solid var(--line);white-space:nowrap}
+.bot{cursor:default}.bot .act{font-weight:500}
+.fs-top .chip{margin-left:auto}
+</style></head><body>
+<div class="fs-top"><div class="fs-logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 16l4-5 3 3 5-7"/><circle cx="18" cy="7" r="1.6"/></svg></div><h1>ForecastStorm</h1><span class="chip" id="chip"><i class="dot" id="dot"></i><span id="chipT">Stopped</span></span><button class="q" data-h="about" aria-label="Help">?</button></div>
+<div class="fs-tabs" role="tablist"><button class="on" data-v="live">Live</button><button data-v="daily">Daily</button><button data-v="bt">Backtest</button><button data-v="set">Settings</button></div>
+<div class="fs-wrap">
+<section class="view on" id="v-live">
+  <div class="card hero">
+    <div class="ch"><h2>Live paper lab</h2><button class="q" data-h="live">?</button></div>
+    <div class="mute" style="font-size:12.5px">Watches real "will the S&amp;P 500 / gold / oil / Bitcoin end above X?" contracts, works out a fair price from the live market and the options market's fear gauge, and lets 4 pretend bots trade any gap. Nothing is ever sent anywhere.</div>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="go" id="goBtn" style="flex:1;min-height:48px;font-size:15px">Start watching</button><button class="mini" id="nowBtn" style="min-height:48px">Refresh</button></div>
+    <div class="mute" id="liveMsg" style="font-size:12.5px;margin-top:8px"></div>
+  </div>
+  <div class="card"><div class="ch"><h2>Today</h2><button class="q" data-h="today">?</button></div><div id="today"></div></div>
+  <div class="card"><div class="ch"><h2>The 4 bots</h2><button class="q" data-h="bots">?</button></div><div class="lb" id="bots"></div></div>
+  <div class="card"><div class="ch"><h2>Best gaps right now</h2><button class="q" data-h="gaps">?</button></div><div id="gaps" class="tl"></div></div>
+  <div class="card"><div class="ch"><h2>Free-money check</h2><button class="q" data-h="arb">?</button></div><div id="arb"></div></div>
+  <div class="card"><div class="ch"><h2>Who guesses better?</h2><button class="q" data-h="cal">?</button></div><div id="cal"></div></div>
+  <div class="card"><div class="ch"><h2>Open positions</h2><button class="q" data-h="pos">?</button></div><div id="pos" class="tl"></div></div>
+  <div class="card"><div class="ch"><h2>Recent trades</h2></div><div id="trades" class="tl"></div></div>
+</section>
+<section class="view" id="v-daily">
+  <div class="card"><div class="ch"><h2>Daily report</h2><button class="q" data-h="daily">?</button></div><div id="daily"></div></div>
+</section>
+<section class="view" id="v-bt">
+  <div class="card hero">
+    <div class="ch"><h2>Backtest on real history</h2><button class="q" data-h="bt">?</button></div>
+    <div class="mute" style="font-size:12.5px">Downloads past contracts with their real prices, plus the S&amp;P 500, gold, oil and other prices and fear gauges for the same days, then replays the same 4 bots as if they had been running.</div>
+    <div class="f"><label>How far back<select id="btM"><option value="6">6 months</option><option value="12">12 months</option><option value="24">24 months</option><option value="36">36 months</option><option value="48" selected>48 months</option></select></label>
+    <label>Thoroughness<select id="btQ"><option value="1">Quick (~3 min)</option><option value="2" selected>Normal (~10 min)</option><option value="4">Deep (~30 min)</option></select></label></div>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="go" id="btGo" style="flex:1;min-height:48px;font-size:15px">Run backtest</button></div>
+    <div id="btProg" style="margin-top:10px"></div>
+  </div>
+  <div id="btOut"></div>
+</section>
+<section class="view" id="v-set">
+  <div class="card"><div class="ch"><h2>Bot rules</h2><button class="q" data-h="rules">?</button></div>
+    <div class="f">
+      <label>Only trade if this far below fair (¢)<input type="number" id="sEdge" min="1" max="30" step="1"></label>
+      <label>Contracts per buy<input type="number" id="sSize" min="1" max="100" step="1"></label>
+      <label>Most contracts per contract-side<input type="number" id="sMax" min="1" max="1000" step="1"></label>
+      <label>Starting paper money per bot ($)<input type="number" id="sBank" min="100" max="100000" step="100"></label>
+    </div>
+    <div class="mute" style="font-size:12px;margin-top:8px">Changes apply to the next trades and the next backtest. Starting money only changes after "Reset live results".</div>
+    <button class="wbtn" id="sReset" style="margin-top:12px">Reset live results</button>
+  </div>
+  <div class="card" id="bgCard">
+    <div class="ch"><h2>Background running</h2><button class="q" data-h="bg">?</button></div>
+    <label class="fs-row"><span><b>Run in the background</b><small>Keeps watching when the app is closed or the screen is off (shows a notification).</small></span><input type="checkbox" id="bgOn"></label>
+    <div id="bgMore">
+      <label class="fs-row"><span><b>Only while charging</b><small>Runs in the background only when the phone is plugged in.</small></span><input type="checkbox" id="bgChg"></label>
+      <label class="fs-row"><span><b>Only at night</b><small>From <input type="time" id="bgFrom" value="22:00"> to <input type="time" id="bgTo" value="08:00"></small></span><input type="checkbox" id="bgNight"></label>
+      <label class="fs-row"><span><b>Start by itself</b><small>Starts watching on its own at night or when you plug in (open the app once after restarting the phone).</small></span><input type="checkbox" id="bgAuto"></label>
+    </div>
+    <div class="mute" id="bgState" style="font-size:12.5px;margin-top:8px"></div>
+  </div>
+  <div class="card"><div class="ch"><h2>Is this legal in Canada?</h2></div>
+    <div class="mute" style="font-size:13px;line-height:1.55">Watching public prices and paper trading is fine. The prices come from Kalshi, a US exchange Canadians can't trade on, because it publishes free data. The same kind of contract is legal for real money in Canada only through Interactive Brokers Canada (ForecastEx), and only for contracts with 30 or more days left. That's why the "Canada rules" bot only trades those. Paper only: no account needed.</div>
+  </div>
+</section>
+</div>
+<div class="fs-help" id="help"><div><h3 id="hT"></h3><p id="hP"></p><button id="hC">Close</button></div></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KB='https://api.elections.kalshi.com/trade-api/v2',YB='https://query1.finance.yahoo.com/v8/finance/chart/';
+const DAY=864e5,YEAR=365*DAY,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const money=v=>(v<0?'−$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const smoney=v=>(v>=0?'+':'')+money(v);
+const cents=p=>Math.round(p*100)+'¢';
+const cls=v=>v>0.004?'pos':v<-0.004?'neg':'';
+const ld=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function load(k,d){try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+
+/* ---------- web requests: through the app (no browser limits), queued politely ---------- */
+const PEND={};let RQ=0;
+window.tsHttp=(id,code,body)=>{const p=PEND[id];if(!p)return;delete PEND[id];if(code>=200&&code<300)p.ok(body);else p.no(new Error('HTTP '+code+(code===0?' (no connection)':'')))};
+function rawGet(url){
+  if(window.__httpMock)return window.__httpMock(url);
+  if(window.Android&&window.Android.httpGet)return new Promise((ok,no)=>{const id='r'+(++RQ);PEND[id]={ok,no};window.Android.httpGet(url,id);setTimeout(()=>{if(PEND[id]){delete PEND[id];no(new Error('timeout'))}},40000)});
+  return fetch(url).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()})}
+let QN=0;const QW=[],QMAX=4;let lastReq=0;
+async function get(url,tries=3){
+  while(QN>=QMAX)await new Promise(r=>QW.push(r));QN++;
+  try{for(let i=0;;i++){const GP=window.__fastNet?0:120,w=lastReq+GP-Date.now();lastReq=Math.max(Date.now(),lastReq+GP);if(w>0)await sleep(w);
+      try{return JSON.parse(await rawGet(url))}catch(e){if(i>=tries-1||/HTTP 4(0[0-4]|22)/.test(e.message))throw e;await sleep(800*(i+1)*(/429/.test(e.message)?4:1))}}}
+  finally{QN--;const n=QW.shift();if(n)n()}}
+
+/* ---------- maths ---------- */
+function Ncdf(x){const t=1/(1+0.2316419*Math.abs(x)),d=0.3989422804*Math.exp(-x*x/2),p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p}
+const px=(o,k)=>{if(!o)return null;let v=o[k+'_dollars'];if(v!=null&&v!=='')return +v;v=o[k];if(v!=null&&v!=='')return +v/100;return null};
+const fee=(p,n,maker)=>Math.ceil(100*(maker?0.0175:0.07)*n*p*(1-p)-1e-9)/100;
+const toMs=v=>v==null?null:typeof v==='number'?(v<1e12?v*1000:v):Date.parse(v);
+
+/* what each contract is about: underlying price, its fear gauge, and how its hours work */
+const UND=[
+  {k:'btc',re:/bitcoin|\bBTC\b/i,sym:'BTC-USD',name:'Bitcoin',kind:'crypto'},
+  {k:'eth',re:/ethereum|\bETH\b/i,sym:'ETH-USD',name:'Ethereum',kind:'crypto'},
+  {k:'spx',re:/S&P|\bSPX\b|\bINX/i,sym:'^GSPC',vol:'^VIX',name:'S&P 500',kind:'eq'},
+  {k:'ndx',re:/nasdaq/i,sym:'^NDX',vol:'^VXN',name:'Nasdaq-100',kind:'eq'},
+  {k:'dji',re:/\bdow\b/i,sym:'^DJI',vol:'^VXD',name:'Dow',kind:'eq'},
+  {k:'gold',re:/\bgold\b/i,sym:'GC=F',vol:'^GVZ',name:'Gold',kind:'fut'},
+  {k:'silver',re:/\bsilver\b/i,sym:'SI=F',name:'Silver',kind:'fut'},
+  {k:'oil',re:/\b(wti|crude|oil)\b/i,sym:'CL=F',vol:'^OVX',name:'Oil (WTI)',kind:'fut'},
+  {k:'eur',re:/EUR\s*\/?\s*USD|\beuro\b/i,sym:'EURUSD=X',name:'EUR/USD',kind:'fx'},
+  {k:'jpy',re:/USD\s*\/?\s*JPY|\byen\b/i,sym:'JPY=X',name:'USD/JPY',kind:'fx'}];
+const PATH=/\b(high|low|hit|reach|touch|max|min|volatil|vix|gas|gasoline|close (up|down)|up or down|above or below .* on any)\b/i;
+function undFor(title){if(!title||PATH.test(title))return null;return UND.find(u=>u.re.test(title))||null}
+
+/* New York wall clock (for stock-market hours) */
+const NYF=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',weekday:'short'});
+function ny(t){const o={};for(const p of NYF.formatToParts(new Date(t)))o[p.type]=p.value;return{wd:o.weekday,h:(+o.hour)%24,m:+o.minute,date:o.year+'-'+o.month+'-'+o.day}}
+const NYOFF={};function nyOff(t){const k=Math.floor(t/DAY);if(NYOFF[k]==null){const n=ny(k*DAY+12*36e5);NYOFF[k]=(n.h-12)}return NYOFF[k]}// hours behind UTC (−5 or −4)
+function eqOpen(t){const n=ny(t),mm=n.h*60+n.m;return n.wd!=='Sat'&&n.wd!=='Sun'&&mm>=570&&mm<960}
+/* time left, in years of "market movement": stocks only move in trading hours */
+function yearsLeft(u,now,end){if(end<=now)return 0;
+  if(u.kind!=='eq')return(end-now)/YEAR;
+  let mins=0;for(let d=Math.floor((now+nyOff(now)*36e5)/DAY);d<=Math.floor((end+nyOff(end)*36e5)/DAY)&&d-Math.floor(now/DAY)<800;d++){
+    const off=nyOff(d*DAY+12*36e5),o=d*DAY-off*36e5+570*6e4,c=o+390*6e4,wd=new Date(d*DAY+12*36e5).getUTCDay();if(wd===0||wd===6)continue;
+    mins+=Math.max(0,(Math.min(c,end)-Math.max(o,now))/6e4)}
+  return mins/(252*390)}
+/* chance of YES, from a log-normal price with the fear gauge's volatility (+ the usual stock-index skew) */
+function pAbove(u,S,K,sig,T){if(!(K>0)||!(S>0))return null;if(T<=0)return S>K?1:0;
+  let s=sig;if(u.kind==='eq')s=Math.min(2*sig,Math.max(0.5*sig,sig-1.0*Math.log(K/S)));
+  const v=s*Math.sqrt(T);return Ncdf((Math.log(S/K)-0.5*v*v)/v)}
+function fairOf(u,m,S,sig,T){const f=+m.floor_strike,c=+m.cap_strike,st=m.strike_type;let p=null;
+  if(st==='greater'||st==='greater_or_equal')p=pAbove(u,S,f,sig,T);
+  else if(st==='less'||st==='less_or_equal')p=pAbove(u,S,c,sig,T)==null?null:1-pAbove(u,S,c,sig,T);
+  else if(st==='between'&&f>0&&c>0)p=pAbove(u,S,f,sig,T)-pAbove(u,S,c,sig,T);
+  return p==null||isNaN(p)?null:Math.min(0.995,Math.max(0.005,p))}
+function strikeMid(m){const f=+m.floor_strike,c=+m.cap_strike;return m.strike_type==='between'?(f+c)/2:(f>0?f:c)}
+function realVol(closes,kind){const r=[];for(let i=1;i<closes.length;i++)if(closes[i]>0&&closes[i-1]>0)r.push(Math.log(closes[i]/closes[i-1]));
+  if(r.length<20)return null;const mu=r.reduce((a,b)=>a+b,0)/r.length;const v=r.reduce((a,b)=>a+(b-mu)*(b-mu),0)/(r.length-1);return Math.sqrt(v*(kind==='crypto'?365:252))}
+
+/* ---------- settings + stored results ---------- */
+const SK='forecaststorm.set';const SET=Object.assign({edge:5,size:10,max:50,bank:1000},load(SK,{}));
+const BOTS=[{k:'taker',n:'Gap hunter',d:'Buys YES or NO right away whenever the price is at least the gap below fair, after the fee.'},
+  {k:'maker',n:'Patient ladder',d:'Leaves 3 buy orders below fair (like the viral post\'s ladder) and only fills when a seller comes down to it. Lower fee.'},
+  {k:'fav',n:'Favourite tilt',d:'Buys the likely side (priced 75–95¢) when our fair price agrees. Tests the "long shots are overpriced" pattern.'},
+  {k:'canada',n:'Canada rules',d:'Gap hunter, but only contracts with 30+ days left: the only kind Canadians can trade for real (IBKR ForecastEx).'}];
+const LK='forecaststorm.live';
+function freshLive(){const b={};for(const x of BOTS)b[x.k]={cash:SET.bank,pos:{},pnl:0,fees:0,n:0,won:0,lost:0,trades:0};return{ver:1,bots:b,log:[],days:{},cal:{pend:{},mk:[],md:[],n:0,bm:0,bf:0},arb:{n:0,best:0,last:null},since:Date.now()}}
+let L=load(LK,null);if(!L||L.ver!==1)L=freshLive();
+function saveL(){if(L.log.length>150)L.log=L.log.slice(-150);save(LK,L)}
+function dayRec(t){const k=ld(t);if(!L.days[k]){L.days[k]={b:{},gaps:0,arbs:0,seen:0};const ks=Object.keys(L.days).sort();while(ks.length>120)delete L.days[ks.shift()]}const d=L.days[k];for(const x of BOTS)d.b[x.k]=d.b[x.k]||{pnl:0,trades:0,won:0,lost:0};return d}
+
+/* ---------- live watching ---------- */
+const S={on:false,busy:false,series:null,seriesT:0,idle:{},mk:{},q:{},vol:{},rv:{},rvT:0,last:0,err:'',gaps:[],settleT:{},maker:{}};
+async function discover(force){
+  if(S.series&&!force&&Date.now()-S.seriesT<6*36e5)return S.series;
+  const out=[];
+  for(const cat of['Financials','Crypto','Economics']){try{const j=await get(KB+'/series?category='+encodeURIComponent(cat));for(const s of j.series||[]){const u=undFor(s.title);if(u&&!out.find(o=>o.ticker===s.ticker))out.push({ticker:s.ticker,title:s.title,freq:s.frequency||'',u:u.k})}}catch(e){S.err='Could not reach Kalshi ('+e.message+')'}}
+  if(!out.length){try{const j=await get(KB+'/series');for(const s of j.series||[]){const u=undFor(s.title);if(u)out.push({ticker:s.ticker,title:s.title,freq:s.frequency||'',u:u.k})}}catch(e){}}
+  if(out.length){S.series=out;S.seriesT=Date.now();S.err=''}return S.series||[]}
+const U=k=>UND.find(u=>u.k===k);
+async function quote(sym){const j=await get(YB+encodeURIComponent(sym)+'?range=1d&interval=5m');const m=j.chart&&j.chart.result&&j.chart.result[0];const p=m&&m.meta&&(m.meta.regularMarketPrice||m.meta.previousClose);if(!(p>0))throw new Error('no price');return p}
+async function daily(sym,range){const j=await get(YB+encodeURIComponent(sym)+'?range='+(range||'1y')+'&interval=1d');const r=j.chart&&j.chart.result&&j.chart.result[0];if(!r)return{t:[],c:[]};
+  const t=[],c=[];const q=r.indicators&&r.indicators.quote&&r.indicators.quote[0]||{};(r.timestamp||[]).forEach((x,i)=>{const v=q.close&&q.close[i];if(v>0){t.push(x*1000);c.push(v)}});return{t,c}}
+async function sigma(u){
+  if(u.vol&&S.vol[u.vol]&&Date.now()-S.vol[u.vol].t<5*6e4)return S.vol[u.vol].v;
+  if(u.vol){try{const v=await quote(u.vol);if(v>3&&v<300){S.vol[u.vol]={v:v/100,t:Date.now()};return v/100}}catch(e){}}
+  if(S.rv[u.k]&&Date.now()-S.rv[u.k].t<6*36e5)return S.rv[u.k].v;
+  try{const d=await daily(u.sym,'1y');const v=realVol(d.c,u.kind);if(v){S.rv[u.k]={v,t:Date.now()};return v}}catch(e){}
+  return S.rv[u.k]?S.rv[u.k].v:null}
+
+function botBuy(b,bk,m,side,price,n,maker,now,why){
+  const cost=price*n,f=fee(price,n,maker);if(b.cash<cost+f||n<=0)return false;
+  const p=b.pos[m.ticker]||(b.pos[m.ticker]={t:m.ticker,ev:m.event_ticker,title:m.title,side,n:0,cost:0,fees:0,close:m.close,u:m.u,d30:m.d30});
+  if(p.side!==side)return false;
+  p.n+=n;p.cost+=cost;p.fees+=f;b.cash-=cost+f;b.fees+=f;b.trades++;
+  const d=dayRec(now);d.b[bk].trades++;
+  L.log.push({t:now,b:bk,tk:m.ticker,title:m.title,side,n,p:price,fair:side==='yes'?m.fair:1-m.fair,why});return true}
+
+function liveBots(m,now){
+  const ya=m.ya,yb=m.yb,fair=m.fair,E=SET.edge/100,n=SET.size;if(fair==null)return;
+  const sides=[];if(ya!=null&&ya>0&&ya<1)sides.push({side:'yes',ask:ya,fair});if(yb!=null&&yb>0&&yb<1)sides.push({side:'no',ask:1-yb,fair:1-fair});
+  for(const s of sides){const ev=s.fair-s.ask-fee(s.ask,n)/n;
+    for(const bk of['taker','canada']){if(bk==='canada'&&!m.d30)continue;const b=L.bots[bk],p=b.pos[m.ticker];if(p&&(p.side!==s.side||p.n+n>SET.max))continue;
+      if(ev>=E&&s.fair>0.03&&s.fair<0.97)botBuy(b,bk,m,s.side,s.ask,n,false,now,'fair '+cents(s.fair)+', paid '+cents(s.ask))}
+    {const b=L.bots.fav,p=b.pos[m.ticker];if(s.ask>=0.75&&s.ask<=0.95&&s.fair>=s.ask-0.02&&!(p&&(p.side!==s.side||p.n+n>SET.max)))botBuy(b,'fav',m,s.side,s.ask,n,false,now,'favourite at '+cents(s.ask))}}
+  /* patient ladder: resting bids at fair−gap, fair−gap−2¢, fair−gap−4¢; filled when a seller's ask comes down to them */
+  const b=L.bots.maker,mk=S.maker[m.ticker]||(S.maker[m.ticker]={});
+  for(const s of sides){const want=[0,2,4].map(k=>Math.floor((s.fair-E)*100)-k).filter(c=>c>=2&&c<=97).map(c=>c/100);
+    const prev=mk[s.side]||[];const p=b.pos[m.ticker];
+    for(const bid of prev){if(s.ask<=bid+1e-9&&!(p&&(p.side!==s.side||p.n+n>SET.max))){if(botBuy(b,'maker',m,s.side,bid,n,true,now,'ladder bid '+cents(bid)+' filled'))break}}
+    mk[s.side]=want}}
+
+function sampleCal(m,now){if(m.fair==null||m.ya==null||m.yb==null||m.ya>=1||m.yb<=0)return;const k=ld(now),pd=L.cal.pend;
+  const prev=pd[m.ticker];if(prev&&prev.d===k)return;if(Object.keys(pd).length>2500&&!prev)return;
+  pd[m.ticker]={d:k,ev:m.event_ticker,mid:(m.ya+m.yb)/2,fair:m.fair,close:m.close}}
+function calAdd(C,mid,fair,win){C.mk=C.mk||[];C.md=C.md||[];const b1=Math.min(9,Math.floor(mid*10)),b2=Math.min(9,Math.floor(fair*10));
+  const a=C.mk[b1]||(C.mk[b1]=[0,0,0]);a[0]++;a[1]+=win;a[2]+=mid;const c=C.md[b2]||(C.md[b2]=[0,0,0]);c[0]++;c[1]+=win;c[2]+=fair;
+  C.n++;C.bm+=(mid-win)**2;C.bf+=(fair-win)**2}
+
+async function settleEvents(now){
+  const evs=new Map();
+  for(const x of BOTS)for(const p of Object.values(L.bots[x.k].pos))if(p.close+5*6e4<now)evs.set(p.ev,1);
+  for(const p of Object.values(L.cal.pend))if(p.close+5*6e4<now)evs.set(p.ev,1);
+  let done=0;
+  for(const ev of evs.keys()){if(done>=8)break;if(S.settleT[ev]&&now-S.settleT[ev]<10*6e4)continue;S.settleT[ev]=now;done++;
+    let ms=[];try{ms=(await get(KB+'/markets?event_ticker='+encodeURIComponent(ev)+'&limit=200')).markets||[]}catch(e){}
+    if(!ms.length||!ms.some(m=>m.result==='yes'||m.result==='no')){try{ms=(await get(KB+'/historical/markets?event_ticker='+encodeURIComponent(ev)+'&limit=200')).markets||[]}catch(e){}}
+    const res={};for(const m of ms)if(m.result==='yes'||m.result==='no')res[m.ticker]=m.result;
+    for(const x of BOTS){const b=L.bots[x.k];for(const[t,p]of Object.entries(b.pos)){if(p.ev!==ev||!res[t])continue;
+      const pay=res[t]===p.side?p.n:0,pnl=pay-p.cost-p.fees;b.cash+=pay;b.pnl+=pnl;b.n++;if(pnl>0)b.won++;else b.lost++;delete b.pos[t];
+      const d=dayRec(now);d.b[x.k].pnl+=pnl;if(pnl>0)d.b[x.k].won++;else d.b[x.k].lost++;
+      L.log.push({t:now,b:x.k,tk:t,title:p.title,side:p.side,n:p.n,settle:res[t],pnl})}}
+    for(const[t,p]of Object.entries(L.cal.pend))if(p.ev===ev&&res[t]){calAdd(L.cal,p.mid,p.fair,res[t]==='yes'?1:0);delete L.cal.pend[t]}
+    for(const[t,p]of Object.entries(L.cal.pend))if(p.ev===ev&&!res[t]&&ms.length&&p.close+3*DAY<now)delete L.cal.pend[t]}}
+
+function arbCheck(byEv,now){let found=0;
+  for(const[ev,ms]of byEv){if(ms.length<3)continue;const sf=ms.reduce((a,m)=>a+(m.fair||0),0);if(sf<0.9||sf>1.1)continue;
+    if(ms.some(m=>m.ya==null||m.yb==null))continue;
+    const n=ms.length,costYes=ms.reduce((a,m)=>a+m.ya+fee(m.ya,1),0),gainNo=ms.reduce((a,m)=>a+(1-m.yb)+fee(1-m.yb,1),0);
+    const g1=1-costYes,g2=(n-1)-gainNo,g=Math.max(g1,g2);
+    if(g>0.001){found++;L.arb.n++;if(g>L.arb.best)L.arb.best=g;L.arb.last={t:now,ev,title:ms[0].title,g,how:g1>g2?'buy YES on all '+n+' ranges':'buy NO on all '+n+' ranges'}}}
+  if(found)dayRec(now).arbs+=found;return found}
+
+async function liveTick(){
+  if(S.busy)return;S.busy=true;const now=Date.now();
+  try{S.err='';const ser=await discover();if(!ser.length)throw new Error(S.err||'No contracts found');
+    const byU={},all=[];
+    for(const s of ser){if(S.idle[s.ticker]&&now-S.idle[s.ticker]<36e5)continue;
+      let j;try{j=await get(KB+'/markets?series_ticker='+encodeURIComponent(s.ticker)+'&status=open&limit=1000')}catch(e){S.err='Kalshi: '+e.message;continue}
+      const ms=(j.markets||[]).filter(m=>m.market_type!=='scalar');if(!ms.length){S.idle[s.ticker]=now;continue}delete S.idle[s.ticker];
+      for(const m of ms){m.u=s.u;m.close=toMs(m.close_time);m.open=toMs(m.open_time);m.ya=px(m,'yes_ask');m.yb=px(m,'yes_bid');m.ser=s.ticker;m.title=m.title||s.title;
+        if(!['greater','greater_or_equal','less','less_or_equal','between'].includes(m.strike_type)||!(m.close>now))continue;
+        if(m.ya!=null&&m.ya>=1)m.ya=null;if(m.yb!=null&&m.yb<=0)m.yb=null;all.push(m);byU[s.u]=1}}
+    for(const k of Object.keys(byU)){const u=U(k);try{S.q[k]={p:await quote(u.sym),t:now}}catch(e){}try{S.vol[k+'#']=await sigma(u)}catch(e){}}
+    const byEv=new Map(),gaps=[];
+    for(const m of all){const u=U(m.u),q=S.q[m.u],sig=S.vol[m.u+'#'];if(!q||!sig){m.fair=null;continue}
+      const T=yearsLeft(u,now,m.close);m.d30=m.close-now>=30*DAY;m.fair=fairOf(u,m,q.p,sig,T);m.sig=sig;m.S=q.p;
+      if(m.fair==null)continue;(byEv.get(m.event_ticker)||byEv.set(m.event_ticker,[]).get(m.event_ticker)).push(m);
+      liveBots(m,now);sampleCal(m,now);
+      for(const[side,ask,f]of[['yes',m.ya,m.fair],['no',m.yb==null?null:1-m.yb,1-m.fair]]){if(ask==null||f<0.03||f>0.97)continue;const ev=f-ask-fee(ask,SET.size)/SET.size;if(ev>0.01)gaps.push({m,side,ask,f,ev})}}
+    gaps.sort((a,b)=>b.ev-a.ev);S.gaps=gaps.slice(0,10);const d=dayRec(now);d.gaps=Math.max(d.gaps,gaps.filter(g=>g.ev>=SET.edge/100).length);d.seen=Math.max(d.seen,all.length);
+    arbCheck(byEv,now);await settleEvents(now);
+    S.count=all.length;S.priced=all.filter(m=>m.fair!=null).length;S.last=now;saveL()}
+  catch(e){S.err=e.message}
+  finally{S.busy=false;render()}}
+function setOn(v){S.on=v;try{v?localStorage.setItem('forecaststorm.on','1'):localStorage.removeItem('forecaststorm.on')}catch(e){}if(v)liveTick();render();bgTick()}
+window.tsTick=()=>{if(S.on&&!S.busy&&Date.now()-S.last>60e3)liveTick()};
+setInterval(()=>window.tsTick(),5000);
+
+/* ---------- live rendering ---------- */
+const BN=k=>BOTS.find(b=>b.k===k).n;
+function render(){
+  $('#goBtn').textContent=S.on?'Stop watching':'Start watching';$('#goBtn').classList.toggle('stop',S.on);
+  $('#dot').className='dot'+(S.on?(S.err?' err':' on'):'');$('#chipT').textContent=S.on?(S.busy?'Updating…':'Live'):'Stopped';
+  $('#liveMsg').textContent=S.err?S.err:S.last?'Updated '+new Date(S.last).toLocaleTimeString()+' · '+(S.priced||0)+' of '+(S.count||0)+' contracts priced'+(S.on?' · refreshes every minute':''):'Press Start. The first update takes about a minute.';
+  const tk=ld(Date.now()),td=L.days[tk];
+  $('#today').innerHTML=td?'<div class="b5t" style="grid-template-columns:1.6fr 1fr 1fr 1fr"><span>Bot</span><span>Trades</span><span>Settled</span><span>Result</span>'+BOTS.map(x=>{const r=td.b[x.k]||{};return'<b>'+x.n+'</b><span>'+(r.trades||0)+'</span><span>'+((r.won||0)+(r.lost||0))+'</span><b class="'+cls(r.pnl||0)+'">'+smoney(r.pnl||0)+'</b>'}).join('')+'</div><div class="mute" style="font-size:12.5px;margin-top:8px">'+td.seen+' contracts watched · '+td.gaps+' gaps of '+SET.edge+'¢+ at once · '+td.arbs+' free-money moments</div>':'<div class="mute">Nothing yet today.</div>';
+  const now=Date.now();
+  $('#bots').innerHTML=BOTS.map((x,i)=>{const b=L.bots[x.k],open=Object.values(b.pos),inv=open.reduce((a,p)=>a+p.cost+p.fees,0),wr=b.n?Math.round(100*b.won/b.n)+'% won':'no results yet';
+    return'<div class="bot"><div class="rk">'+(i+1)+'</div><div><div class="nm">'+x.n+'</div><div class="sub">'+b.trades+' buys · '+b.n+' settled · '+wr+' · '+open.length+' open ('+money(inv)+')</div></div><div class="rt '+cls(b.pnl)+'">'+smoney(b.pnl)+'</div><div class="act sub">'+esc(x.d)+'</div></div>'}).join('');
+  $('#gaps').innerHTML=S.gaps.length?S.gaps.map(g=>'<div class="tr"><div class="n"><span class="sd '+(g.side==='yes'?'buy':'sell')+'">'+g.side.toUpperCase()+'</span>'+esc(g.m.title)+'</div><div class="r pos">+'+Math.round(g.ev*100)+'¢</div><div class="m">'+esc(g.m.yes_sub_title||g.m.subtitle||'')+' · price '+cents(g.ask)+' vs fair '+cents(g.f)+' · '+left(g.m.close-now)+(g.m.d30?' · <b style="color:var(--acc)">30+ days ✓</b>':'')+'</div></div>').join(''):'<div class="mute">'+(S.last?'No gaps above 1¢ after fees right now.':'Start watching to see gaps.')+'</div>';
+  const a=L.arb;$('#arb').innerHTML='<div class="mute" style="font-size:13px">Buying every range of one question for less than $1 total would be a sure profit. Found <b style="color:var(--ink)">'+a.n+'</b> time'+(a.n===1?'':'s')+(a.best?' · best '+Math.round(a.best*100)+'¢ per set':'')+'.'+(a.last?'<br>Last: '+esc(a.last.title)+' · '+a.last.how+' · '+new Date(a.last.t).toLocaleString():'')+'</div>';
+  $('#cal').innerHTML=calHTML(L.cal,'settled contracts');
+  const pos=[];for(const x of BOTS)for(const p of Object.values(L.bots[x.k].pos))pos.push([x,p]);pos.sort((a,b)=>a[1].close-b[1].close);
+  $('#pos').innerHTML=pos.length?pos.slice(0,30).map(([x,p])=>'<div class="tr"><div class="n"><span class="sd '+(p.side==='yes'?'buy':'sell')+'">'+p.side.toUpperCase()+'</span>'+esc(p.title)+'</div><div class="r">'+p.n+' × '+cents(p.cost/p.n)+'</div><div class="m">'+x.n+' · ends in '+left(p.close-now)+'</div></div>').join('')+(pos.length>30?'<div class="mute">…and '+(pos.length-30)+' more</div>':''):'<div class="mute">No open positions.</div>';
+  const lg=L.log.slice(-25).reverse();
+  $('#trades').innerHTML=lg.length?lg.map(t=>'<div class="tr"><div class="n"><span class="sd '+(t.settle?'both':t.side==='yes'?'buy':'sell')+'">'+(t.settle?'END':t.side.toUpperCase())+'</span>'+esc(t.title)+'</div><div class="r '+(t.settle?cls(t.pnl):'')+'">'+(t.settle?smoney(t.pnl):t.n+' × '+cents(t.p))+'</div><div class="m">'+BN(t.b)+' · '+(t.settle?'ended '+t.settle.toUpperCase():esc(t.why))+' · '+new Date(t.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'</div></div>').join(''):'<div class="mute">No trades yet.</div>';
+  renderDaily()}
+function left(ms){if(ms<0)return'ended';const d=ms/DAY;return d>=2?Math.round(d)+' days':d>=1/24?Math.round(ms/36e5)+' h':Math.round(ms/6e4)+' min'}
+function calHTML(C,what){if(!C||!C.n)return'<div class="mute" style="font-size:13px">When contracts end, this compares the market\'s price and our fair price with what really happened. Nothing has ended yet.</div>';
+  const bm=C.bm/C.n,bf=C.bf/C.n,better=bf<bm;
+  let h='<div class="mute" style="font-size:13px">'+C.n+' '+what+'. Error score (lower is better): market <b style="color:var(--ink)">'+bm.toFixed(4)+'</b> · our fair price <b style="color:var(--ink)">'+bf.toFixed(4)+'</b>. '+(better?'<b class="pos">Our fair price guessed better.</b>':'<b class="neg">The market guessed better.</b>')+'</div>';
+  h+='<div class="b5t" style="grid-template-columns:1.1fr 1fr 1fr 1fr;margin-top:10px"><span>Price band</span><span>Market said</span><span>Really won</span><span>Count</span>';
+  for(let i=0;i<10;i++){const a=(C.mk||[])[i];if(!a||!a[0])continue;h+='<span>'+(i*10)+'–'+(i*10+10)+'¢</span><span>'+Math.round(100*a[2]/a[0])+'%</span><b class="'+(a[1]/a[0]>a[2]/a[0]+0.02?'pos':a[1]/a[0]<a[2]/a[0]-0.02?'neg':'')+'">'+Math.round(100*a[1]/a[0])+'%</b><span>'+a[0]+'</span>'}
+  return h+'</div>'}
+function renderDaily(){const ks=Object.keys(L.days).sort().reverse();
+  $('#daily').innerHTML=ks.length?ks.map(k=>{const d=L.days[k],tot=BOTS.reduce((a,x)=>a+((d.b[x.k]||{}).pnl||0),0);
+    return'<details'+(k===ld(Date.now())?' open':'')+'><summary>'+new Date(k+'T12:00').toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})+'&nbsp;<span class="'+cls(tot)+'">'+smoney(tot)+'</span></summary><div class="b5t"><span>Bot</span><span>Buys</span><span>Won/lost</span><span>Result</span>'+BOTS.map(x=>{const r=d.b[x.k]||{};return'<b>'+x.n+'</b><span>'+(r.trades||0)+'</span><span>'+(r.won||0)+'/'+(r.lost||0)+'</span><b class="'+cls(r.pnl||0)+'">'+smoney(r.pnl||0)+'</b>'}).join('')+'</div><div class="mute" style="font-size:12px;margin-top:6px">'+d.seen+' contracts watched · most gaps at once: '+d.gaps+' · free-money moments: '+d.arbs+'</div></details>'}).join(''):'<div class="mute">Each day\'s results appear here once the lab has run. A result counts on the day its contract ends.</div>'}
+
+/* ---------- backtest on real history ---------- */
+const BTK='forecaststorm.bt';let BT=load(BTK,null);
+const B={run:false,stop:false};
+function prog(t,f){$('#btProg').innerHTML='<div class="mute" style="font-size:13px">'+esc(t)+'</div>'+(f!=null?'<div class="meter" style="margin-top:8px"><b style="left:0;width:'+Math.round(100*Math.min(1,f))+'%;background:var(--acc)"></b></div>':'')}
+async function pages(url,max){let out=[],cur='';for(let i=0;i<max;i++){const j=await get(url+(cur?'&cursor='+encodeURIComponent(cur):''));out=out.concat(j.markets||[]);cur=j.cursor;if(!cur||!(j.markets||[]).length)break}return out}
+/* price of the underlying at time t, only when we truly know it (from hourly data, or when its market was closed) */
+function priceAt(H,u,t){
+  if(H.h&&H.h.t.length&&t>=H.h.t[0]&&t<=H.h.t[H.h.t.length-1]+2*36e5&&(u.kind!=='eq'||eqOpen(t))){/* last hourly bar that had finished by t */
+    const i=bsearch(H.h.t,t+5*6e4-36e5);if(i>=0&&t-(H.h.t[i]+36e5)<=65*6e4)return H.h.c[i];if(u.kind!=='eq')return null}
+  const n=ny(t),mm=n.h*60+n.m;
+  if(u.kind==='eq'){if(eqOpen(t))return null;return lastClose(H.d,t,u)}
+  if(u.kind==='crypto'){const md=((t%DAY)+DAY)%DAY;if(md<=60*6e4||md>=DAY-15*6e4){const i=bsearch(H.d.t,t+20*6e4);return i>=1?H.d.c[i-1]:null}return null}
+  if(n.wd==='Sat'||(n.wd==='Sun'&&mm<17*60))return lastClose(H.d,t,u);return null}
+function lastClose(D,t,u){/* daily bar of a day counts as known after that day's close */const i=bsearch(D.t,t);for(let j=Math.min(i,D.t.length-1);j>=0;j--){const closeT=D.t[j]+(u.kind==='eq'?6.6*36e5:DAY);if(closeT<=t)return t-closeT<5*DAY?D.c[j]:null}return null}
+function bsearch(a,t){let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m]<=t)lo=m+1;else hi=m}return lo-1}
+function volAt(H,u,t){if(H.v&&H.v.t.length){const i=bsearch(H.v.t,t-DAY*0.2);if(i>=0&&t-H.v.t[i]<6*DAY)return H.v.c[i]/100}
+  const i=bsearch(H.d.t,t-DAY);if(i<30)return null;return realVol(H.d.c.slice(Math.max(0,i-252),i+1),u.kind)}
+
+async function backtest(){
+  if(B.run){B.stop=true;return}B.run=true;B.stop=false;$('#btGo').textContent='Stop';
+  const months=+$('#btM').value,Q=+$('#btQ').value,now=Date.now(),start=now-months*30.44*DAY;
+  const cap={short:60*Q,long:40*Q,perShort:3,perLong:4+Q,reqs:600*Q};let reqs=0;
+  try{
+    prog('Finding contracts…',0);const ser=await discover(true);if(!ser.length)throw new Error(S.err||'Could not reach Kalshi. Check the internet connection.');
+    let cut=0;try{const c=await get(KB+'/historical/cutoff');cut=toMs(c.market_settled_ts)||0}catch(e){}
+    const evs=new Map();let si=0;
+    for(const s of ser){if(B.stop)break;si++;prog('Listing past contracts: '+s.title+' ('+si+'/'+ser.length+')',0.15*si/ser.length);
+      let ms=[];try{ms=ms.concat(await pages(KB+'/markets?series_ticker='+encodeURIComponent(s.ticker)+'&status=settled&limit=1000&min_close_ts='+Math.floor(start/1000),15))}catch(e){}
+      if(!cut||cut>start){try{ms=ms.concat(await pages(KB+'/historical/markets?series_ticker='+encodeURIComponent(s.ticker)+'&limit=1000',25))}catch(e){}}
+      const seen=new Set();
+      for(const m of ms){if(seen.has(m.ticker))continue;seen.add(m.ticker);m.close=toMs(m.close_time);m.open=toMs(m.open_time);
+        if(!(m.close>=start&&m.close<now)||(m.result!=='yes'&&m.result!=='no')||!['greater','greater_or_equal','less','less_or_equal','between'].includes(m.strike_type))continue;
+        m.u=s.u;m.ser=s.ticker;m.hist=cut&&m.close<cut;m.title=m.title||s.title;const e=evs.get(m.event_ticker)||evs.set(m.event_ticker,{ev:m.event_ticker,u:s.u,ser:s.ticker,ms:[]}).get(m.event_ticker);e.ms.push(m)}}
+    if(!evs.size)throw new Error('No past contracts were found for these markets.');
+    /* prices and fear gauges for the same days */
+    const H={};const us=[...new Set([...evs.values()].map(e=>e.u))];let ui=0;
+    const yr=months>24?'5y':months>12?'2y':'1y';
+    for(const k of us){ui++;const u=U(k);prog('Downloading '+u.name+' prices… ('+ui+'/'+us.length+')',0.15+0.1*ui/us.length);
+      H[k]={d:await daily(u.sym,months>36?'5y':yr).catch(()=>({t:[],c:[]})),v:u.vol?await daily(u.vol,months>36?'5y':yr).catch(()=>null):null,h:null};
+      try{const j=await get(YB+encodeURIComponent(u.sym)+'?range=730d&interval=1h');const r=j.chart.result[0];const q=r.indicators.quote[0];const t=[],c=[];(r.timestamp||[]).forEach((x,i)=>{if(q.close[i]>0){t.push(x*1000);c.push(q.close[i])}});H[k].h={t,c}}catch(e){}}
+    /* choose a fair, even sample: per event, the strikes nearest the price */
+    const pick=[];
+    const groups={};for(const e of evs.values()){const sp=e.ms[0].close-Math.min(...e.ms.map(m=>m.open||m.close));e.long=sp>=30*DAY;(groups[e.ser+(e.long?'L':'S')]=groups[e.ser+(e.long?'L':'S')]||[]).push(e)}
+    for(const g of Object.values(groups)){g.sort((a,b)=>a.ms[0].close-b.ms[0].close);const lim=g[0].long?cap.long:cap.short,step=Math.max(1,g.length/lim);
+      for(let x=0;x<g.length&&pick.filter(p=>p.e.ser===g[0].ser).length<lim*(g[0].long?cap.perLong:cap.perShort);x+=step){const e=g[Math.floor(x)];const u=U(e.u),D=H[e.u].d;
+        const ref=(()=>{const t0=Math.max(e.ms[0].open||0,e.ms[0].close-(e.long?20*DAY:DAY));const i=bsearch(D.t,t0);return i>=0?D.c[i]:null})();if(!ref)continue;
+        const ms=e.ms.slice().sort((a,b)=>Math.abs(strikeMid(a)-ref)-Math.abs(strikeMid(b)-ref)).slice(0,e.long?cap.perLong:cap.perShort);for(const m of ms)pick.push({e,m,u})}}
+    pick.splice(cap.reqs);
+    /* download each contract's real price history */
+    let done=0;const snaps=[];
+    await Promise.all([0,1,2,3].map(async w=>{for(let i=w;i<pick.length;i+=4){if(B.stop)return;const{e,m,u}=pick[i];
+      const per=e.long?1440:60,t1=m.close,t0=Math.max(m.open||t1-(e.long?400:8)*DAY,t1-per*6e4*4900);
+      const path=(m.hist?'/historical/markets/'+encodeURIComponent(m.ticker):'/series/'+encodeURIComponent(m.ser)+'/markets/'+encodeURIComponent(m.ticker))+'/candlesticks?start_ts='+Math.floor(t0/1000)+'&end_ts='+Math.floor(t1/1000)+'&period_interval='+per;
+      let cs=[];try{cs=(await get(KB+path,2)).candlesticks||[]}catch(err){try{cs=(await get(KB+(m.hist?'/series/'+encodeURIComponent(m.ser)+'/markets/'+encodeURIComponent(m.ticker):'/historical/markets/'+encodeURIComponent(m.ticker))+path.slice(path.indexOf('/candlesticks')),1)).candlesticks||[]}catch(e2){}}
+      reqs++;done++;if(done%5===0)prog('Replaying contract prices… '+done+' of '+pick.length,0.25+0.7*done/pick.length);
+      const win=m.result==='yes'?1:0;let lastSnapDay='';const list=[];
+      for(const c of cs){const te=toMs(c.end_period_ts);c._t=te;c._f=null;if(te<t1){const S1=priceAt(H[e.u],u,te),s1=S1&&volAt(H[e.u],u,te);if(S1&&s1)c._f=fairOf(u,m,S1,s1,yearsLeft(u,te,t1))}
+        if(!(te<t1-36e5))continue;
+        const ya=px(c.yes_ask,'close'),yb=px(c.yes_bid,'close');if(ya==null||yb==null||!(ya<1)||!(yb>0)||ya<yb)continue;
+        if(c._f==null)continue;
+        const dk=ny(te).date;if(dk===lastSnapDay)continue;lastSnapDay=dk;
+        const fair=c._f;
+        list.push({t:te,m,ya,yb,fair,d30:t1-te>=30*DAY,win,cs,te})}
+      for(const s of list)snaps.push(s)}}));
+    if(!snaps.length)throw new Error('Downloaded '+done+' contracts but none had usable prices. Try a shorter period.');
+    prog('Working out results…',0.97);await sleep(30);
+    BT=simulate(snaps,{months,Q,contracts:pick.length,events:evs.size,stopped:B.stop});BT.at=Date.now();save(BTK,BT);prog('');renderBT()}
+  catch(e){prog('Backtest stopped: '+e.message)}
+  finally{B.run=false;$('#btGo').textContent='Run backtest'}}
+
+function simulate(snaps,meta){
+  snaps.sort((a,b)=>a.t-b.t);const E=SET.edge/100,n=SET.size,bank=SET.bank;
+  const R={};for(const x of BOTS)R[x.k]={cash:bank,pos:{},pnl:0,n:0,won:0,lost:0,trades:0,fees:0,mon:{},curve:[],low:bank,peak:bank,dd:0};
+  const C={n:0,bm:0,bf:0,mk:[],md:[]},C30={n:0,bm:0,bf:0,mk:[],md:[]},firstSeen=new Set();
+  const ends=[];let dirty=false;/* settlement queue */
+  function settleUntil(t){if(dirty){ends.sort((a,b)=>a.t-b.t);dirty=false}while(ends.length&&ends[0].t<=t){const x=ends.shift(),r=R[x.b],p=r.pos[x.tk];if(!p)continue;
+    const pay=p.win===(p.side==='yes'?1:0)?p.n:0,pnl=pay-p.cost-p.fees;r.cash+=pay;r.pnl+=pnl;r.n++;pnl>0?r.won++:r.lost++;
+    const mk=ld(x.t).slice(0,7);r.mon[mk]=(r.mon[mk]||0)+pnl;r.curve.push([x.t,r.pnl]);delete r.pos[x.tk];
+    const eq=r.cash+Object.values(r.pos).reduce((a,q)=>a+q.cost,0);r.peak=Math.max(r.peak,eq);r.dd=Math.max(r.dd,r.peak-eq)}}
+  function buy(bk,s,side,price,maker,t){const r=R[bk],tk=s.m.ticker,p=r.pos[tk];if(p&&(p.side!==side||p.n+n>SET.max))return;
+    const cost=price*n,f=fee(price,n,maker);if(r.cash<cost+f)return;
+    const q=p||(r.pos[tk]={side,n:0,cost:0,fees:0,win:s.win});q.n+=n;q.cost+=cost;q.fees+=f;r.cash-=cost+f;r.fees+=f;r.trades++;if(!p){ends.push({t:s.m.close,b:bk,tk});dirty=true}}
+  for(const s of snaps){settleUntil(s.t);
+    if(!firstSeen.has(s.m.ticker)){firstSeen.add(s.m.ticker);calAdd(C,(s.ya+s.yb)/2,s.fair,s.win);if(s.d30)calAdd(C30,(s.ya+s.yb)/2,s.fair,s.win)}
+    const sides=[{side:'yes',ask:s.ya,f:s.fair},{side:'no',ask:1-s.yb,f:1-s.fair}];
+    for(const z of sides){const ev=z.f-z.ask-fee(z.ask,n)/n;
+      if(ev>=E&&z.f>0.03&&z.f<0.97){buy('taker',s,z.side,z.ask,false,s.t);if(s.d30)buy('canada',s,z.side,z.ask,false,s.t)}
+      if(z.ask>=0.75&&z.ask<=0.95&&z.f>=z.ask-0.02)buy('fav',s,z.side,z.ask,false,s.t);
+      /* ladder: bid at fair−gap; filled if a later candle (before the next day's look) shows a seller at or below it */
+      /* like the live bot it re-prices whenever the true price is known, and pulls the order if fair has dropped */
+      const bid0=Math.floor((z.f-E)*100)/100;if(bid0>=0.02&&bid0<z.ask){let bid=bid0,fT=s.t;const per=s.cs.length>1?s.cs[1]._t-s.cs[0]._t:36e5,nxt=s.t+DAY;for(const c of s.cs){const te=c._t;if(te<=s.t)continue;if(te>nxt||te>=s.m.close)break;
+        const low=z.side==='yes'?px(c.yes_ask,'low'):(px(c.yes_bid,'high')==null?null:1-px(c.yes_bid,'high'));if(te-fT<=per*1.5&&low!=null&&low>0&&low<=bid){buy('maker',s,z.side,bid,true,te);break}/* bid was set from the last known price, at most one candle old: no peeking, no stale orders */
+        if(c._f!=null){const fz=z.side==='yes'?c._f:1-c._f;bid=Math.floor((fz-E)*100)/100;fT=te;if(bid<0.02)break}}}}}
+  settleUntil(Infinity);
+  const out={meta,bots:{},cal:C,cal30:C30,snaps:snaps.length,from:snaps[0].t,to:snaps[snaps.length-1].t,set:{edge:SET.edge,size:n,bank}};
+  for(const x of BOTS){const r=R[x.k];out.bots[x.k]={pnl:r.pnl,n:r.n,won:r.won,lost:r.lost,trades:r.trades,fees:r.fees,mon:r.mon,dd:r.dd,curve:r.curve.filter((_,i,a)=>a.length<300||i%Math.ceil(a.length/300)===0||i===a.length-1)}}
+  return out}
+
+function renderBT(){const o=$('#btOut');if(!BT){o.innerHTML='';return}
+  const f=new Date(BT.from).toLocaleDateString([], {month:'short',year:'numeric'}),t=new Date(BT.to).toLocaleDateString([], {month:'short',year:'numeric'});
+  const best=BOTS.slice().sort((a,b)=>BT.bots[b.k].pnl-BT.bots[a.k].pnl)[0],c=BT.bots.canada;
+  const calWin=BT.cal.n&&BT.cal.bf<BT.cal.bm;
+  let verdict=[];
+  verdict.push(BT.bots[best.k].pnl>0?'<b>'+best.n+'</b> did best: '+smoney(BT.bots[best.k].pnl)+' on '+money(BT.set.bank)+' paper money.':'<b>No bot made money</b> over this period after fees.');
+  verdict.push(c.n?'Canada rules (30+ days, the legal kind): <b class="'+cls(c.pnl)+'">'+smoney(c.pnl)+'</b> from '+c.n+' settled contracts.':'Canada rules found no 30+ day contracts to trade in this sample.');
+  verdict.push(BT.cal.n?(calWin?'Our fair price predicted outcomes <b class="pos">better</b> than the market\'s price. That is the sign of a real edge.':'The market\'s own price predicted outcomes <b class="neg">better</b> than our fair price, so gaps we see are mostly the market knowing more than our model.'):'');
+  if(BT.meta.stopped)verdict.push('<span class="neg">Stopped early: results are partial.</span>');
+  const months=[...new Set(BOTS.flatMap(x=>Object.keys(BT.bots[x.k].mon)))].sort();
+  o.innerHTML='<div class="card"><div class="ch"><h2>Verdict</h2><span class="mute" style="font-size:12px">'+f+' – '+t+'</span></div><div style="font-size:14px;line-height:1.6">'+verdict.filter(Boolean).join('<br>')+'</div><div class="mute" style="font-size:12px;margin-top:8px">'+BT.meta.contracts+' contracts from '+BT.meta.events+' questions · '+BT.snaps+' daily looks · gap '+BT.set.edge+'¢ · '+BT.set.size+' per buy · past results don\'t promise future ones.</div></div>'+
+  '<div class="card"><div class="ch"><h2>Bots</h2></div><div class="lb">'+BOTS.map((x,i)=>{const b=BT.bots[x.k];return'<div class="bot'+(x.k===best.k?' lead':'')+'"><div class="rk">'+(i+1)+'</div><div><div class="nm">'+x.n+'</div><div class="sub">'+b.n+' settled · '+(b.n?Math.round(100*b.won/b.n):0)+'% won · fees '+money(b.fees)+' · worst dip '+money(b.dd)+'</div></div><div class="rt '+cls(b.pnl)+'">'+smoney(b.pnl)+'</div></div>'}).join('')+'</div><canvas id="btC" style="margin-top:12px"></canvas><div class="mute" id="btKey" style="font-size:12px;margin-top:6px"></div></div>'+
+  '<div class="card"><div class="ch"><h2>Month by month</h2></div><div style="overflow-x:auto"><table class="mt"><tr><th>Month</th>'+BOTS.map(x=>'<th>'+x.n+'</th>').join('')+'</tr>'+months.slice().reverse().map(mk=>'<tr><td>'+new Date(mk+'-15').toLocaleDateString([], {month:'short',year:'2-digit'})+'</td>'+BOTS.map(x=>{const v=BT.bots[x.k].mon[mk];return'<td class="'+(v==null?'mute':cls(v))+'">'+(v==null?'–':smoney(v))+'</td>'}).join('')+'</tr>').join('')+'</table></div></div>'+
+  '<div class="card"><div class="ch"><h2>Who guessed better?</h2><button class="q" data-h="cal">?</button></div>'+calHTML(BT.cal,'past contracts')+'<div style="margin-top:12px;font-weight:600;font-size:13.5px">Only 30+ day contracts</div>'+calHTML(BT.cal30,'past 30+ day contracts')+'</div>';
+  drawCurve()}
+const COL=['#36c9c0','#f2b84b','#a78bfa','#1fc79f'];
+function drawCurve(){const cv=$('#btC');if(!cv||!BT)return;const r=cv.getBoundingClientRect(),dp=window.devicePixelRatio||1;cv.width=r.width*dp;cv.height=r.height*dp;const g=cv.getContext('2d');g.scale(dp,dp);
+  const W=r.width,Hh=r.height,ser=BOTS.map(x=>BT.bots[x.k].curve);let lo=0,hi=0;for(const s of ser)for(const p of s){lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])}if(hi===lo)hi=lo+1;
+  const t0=BT.from,t1=BT.to,X=t=>8+(W-16)*(t-t0)/Math.max(1,t1-t0),Y=v=>Hh-10-(Hh-20)*(v-lo)/(hi-lo);
+  g.strokeStyle=getComputedStyle(document.body).getPropertyValue('--line');g.beginPath();g.moveTo(8,Y(0));g.lineTo(W-8,Y(0));g.stroke();
+  ser.forEach((s,i)=>{g.strokeStyle=COL[i];g.lineWidth=2;g.beginPath();g.moveTo(X(t0),Y(0));for(const p of s)g.lineTo(X(p[0]),Y(p[1]));g.stroke()});
+  $('#btKey').innerHTML=BOTS.map((x,i)=>'<span style="color:'+COL[i]+'">●</span> '+x.n).join(' &nbsp; ')+' · line = total result over time'}
+
+/* ---------- help ---------- */
+const H={about:['ForecastStorm','A paper lab for "will X end above Y?" contracts on the S&P 500, Nasdaq, gold, oil, currencies and Bitcoin. It uses free public data from Kalshi (US) and Yahoo Finance; no account, no real money. The same idea can later be traded for real in Canada only through Interactive Brokers Canada (ForecastEx), on contracts with 30+ days left.'],
+ live:['How the live lab works','Every minute it downloads every open contract, the live price of what it\'s about (for example the S&P 500), and the options market\'s fear gauge (VIX for stocks, GVZ for gold, OVX for oil; for others, the past year\'s swings). From those it works out the fair chance of YES. When a contract is offered well below fair after Kalshi\'s fee, the bots may buy it. Each contract pays $1 if right, $0 if wrong, and is settled on the official result.'],
+ today:['Today','Buys made today, contracts that ended today, and the money result of those that ended. Live results follow each contract to its official end: daily contracts end the same day, monthly ones take weeks.'],
+ bots:['The 4 bots','Each starts with the same paper money (Settings). Gap hunter buys immediately when the price is far enough below fair. Patient ladder places buy orders below fair and waits (it pays the lower maker fee but only fills when sellers come down). Favourite tilt tests the known pattern that long shots are overpriced and favourites slightly underpriced. Canada rules is the gap hunter limited to contracts with 30+ days left: the only kind legal for real money in Canada.'],
+ gaps:['Best gaps right now','The biggest differences between our fair chance and the price you could buy at, after Kalshi\'s fee, per contract. "30+ days ✓" marks contracts long enough to be legal in Canada through IBKR. A big gap is not free money: either the market knows something our model doesn\'t, or it\'s a real chance. The "Who guesses better?" card tells you which, over time.'],
+ arb:['Free-money check','Some questions are split into ranges where exactly one range wins (for example "S&P 500 between 6,000 and 6,025"). Buying YES on every range always pays $1. If all of them together cost less than $1 after fees, that is a sure profit; buying NO on every range is the mirror check. This card counts how often that happens.'],
+ cal:['Who guesses better?','For every contract, it remembers the market\'s middle price and our fair price, then checks what really happened. The error score is the average of (guess − result)², lower is better. If our fair price scores lower than the market, the gaps are real edges. The table shows, for each price band, how often contracts priced there really won: if 10–20¢ contracts win only 8% of the time, long shots are overpriced.'],
+ pos:['Open positions','Contracts the bots hold, waiting for their official result.'],
+ daily:['Daily report','One line per day while the lab runs: buys made, contracts that ended (won/lost) and the money result. Results count on the day a contract ends, so long contracts show up weeks after they were bought. Tap a day to open it. The last 120 days are kept.'],
+ bt:['How the backtest works','It lists past contracts on Kalshi (up to 48 months; the exact start depends on what Kalshi still publishes), takes an even sample of questions over the whole period and the strikes nearest the price, and downloads their real hour-by-hour (daily for long contracts) prices. It also downloads the S&P 500, gold and so on plus their fear gauges for the same days. Once a day per contract it looks, but only at moments when the true price is known (from hourly data, or while the market was closed), works out fair the same way as live, and lets the 4 bots trade with Kalshi\'s real fees, then settles on the official result. Honest limits: Kalshi\'s older history is thinner; the Patient ladder looks worse here than live, because past prices are hourly while the live bot re-prices every minute, so it gets caught by moves within the hour; and nothing guarantees the future. Run it on the Dell for "Deep".'],
+ rules:['Bot rules','Gap: the minimum expected profit per contract, after fees, before a bot buys (5¢ = buys a 40¢ contract only if fair is 45¢+). Contracts per buy: how many each buy takes. Most per contract-side: stops a bot piling into one contract.'],
+ bg:['Background running','With this on, ForecastStorm keeps watching when you close the app or turn the screen off (Android shows a notification). You can limit it to charging, night hours, or both. On the Dell it keeps running when the window is closed.']};
+function showHelp(k){const h=H[k]||H.about;$('#hT').textContent=h[0];$('#hP').textContent=h[1];$('#help').classList.add('on')}
+document.addEventListener('click',e=>{const q=e.target.closest('.q');if(q)showHelp(q.dataset.h)});
+$('#hC').onclick=()=>$('#help').classList.remove('on');$('#help').onclick=e=>{if(e.target.id==='help')$('#help').classList.remove('on')};
+document.querySelectorAll('.fs-tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.fs-tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));if(b.dataset.v==='bt')drawCurve()});
+
+/* ---------- settings ---------- */
+for(const[id,k,lo,hi]of[['sEdge','edge',1,30],['sSize','size',1,100],['sMax','max',1,1000],['sBank','bank',100,1e5]]){const el=$('#'+id);el.value=SET[k];el.onchange=()=>{const v=Math.round(+el.value);if(v>=lo&&v<=hi){SET[k]=v;save(SK,SET)}else el.value=SET[k];render()}}
+$('#sReset').onclick=()=>{if(confirm('Reset all live results and daily reports?')){L=freshLive();saveL();render()}};
+$('#goBtn').onclick=()=>setOn(!S.on);$('#nowBtn').onclick=()=>{if(!S.busy)liveTick()};$('#btGo').onclick=backtest;
+
+/* ---------- background running ---------- */
+const BGK='forecaststorm.bg';let BG=load(BGK,null)||{on:true,chg:false,night:false,from:'22:00',to:'08:00',auto:false};
+let CHG=null;try{navigator.getBattery&&navigator.getBattery().then(b=>{const u=()=>{CHG=b.charging};u();b.addEventListener('chargingchange',u)})}catch(e){}
+function charging(){try{if(window.Android&&window.Android.charging)return!!window.Android.charging()}catch(e){}return CHG}
+const mins=t=>{const[h,m]=(t||'0:0').split(':').map(Number);return h*60+m};
+function atNight(){const d=new Date(),n=d.getHours()*60+d.getMinutes(),a=mins(BG.from),b=mins(BG.to);return a<=b?(n>=a&&n<b):(n>=a||n<b)}
+function bgAllowed(){if(!BG.on)return false;if(!BG.chg&&!BG.night)return true;return(BG.chg&&charging()===true)||(BG.night&&atNight())}
+function bgUI(){$('#bgOn').checked=BG.on;$('#bgChg').checked=BG.chg;$('#bgNight').checked=BG.night;$('#bgAuto').checked=BG.auto;$('#bgFrom').value=BG.from;$('#bgTo').value=BG.to;$('#bgMore').classList.toggle('off',!BG.on);
+  const c=charging();$('#bgState').textContent=!BG.on?'Off: the lab runs only while ForecastStorm is open on screen.':(bgAllowed()?'Background running is allowed right now':'Background running is paused right now')+(BG.chg?' · '+(c===true?'charging':c===false?'not charging':'charging unknown'):'')+(BG.night?' · '+(atNight()?'night hours':'daytime'):'')+(BG.auto?' · starts by itself':'')+'.'}
+for(const[id,k]of[['bgOn','on'],['bgChg','chg'],['bgNight','night'],['bgAuto','auto']])$('#'+id).addEventListener('change',e=>{BG[k]=e.target.checked;save(BGK,BG);bgTick()});
+for(const[id,k]of[['bgFrom','from'],['bgTo','to']])$('#'+id).addEventListener('change',e=>{BG[k]=e.target.value||BG[k];save(BGK,BG);bgTick()});
+let fsBg=null;
+function bgTick(){const allow=bgAllowed();
+  if(allow&&BG.auto&&(BG.chg||BG.night)&&!S.on)setOn(true);
+  const waiting=!S.on&&BG.on&&BG.auto&&(BG.chg||BG.night),want=(S.on&&allow)||waiting||B.run;
+  try{if(window.Android){if(want!==fsBg){fsBg=want;window.Android.bg(want)}
+    if(want){const tot=BOTS.reduce((a,x)=>a+L.bots[x.k].pnl,0);window.Android.status(B.run?'Backtest running…':S.on?'Watching '+(S.count||0)+' contracts · bots '+smoney(tot):'Waiting to start')}}}catch(e){}
+  bgUI()}
+setInterval(bgTick,5000);setTimeout(bgTick,1500);
+try{if(localStorage.getItem('forecaststorm.on'))setTimeout(()=>{if(!S.on)setOn(true)},1200)}catch(e){}
+window.addEventListener('resize',()=>drawCurve());
+render();renderBT();
+window.__fs={S,L:()=>L,BT:()=>BT,fairOf,yearsLeft,priceAt,simulate,liveTick,backtest,U,fee};
+</script></body></html>
